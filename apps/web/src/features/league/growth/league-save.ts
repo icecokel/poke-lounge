@@ -8,6 +8,7 @@ import { normalizeGen4Traits } from "@poke-lounge/battle/gen4/traits";
 import { GEN4_STATUSES } from "@poke-lounge/battle/gen4/types";
 import { isRecord } from "@/lib/is-record";
 import type { LeagueGrowthView } from "../contract";
+import { localStorageUsage, reportLeagueSaveIssue } from "./save-diagnostics";
 
 export interface LeagueSaveEnvelope {
   version: 1;
@@ -18,6 +19,8 @@ export interface LeagueSaveEnvelope {
   serverRev: number;
   dirty: boolean;
   savedAtMs: number;
+  /** Tab session that produced this content; equal IDs mean one linear save history. */
+  writerId?: string;
   game: LocalPlayersSaveState;
   league: {
     monIds: Record<string, string>;
@@ -34,6 +37,22 @@ export interface LeagueSaveEnvelope {
   };
 }
 const PREFIX = "poke-lounge-league:v1:run:";
+const WRITER_KEY = "poke-lounge-league:v1:writer";
+const WRITER_ID = /^[A-Za-z0-9-]{8,64}$/;
+let memoryWriterId: string | null = null;
+/** Stable for a browser tab (survives reloads), different for another tab or device. */
+export function leagueSaveWriterId(): string {
+  try {
+    const existing = window.sessionStorage.getItem(WRITER_KEY);
+    if (existing && WRITER_ID.test(existing)) return existing;
+    const created = crypto.randomUUID();
+    window.sessionStorage.setItem(WRITER_KEY, created);
+    return created;
+  } catch {
+    memoryWriterId ??= crypto.randomUUID();
+    return memoryWriterId;
+  }
+}
 function storages(): Storage[] {
   const result: Storage[] = [];
   try {
@@ -137,7 +156,12 @@ export function parseLeagueSave(
     save.league.growth.expMultiplierPermille > 20000
   )
     return null;
-  return { ...save, game };
+  const { writerId, ...rest } = save;
+  return {
+    ...rest,
+    game,
+    ...(typeof writerId === "string" && WRITER_ID.test(writerId) ? { writerId } : {}),
+  };
 }
 export function readLeagueSave(runId: string, userId?: string): LeagueSaveEnvelope | null {
   const candidates = storages().flatMap(storage => {
@@ -154,15 +178,18 @@ export function readLeagueSave(runId: string, userId?: string): LeagueSaveEnvelo
   });
   return candidates.sort((a, b) => b.savedAtMs - a.savedAtMs)[0] ?? null;
 }
-export function writeLeagueSave(save: LeagueSaveEnvelope): void {
+export function writeLeagueSave(save: LeagueSaveEnvelope): boolean {
   const available = storages();
+  let firstError: unknown;
   for (const storage of available) {
     try {
       storage.setItem(PREFIX + save.runId, JSON.stringify(save));
-    } catch {
+    } catch (error) {
+      firstError ??= error;
       /* Try the next storage. */
       continue;
     }
+    if (firstError !== undefined) reportStorageFailure("LEAGUE_SAVE_STORAGE_FALLBACK", firstError);
     for (const stale of available) {
       if (stale === storage) continue;
       try {
@@ -171,8 +198,18 @@ export function writeLeagueSave(save: LeagueSaveEnvelope): void {
         /* The latest copy was saved; reading still selects the newest timestamp. */
       }
     }
-    return;
+    return true;
   }
+  reportStorageFailure("LEAGUE_SAVE_STORAGE_FAILED", firstError);
+  return false;
+}
+function reportStorageFailure(code: string, error: unknown) {
+  const usage = localStorageUsage();
+  reportLeagueSaveIssue(code, {
+    error: error instanceof Error ? error.name : typeof error,
+    keys: usage?.keys,
+    chars: usage?.chars,
+  });
 }
 export function cleanLeagueSaves(currentRunId: string | null): void {
   for (const storage of storages()) {
@@ -189,6 +226,8 @@ export interface LeagueSaveStorage extends GameStateStorage {
   updateLeague(update: (league: LeagueSaveEnvelope["league"]) => void): void;
   replace(save: LeagueSaveEnvelope, checkpoint?: boolean): void;
   acknowledge(rev: number, uploadedRevision: number): void;
+  /** Adopts a newer server revision as the base without changing the local content. */
+  rebase(serverRev: number): void;
   subscribe(listener: (checkpoint: boolean) => void): () => void;
 }
 function checkpointSignature(game: LocalPlayersSaveState): string {
@@ -203,7 +242,9 @@ export function createLeagueSaveStorage(initial: LeagueSaveEnvelope): LeagueSave
   const publish = (checkpoint: boolean, change = true) => {
     save = {
       ...save,
-      ...(change ? { rev: save.rev + 1, dirty: true, savedAtMs: Date.now() } : {}),
+      ...(change
+        ? { rev: save.rev + 1, dirty: true, savedAtMs: Date.now(), writerId: leagueSaveWriterId() }
+        : {}),
     };
     writeLeagueSave(save);
     listeners.forEach(listener => listener(checkpoint));
@@ -236,6 +277,10 @@ export function createLeagueSaveStorage(initial: LeagueSaveEnvelope): LeagueSave
     acknowledge(rev, uploadedRevision) {
       save = { ...save, serverRev: rev, dirty: save.rev !== uploadedRevision };
       publish(false, false);
+    },
+    rebase(serverRev) {
+      save = { ...save, serverRev, dirty: true };
+      publish(true, false);
     },
     subscribe(listener) {
       listeners.add(listener);

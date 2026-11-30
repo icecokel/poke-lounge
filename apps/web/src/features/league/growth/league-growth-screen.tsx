@@ -23,6 +23,7 @@ import { loadLeagueSave, type GrowthStart } from "../api/growth";
 import type { LeagueGrowthScreenProps } from "../contract";
 import {
   createLeagueSaveStorage,
+  leagueSaveWriterId,
   readLeagueSave,
   cleanLeagueSaves,
   type LeagueSaveEnvelope,
@@ -283,6 +284,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
       serverRev: conflict.remote.serverRev,
       dirty: true,
       rev: Math.max(save.rev, conflict.remote.rev) + 1,
+      writerId: leagueSaveWriterId(),
     };
     setConflict(null);
     activate(selected);
