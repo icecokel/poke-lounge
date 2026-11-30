@@ -7,6 +7,7 @@ import {
   type LeagueSaveEnvelope,
   type LeagueSaveStorage,
 } from "./league-save";
+import { localStorageUsage, reportLeagueSaveIssue } from "./save-diagnostics";
 
 function saveContent(save: LeagueSaveEnvelope): string {
   const normalized = parseLeagueSave(save, save.runId, save.userId);
@@ -16,6 +17,18 @@ function saveContent(save: LeagueSaveEnvelope): string {
   return canonicalize(
     JSON.parse(JSON.stringify({ version, runId, seasonId, userId, game, league })),
   );
+}
+
+function sameWriter(a: LeagueSaveEnvelope, b: LeagueSaveEnvelope): boolean {
+  return a.writerId !== undefined && a.writerId === b.writerId;
+}
+function saveFacts(prefix: string, save: LeagueSaveEnvelope) {
+  return {
+    [`${prefix}Rev`]: save.rev,
+    [`${prefix}Base`]: save.serverRev,
+    [`${prefix}Dirty`]: save.dirty,
+    [`${prefix}AgeMs`]: Date.now() - save.savedAtMs,
+  };
 }
 
 export function reconcileLeagueSave(
@@ -35,8 +48,34 @@ export function reconcileLeagueSave(
   if (saveContent(local) === saveContent(server))
     return { save: { ...local, serverRev: remote.rev, dirty: false }, conflict: null };
   if (local.serverRev === remote.rev) return { save: local, conflict: null };
-  return local.dirty ? { save: local, conflict: server } : { save: server, conflict: null };
+  if (!local.dirty) return { save: server, conflict: null };
+  const facts = {
+    ...saveFacts("local", local),
+    ...saveFacts("server", server),
+    serverRev: remote.rev,
+    sameWriter: sameWriter(local, server),
+  };
+  if (sameWriter(local, server)) {
+    // One tab wrote both copies, so they lie on one history: the higher counter is newer.
+    if (server.rev >= local.rev) {
+      // The browser copy fell behind what was already uploaded (e.g. a lost storage write).
+      const usage = localStorageUsage();
+      reportLeagueSaveIssue("LEAGUE_SAVE_LOCAL_BEHIND", {
+        ...facts,
+        keys: usage?.keys,
+        chars: usage?.chars,
+      });
+      return { save: server, conflict: null };
+    }
+    // The upload landed but its acknowledgement was lost; keep the newer local copy.
+    reportLeagueSaveIssue("LEAGUE_SAVE_ACK_LOST", facts);
+    return { save: { ...local, serverRev: remote.rev, dirty: true }, conflict: null };
+  }
+  reportLeagueSaveIssue("LEAGUE_SAVE_CONFLICT_SHOWN", facts);
+  return { save: local, conflict: server };
 }
+const UPLOAD_TIMEOUT_MS = 20_000;
+
 export function startServerSaveSync(
   storage: LeagueSaveStorage,
   onStatus: (status: string) => void,
@@ -66,7 +105,27 @@ export function startServerSaveSync(
           paused = false;
           conflicting = false;
           onStatus("saved");
-        } else onConflict(data);
+        } else if (sameWriter(current, data) && current.rev >= data.rev) {
+          // This tab uploaded the server copy earlier and has kept playing since.
+          reportLeagueSaveIssue("LEAGUE_SAVE_ACK_LOST", {
+            ...saveFacts("local", current),
+            ...saveFacts("server", data),
+            serverRev: remote.save.rev,
+            during: "sync",
+          });
+          paused = false;
+          conflicting = false;
+          storage.rebase(remote.save.rev);
+        } else {
+          reportLeagueSaveIssue("LEAGUE_SAVE_CONFLICT_SHOWN", {
+            ...saveFacts("local", current),
+            ...saveFacts("server", data),
+            serverRev: remote.save.rev,
+            sameWriter: sameWriter(current, data),
+            during: "sync",
+          });
+          onConflict(data);
+        }
       } else onStatus("error");
     } catch {
       if (!stopped) onStatus("error");
@@ -92,6 +151,10 @@ export function startServerSaveSync(
         snapshot.serverRev,
         snapshot,
         keepalive,
+        // A hung request would otherwise keep `busy` set and stop every later upload.
+        typeof AbortSignal.timeout === "function"
+          ? AbortSignal.timeout(UPLOAD_TIMEOUT_MS)
+          : undefined,
       );
       if (
         stopped &&
@@ -115,6 +178,17 @@ export function startServerSaveSync(
         await readConflict();
       } else {
         if (error instanceof LeagueApiError && error.code === "LEAGUE_SAVE_INVALID") paused = true;
+        reportLeagueSaveIssue(
+          error instanceof Error && error.name === "TimeoutError"
+            ? "LEAGUE_SAVE_UPLOAD_TIMEOUT"
+            : "LEAGUE_SAVE_UPLOAD_FAILED",
+          {
+            code: error instanceof LeagueApiError ? error.code : undefined,
+            error: error instanceof Error ? error.name : typeof error,
+            keepalive,
+            base: snapshot.serverRev,
+          },
+        );
         onStatus("error");
       }
     } finally {

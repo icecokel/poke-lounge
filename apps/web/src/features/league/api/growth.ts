@@ -51,11 +51,13 @@ export const uploadLeagueSave = async (
   baseRev: number,
   data: LeagueSaveEnvelope,
   keepalive = false,
+  signal?: AbortSignal,
 ) =>
   leagueRequest<{ rev: number; savedAtMs: number }>(`/runs/${runId}/save`, {
     method: "PUT",
     body: { baseRev, data: await encodeLeagueSave(data, baseRev, keepalive) },
     keepalive,
+    signal,
   });
 export const mintLeagueCapture = (
   runId: string,
