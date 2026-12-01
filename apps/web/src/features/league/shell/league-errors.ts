@@ -83,8 +83,16 @@ export function leagueErrorMessage(error: unknown, locale: LeagueLocale, retryin
         "育成状態とバッジ8個を確認してください。",
       );
     case "LEAGUE_PARTY_INVALID":
-    case "LEAGUE_PARTY_IMPLAUSIBLE":
-      return `${leagueText(locale, "파티 확인 실패", "Party validation failed", "パーティ確認失敗")} · ${JSON.stringify(errorDetail(error).reasons ?? [])}`;
+    case "LEAGUE_PARTY_IMPLAUSIBLE": {
+      const reasons = errorDetail(error).reasons ?? [];
+      const localizedReasons =
+        locale === "ja-JP" && Array.isArray(reasons)
+          ? reasons.map(reason =>
+              reason === "Invalid six-member party claim" ? "6匹のパーティ情報が無効です" : reason,
+            )
+          : reasons;
+      return `${leagueText(locale, "파티 확인 실패", "Party validation failed", "パーティ確認失敗")} · ${JSON.stringify(localizedReasons)}`;
+    }
     case "LEAGUE_ENGINE_VERSION_MISMATCH":
       return text.version;
     case "LEAGUE_TEST_MODE_MISMATCH":

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatLeagueScore } from "../shell/format-score";
 import { useEffect, useId, useRef, useState, type MutableRefObject } from "react";
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
 import styles from "../shell/league-frame.module.css";
@@ -316,7 +317,7 @@ export function RecordsScreen({
                             ? status.season.displayName[locale]
                             : season.seasonId}
                         </th>
-                        <td className="p-2">{season.bestScore}</td>
+                        <td className="p-2">{formatLeagueScore(season.bestScore, locale)}</td>
                         <td className="p-2">{season.bestRank ?? copy.outside}</td>
                         <td className="p-2">
                           {season.seasonId === status.season?.id && status.season.openEnded

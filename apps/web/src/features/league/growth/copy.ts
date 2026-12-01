@@ -120,9 +120,10 @@ const en: typeof ko = {
     sw: "south-west",
     w: "west",
     nw: "north-west",
-    near: "right nearby",
+    near: "Right nearby",
   },
-  gymBearingLabel: (direction: string) => `${direction} of you`,
+  gymBearingLabel: (direction: string) =>
+    direction === en.gymBearing.near ? direction : `${direction} of you`,
   gymTitle: (index: number) =>
     `${["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"][index] ?? `#${index + 1}`} Gym Leader`,
   talkReady: "Can talk",
@@ -201,7 +202,8 @@ const ja: typeof ko = {
     nw: "北西",
     near: "すぐ近く",
   },
-  gymBearingLabel: (direction: string) => `現在地から${direction}`,
+  gymBearingLabel: (direction: string) =>
+    direction === ja.gymBearing.near ? direction : `現在地から${direction}`,
   gymTitle: (index: number) => `${index + 1}人目のジムリーダー`,
   talkReady: "話しかけられます",
   talkNone: "近くに話す相手がいません",

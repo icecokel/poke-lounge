@@ -1,3 +1,4 @@
+import { formatLeagueScore } from "../shell/format-score";
 import menu from "@/components/poke-lounge/ui/room-menu.module.css";
 import type { StandingEntry } from "../api/league";
 import type { LeagueLocale } from "../contract";
@@ -28,7 +29,8 @@ export function PartyCard({
         {isMe && <span className="rounded border px-2 text-sm">{getRecordsCopy(locale).me}</span>}
       </h3>
       <p>
-        {leagueRoleLabel(entry.position, entry.kind, locale)} · {entry.score} {text.score}
+        {leagueRoleLabel(entry.position, entry.kind, locale)} ·{" "}
+        {formatLeagueScore(entry.score, locale)} {text.score}
       </p>
       <ul className="grid gap-3 sm:grid-cols-2">
         {entry.publicParty.map((member, index) => (

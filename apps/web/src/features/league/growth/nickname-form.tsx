@@ -47,7 +47,7 @@ export function NicknameForm({
                 : copy.nicknameNetwork;
             const when =
               typeof fields.changeableAtMs === "number" && Number.isFinite(fields.changeableAtMs)
-                ? new Date(fields.changeableAtMs).toLocaleString()
+                ? new Date(fields.changeableAtMs).toLocaleString(locale)
                 : "";
             setError(
               [message, when, message === copy.nicknameInvalid ? copy.nicknameHelp : ""]

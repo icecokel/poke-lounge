@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { POKE_LOUNGE_SITE_NAME, resolveMetadataLocale } from "@/lib/seo/page-metadata";
+import { guideCapture } from "../guide-capture";
 import styles from "./page.module.css";
 
 const guidePath = "/guide/league";
@@ -36,6 +37,7 @@ export async function generateMetadata({
   const title = `${t("title")} | ${POKE_LOUNGE_SITE_NAME}`;
   const description = t("summary");
   const canonical = `/${locale}${guidePath}`;
+  const shareImage = guideCapture("league", "battle", locale)?.src ?? `${assetRoot}/card.webp`;
 
   return {
     title,
@@ -54,13 +56,13 @@ export async function generateMetadata({
       description,
       url: canonical,
       siteName: POKE_LOUNGE_SITE_NAME,
-      images: [{ url: `${assetRoot}/card.webp`, alt: t("media.battle") }],
+      images: [{ url: shareImage, alt: t("media.battle") }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [`${assetRoot}/card.webp`],
+      images: [shareImage],
     },
   };
 }
@@ -68,21 +70,24 @@ export async function generateMetadata({
 function Screenshot({
   name,
   alt,
+  locale,
   priority,
 }: {
   name: ScreenshotName;
   alt: string;
+  locale: string;
   priority?: boolean;
 }) {
   const [width, height] = screenshots[name];
+  const capture = guideCapture("league", name, locale);
 
   return (
     <figure className={styles.capture}>
       <Image
-        src={`${assetRoot}/${name}.webp`}
+        src={capture ?? `${assetRoot}/${name}.webp`}
         alt={alt}
-        width={width}
-        height={height}
+        width={capture?.width ?? width}
+        height={capture?.height ?? height}
         priority={priority}
         unoptimized
       />
@@ -135,7 +140,7 @@ export default async function LeagueGuidePage() {
                 </NextLink>
               </Button>
             </div>
-            <Screenshot name="reception" alt={t("media.reception")} priority />
+            <Screenshot locale={locale} name="reception" alt={t("media.reception")} priority />
           </div>
         </section>
 
@@ -151,7 +156,7 @@ export default async function LeagueGuidePage() {
                   <h3>{t(`${step}Title`)}</h3>
                   <p>{t(`${step}Body`)}</p>
                 </div>
-                <Screenshot name={step} alt={t(`media.${step}`)} />
+                <Screenshot locale={locale} name={step} alt={t(`media.${step}`)} />
               </li>
             ))}
           </ol>
@@ -177,7 +182,7 @@ export default async function LeagueGuidePage() {
               <h2 id="league-score">{t("scoringTitle")}</h2>
               <p>{t("scoringBody")}</p>
             </div>
-            <Screenshot name="match-score" alt={t("media.match-score")} />
+            <Screenshot locale={locale} name="match-score" alt={t("media.match-score")} />
           </section>
           <section className={styles.detail} aria-labelledby="league-rank">
             <div className={styles.detailCopy}>
@@ -186,7 +191,7 @@ export default async function LeagueGuidePage() {
               <p>{t("defenseBody")}</p>
               <p>{t("npcBody")}</p>
             </div>
-            <Screenshot name="ranking" alt={t("media.ranking")} />
+            <Screenshot locale={locale} name="ranking" alt={t("media.ranking")} />
           </section>
         </div>
 
