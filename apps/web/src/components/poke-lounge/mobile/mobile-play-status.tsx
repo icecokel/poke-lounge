@@ -117,7 +117,7 @@ export function MobilePlayStatus({
     >
       {deadline != null ? (
         <span className="text-sm font-bold tabular-nums" role="timer" aria-live="off">
-          {text.timeLeft} {Math.max(0, Math.ceil((deadline - now) / 1000))}s
+          {text.timeLeft(Math.max(0, Math.ceil((deadline - now) / 1000)))}
         </span>
       ) : competitive ? (
         <MobileGameSummary copy={copy} gameStateStore={gameStateStore} competitive />

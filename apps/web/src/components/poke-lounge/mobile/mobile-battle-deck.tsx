@@ -102,7 +102,7 @@ export function MobileBattleContext({
           aria-live="off"
           data-poke-lounge-battle-timer="true"
         >
-          {seconds > 0 ? `${text.timeLeft} ${seconds}s` : text.timeExpired}
+          {seconds > 0 ? text.timeLeft(seconds) : text.timeExpired}
         </span>
       ) : null}
     </div>

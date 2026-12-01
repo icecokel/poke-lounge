@@ -32,6 +32,7 @@ const BATTLE_STATUS_MESSAGES: Record<string, LocalizedTerm> = {
   마비: { "en-US": "was paralyzed!", "ja-JP": "はまひしてしまった！" },
   잠듦: { "en-US": "fell asleep!", "ja-JP": "は眠ってしまった！" },
   얼음: { "en-US": "was frozen solid!", "ja-JP": "は凍ってしまった！" },
+  혼란: { "en-US": "became confused!", "ja-JP": "は混乱した！" },
   상태이상: { "en-US": "got a status condition!", "ja-JP": "は状態異常になった！" },
 };
 
@@ -80,6 +81,7 @@ const AI_TRAINER_NAMES: Record<string, LocalizedTerm> = {
 };
 
 const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
+  플레이어: { "en-US": "Player", "ja-JP": "プレイヤー" },
   "풀숲에 들어가 포켓몬을 만나 키우세요!": {
     "en-US": "Enter the tall grass to meet and train Pokémon!",
     "ja-JP": "草むらに入ってポケモンと出会い、育てましょう！",
@@ -169,6 +171,16 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
     "ja-JP": "選んだ行動は使えません。",
   },
   "교체할 수 없다.": { "en-US": "You can't switch now.", "ja-JP": "交代できません。" },
+  "교체할 수 없다!": { "en-US": "You can't switch now!", "ja-JP": "交代できない！" },
+  "지금은 그 행동을 할 수 없다.": {
+    "en-US": "You can't do that right now.",
+    "ja-JP": "今はその行動を取れません。",
+  },
+  "아쉽다! 포켓몬이 볼에서 빠져나왔다!": {
+    "en-US": "Oh no! The Pokémon broke free!",
+    "ja-JP": "残念！ ポケモンがボールから出てしまった！",
+  },
+  기술: { "en-US": "Move", "ja-JP": "わざ" },
   "빈 슬롯이다.": { "en-US": "That slot is empty.", "ja-JP": "そのスロットは空です。" },
   "쓰러진 포켓몬은 나올 수 없다.": {
     "en-US": "A fainted Pokémon can't battle.",
@@ -198,6 +210,10 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
   "상대의 선택을 기다리는 중...": {
     "en-US": "Waiting for the other trainer...",
     "ja-JP": "相手の選択を待っています...",
+  },
+  "상대가 다음 포켓몬을 고르고 있습니다...": {
+    "en-US": "The opponent is choosing their next Pokémon...",
+    "ja-JP": "相手が次のポケモンを選んでいます...",
   },
   "서버 상태를 다시 불러오는 중...": {
     "en-US": "Reloading server status...",
@@ -240,6 +256,10 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
   "기술 교체 선택을 완료할 수 없다.": {
     "en-US": "Move replacement couldn't be completed.",
     "ja-JP": "わざの入れ替えを完了できません。",
+  },
+  "토너먼트에서 고르지 못한 기술을 다시 고를 수 있다.": {
+    "en-US": "You can choose the moves you didn't get to select during the tournament.",
+    "ja-JP": "トーナメントで選べなかったわざを選び直せます。",
   },
   "마지막 포켓몬은 보관할 수 없다.": {
     "en-US": "You can't store your last Pokémon.",
@@ -366,6 +386,13 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
     "en-US": "Waiting for other players...",
     "ja-JP": "ほかのプレイヤーを待っています...",
   },
+  "다른 플레이어의 기술 선택·준비를 기다리는 중": {
+    "en-US": "Waiting for other players to choose moves and get ready",
+    "ja-JP": "ほかのプレイヤーのわざ選択と準備を待っています",
+  },
+  "8강": { "en-US": "Quarterfinal", "ja-JP": "準々決勝" },
+  "4강": { "en-US": "Semifinal", "ja-JP": "準決勝" },
+  결승: { "en-US": "Final", "ja-JP": "決勝" },
   "챔피언십 종료": { "en-US": "Finish championship", "ja-JP": "チャンピオンシップ終了" },
   "다음 라운드 시작": { "en-US": "Start next round", "ja-JP": "次のラウンドを開始" },
   "현재 게임 누적 점수": {
@@ -406,7 +433,7 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
     (_, name, effect) => `${name}は${translateBattleEffect(effect, "ja-JP")}でダメージを受けた！`,
   ),
   pattern(
-    /^(.+)(?:은\(는\)|[은는]) (독|맹독|화상|마비|잠듦|얼음|상태이상) 상태가 되었다!$/,
+    /^(.+)(?:은\(는\)|[은는]) (독|맹독|화상|마비|잠듦|얼음|혼란|상태이상) 상태가 되었다!$/,
     (_, name, status) => `${name} ${BATTLE_STATUS_MESSAGES[status]!["en-US"]}`,
     (_, name, status) => `${name}${BATTLE_STATUS_MESSAGES[status]!["ja-JP"]}`,
   ),
@@ -422,8 +449,8 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
   ),
   pattern(
     /^(.+)(?:은\(는\)|[은는]) (.+)(?:을\(를\)|[을를]) 준비하고 있다!$/,
-    (_, name, move) => `${name} is preparing ${move}!`,
-    (_, name, move) => `${name}は${move}を準備している！`,
+    (_, name, move) => `${name} is preparing ${move === "공격" ? "an attack" : move}!`,
+    (_, name, move) => `${name}は${move === "공격" ? "攻撃" : move}を準備している！`,
   ),
   pattern(
     /^(.+)(?:은\(는\)|[은는]) 다음 턴에 쉬어야 한다!$/,
@@ -432,13 +459,22 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
   ),
   pattern(
     /^(.+?)(?:이\(가\)|[이가]) 계속되고 있다!$/,
-    (_, weather) => `The ${translateBattleEffect(weather, "en-US")} continues!`,
+    (_, weather) =>
+      weather === "날씨 종료"
+        ? "The skies remain clear!"
+        : `The ${translateBattleEffect(weather, "en-US")} continues!`,
     (_, weather) => `${translateBattleEffect(weather, "ja-JP")}が続いている！`,
   ),
   pattern(
     /^(.+?)(?:으로|로) 날씨가 바뀌었다!$/,
-    (_, weather) => `The weather changed to ${translateBattleEffect(weather, "en-US")}!`,
-    (_, weather) => `天気が${translateBattleEffect(weather, "ja-JP")}に変わった！`,
+    (_, weather) =>
+      weather === "날씨 종료"
+        ? "The weather cleared up!"
+        : `The weather changed to ${translateBattleEffect(weather, "en-US")}!`,
+    (_, weather) =>
+      weather === "날씨 종료"
+        ? "天気が元に戻った！"
+        : `天気が${translateBattleEffect(weather, "ja-JP")}に変わった！`,
   ),
   pattern(
     /^(.+): (.+) 효과가 (적용되었다|끝났다)!$/,
@@ -602,8 +638,8 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
   ),
   pattern(
     /^(.+)(?:이\(가\)|[이가]) (.+)(?:을\(를\)|[을를]) 내보냈다!$/,
-    (_, trainer, name) => `${trainer} sent out ${name}!`,
-    (_, trainer, name) => `${trainer}は${name}を繰り出した！`,
+    (_, trainer, name) => `${localizeTrainerName(trainer, "en-US")} sent out ${name}!`,
+    (_, trainer, name) => `${localizeTrainerName(trainer, "ja-JP")}は${name}を繰り出した！`,
   ),
   pattern(
     /^(.+)의 (공격|방어|특수공격|특수방어|스피드|명중률|회피율|능력치)(?:이\(가\)|은\(는\)|[은는이가]) 더 이상 (오르지|떨어지지) 않는다!$/,
@@ -641,8 +677,8 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
   ),
   pattern(
     /^(.+)에게 (.+)(?:을\(를\)|[을를]) 사용했다!$/,
-    (_, name, item) => `Used ${item} on ${name}!`,
-    (_, name, item) => `${name}に${item}を使った！`,
+    (_, name, item) => `Used ${translateBattleEffect(item, "en-US")} on ${name}!`,
+    (_, name, item) => `${name}に${translateBattleEffect(item, "ja-JP")}を使った！`,
   ),
   pattern(
     /^(.+)의 HP가 (?:회복됐다|회복되었다)!$/,
@@ -666,8 +702,18 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
   ),
   pattern(
     /^(.+)의 (.+)!$/,
-    (match, name, move) => (catalog.moves[move] ? `${name} used ${move}!` : match),
-    (match, name, move) => (catalog.moves[move] ? `${name}の${move}！` : match),
+    (match, name, move) =>
+      move === "기술"
+        ? `${name} used a move!`
+        : catalog.moves[move]
+          ? `${name} used ${move}!`
+          : match,
+    (match, name, move) =>
+      move === "기술"
+        ? `${name}はわざを使った！`
+        : catalog.moves[move]
+          ? `${name}の${move}！`
+          : match,
   ),
   pattern(
     /^포획 성공: (.+)$/,
@@ -772,6 +818,11 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
     (_, time) => `探索の残り時間 ${time}`,
   ),
   pattern(
+    /^(.+) · 최대 (\d+)초$/,
+    (_, names, seconds) => `${localizeTrainerList(names, "en-US")} · Up to ${seconds}s`,
+    (_, names, seconds) => `${localizeTrainerList(names, "ja-JP")} · 最大${seconds}秒`,
+  ),
+  pattern(
     /^라운드 (\d+)\/(\d+)$/,
     (_, round, total) => `Round ${round}/${total}`,
     (_, round, total) => `ラウンド ${round}/${total}`,
@@ -850,8 +901,8 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
   ),
   pattern(
     /^이번 라운드 우승 · (.+)$/,
-    (_, name) => `This round's winner · ${name}`,
-    (_, name) => `今回のラウンド優勝 · ${name}`,
+    (_, name) => `This round's winner · ${localizeTrainerName(name, "en-US")}`,
+    (_, name) => `今回のラウンド優勝 · ${localizeTrainerName(name, "ja-JP")}`,
   ),
   pattern(
     /^(\d+)위$/,
@@ -908,18 +959,31 @@ export function localizePokemonName(name: string, locale?: string | null): strin
       ? `Wild ${translateTerm(catalog.pokemon, name.slice(3), resolvedLocale)}`
       : `野生の${translateTerm(catalog.pokemon, name.slice(3), resolvedLocale)}`;
   }
-  return translateTerm(catalog.pokemon, name, resolvedLocale);
+  return name === "포켓몬" || /^포켓몬 #\d+$/.test(name)
+    ? localizeRuntimeText(name, resolvedLocale)
+    : translateTerm(catalog.pokemon, name, resolvedLocale);
 }
 
 export function localizeTrainerName(name: string, locale?: string | null): string {
   if (name.startsWith("야생 ")) return localizePokemonName(name, locale);
   const resolvedLocale = resolvePokeLoungeLocale(locale);
-  return resolvedLocale === "ko-KR" ? name : translateTerm(AI_TRAINER_NAMES, name, resolvedLocale);
+  if (resolvedLocale === "ko-KR") return name;
+  if (name === "플레이어") return EXACT_RUNTIME_TEXT[name][resolvedLocale];
+  return translateTerm(AI_TRAINER_NAMES, name, resolvedLocale);
+}
+
+function localizeTrainerList(names: string, locale: RuntimeTranslationLocale): string {
+  return names
+    .split(", ")
+    .map(name => localizeTrainerName(name, locale))
+    .join(", ");
 }
 
 export function localizeMoveName(name: string, locale?: string | null): string {
   const resolvedLocale = resolvePokeLoungeLocale(locale);
-  return resolvedLocale === "ko-KR" ? name : translateTerm(catalog.moves, name, resolvedLocale);
+  if (resolvedLocale === "ko-KR") return name;
+  if (name === "기술") return EXACT_RUNTIME_TEXT[name][resolvedLocale];
+  return translateTerm(catalog.moves, name, resolvedLocale);
 }
 
 export function localizeTypeName(name: string, locale?: string | null): string {

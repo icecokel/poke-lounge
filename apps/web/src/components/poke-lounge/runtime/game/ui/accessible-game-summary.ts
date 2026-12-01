@@ -375,7 +375,7 @@ export function localizePokeLoungeAccessibleSceneStatus(
   }
 
   const spectatorBattle = rawStatus.match(
-    /^관전 중\. (.+?)의 (.+?) HP (\d+)\/(\d+)\. (.+?)의 (.+?) HP (\d+)\/(\d+)\.(?: (.*))?$/,
+    /^관전 중\. (.+?)의 (.+?) HP (\d+)\/(\d+)\. (.+?)의 (.+?) HP (\d+)\/(\d+)\.(?: ([\s\S]*))?$/,
   );
   if (spectatorBattle) {
     const [
@@ -390,13 +390,15 @@ export function localizePokeLoungeAccessibleSceneStatus(
       opponentMax,
       interaction = "",
     ] = spectatorBattle;
-    return `${copy.spectatorHealth(localizeTrainerName(playerName, resolvedLocale), localizePokemonName(playerPokemon, resolvedLocale), playerCurrent, playerMax, localizeTrainerName(opponentName, resolvedLocale), localizePokemonName(opponentPokemon, resolvedLocale), opponentCurrent, opponentMax)} ${localizeBattleInteraction(interaction, copy)}`.trim();
+    return `${copy.spectatorHealth(localizeTrainerName(playerName, resolvedLocale), localizePokemonName(playerPokemon, resolvedLocale), playerCurrent, playerMax, localizeTrainerName(opponentName, resolvedLocale), localizePokemonName(opponentPokemon, resolvedLocale), opponentCurrent, opponentMax)} ${localizeBattleInteraction(interaction, copy, resolvedLocale)}`.trim();
   }
 
-  const battle = rawStatus.match(/^내 .+ HP (\d+)\/(\d+)\. 상대 .+ HP (\d+)\/(\d+)\.(?: (.*))?$/);
+  const battle = rawStatus.match(
+    /^내 .+ HP (\d+)\/(\d+)\. 상대 .+ HP (\d+)\/(\d+)\.(?: ([\s\S]*))?$/,
+  );
   if (battle) {
     const [, playerCurrent, playerMax, opponentCurrent, opponentMax, interaction = ""] = battle;
-    return `${copy.battleHealth(playerCurrent, playerMax, opponentCurrent, opponentMax)} ${localizeBattleInteraction(interaction, copy)}`.trim();
+    return `${copy.battleHealth(playerCurrent, playerMax, opponentCurrent, opponentMax)} ${localizeBattleInteraction(interaction, copy, resolvedLocale)}`.trim();
   }
 
   const bagTarget = rawStatus.match(/^가방 대상 .+, HP ([^.]+)\./);
@@ -421,7 +423,11 @@ export function localizePokeLoungeAccessibleSceneStatus(
   return HANGUL_PATTERN.test(rawStatus) ? copy.gameUpdated : rawStatus;
 }
 
-function localizeBattleInteraction(interaction: string, copy: AccessibleSceneCopy): string {
+function localizeBattleInteraction(
+  interaction: string,
+  copy: AccessibleSceneCopy,
+  locale: PokeLoungeLocale,
+): string {
   if (!interaction) {
     return copy.battleUpdated;
   }
@@ -463,7 +469,7 @@ function localizeBattleInteraction(interaction: string, copy: AccessibleSceneCop
 
   const forcedSwitch = interaction.match(/^선두 포켓몬이 쓰러져 반드시 교체해야 합니다\. (.+)$/);
   if (forcedSwitch) {
-    return copy.forcedSwitch(localizeBattleInteraction(forcedSwitch[1], copy));
+    return copy.forcedSwitch(localizeBattleInteraction(forcedSwitch[1], copy, locale));
   }
 
   const bag = interaction.match(/^가방 .+ 선택\. 보유 (\d+)개\.$/);
@@ -475,7 +481,8 @@ function localizeBattleInteraction(interaction: string, copy: AccessibleSceneCop
     return copy.chooseBagItem;
   }
 
-  return HANGUL_PATTERN.test(interaction) ? copy.battleUpdated : interaction;
+  const localized = localizeRuntimeText(interaction, locale);
+  return HANGUL_PATTERN.test(localized) ? copy.battleUpdated : localized;
 }
 
 function createPokemonSummary(

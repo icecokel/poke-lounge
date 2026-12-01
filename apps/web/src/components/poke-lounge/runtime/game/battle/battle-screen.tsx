@@ -995,7 +995,7 @@ export function BattleShortcutGuide({
       </header>
       {seconds !== null ? (
         <p role="timer" aria-live="off" className="font-bold tabular-nums">
-          {seconds > 0 ? `${timerCopy.timeLeft} ${seconds}s` : timerCopy.timeExpired}
+          {seconds > 0 ? timerCopy.timeLeft(seconds) : timerCopy.timeExpired}
         </p>
       ) : null}
       <dl>
