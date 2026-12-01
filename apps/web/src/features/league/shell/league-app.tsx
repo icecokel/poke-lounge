@@ -21,6 +21,7 @@ import type {
   MeView,
   StatusView,
 } from "../contract";
+import { getTestModeCopy } from "../test-mode/copy";
 import { getLeagueCopy } from "./copy";
 import { takeLeagueBoot } from "./league-boot";
 import { loadLeagueRuntime } from "./load-runtime";
@@ -290,7 +291,15 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
                 <LeagueAccountScreen
                   locale={locale}
                   displayName={
-                    me.user.nickname ?? (me.user.isGuest ? text.unnamed : me.user.displayName)
+                    me.user.nickname ??
+                    (me.user.isGuest
+                      ? text.unnamed
+                      : me.user.provider === "test" && locale !== "ko-KR"
+                        ? me.user.displayName.replace(
+                            /^Test (\d+)$/,
+                            `${getTestModeCopy(locale).account} $1`,
+                          )
+                        : me.user.displayName)
                   }
                   isGuest={me.user.isGuest}
                   hasResumeCode={me.user.hasResumeCode}

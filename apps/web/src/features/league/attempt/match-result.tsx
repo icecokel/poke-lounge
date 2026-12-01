@@ -1,3 +1,4 @@
+import { formatLeagueScore } from "../shell/format-score";
 import { Button } from "@/components/ui/button";
 import type { Gen4Party } from "@poke-lounge/battle/gen4/types";
 import type { LeagueBattleParty, LeagueLocale, LeagueMatchMeasure } from "../contract";
@@ -21,7 +22,12 @@ export function MatchResult({
   nextName?: string;
   onContinue(): void;
 }) {
-  const ratio = (Number(measure.hpRatio.num) / Number(measure.hpRatio.den)) * 100;
+  const ratio = Number(measure.hpRatio.num) / Number(measure.hpRatio.den);
+  const percent = new Intl.NumberFormat(locale, {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
   return (
     <div className="grid gap-4">
       <h2 className="text-xl font-bold">
@@ -41,11 +47,11 @@ export function MatchResult({
         <dt>F · {leagueText(locale, "새 기절", "Newly fainted", "新たなひんし")}</dt>
         <dd>{measure.faintedNew}</dd>
         <dt>H · HP</dt>
-        <dd>{ratio.toFixed(1)}%</dd>
+        <dd>{percent.format(ratio)}</dd>
         <dt>T · {leagueText(locale, "턴", "Turns", "ターン")}</dt>
         <dd>{measure.turns}</dd>
         <dt>Q · {getLeagueCopy(locale).score}</dt>
-        <dd>{measure.qApprox.toFixed(1)}</dd>
+        <dd>{formatLeagueScore(measure.qApprox, locale, 1)}</dd>
       </dl>
       {measure.status === "won" && beforeRecovery && afterRecovery && (
         <section className="grid gap-2">

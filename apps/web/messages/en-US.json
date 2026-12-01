@@ -33,14 +33,14 @@
       "description": "Use the keyboard on desktop, or the on-screen pad and buttons on a phone."
     },
     "images": {
-      "lobby": "Lobby with human and AI trainers and the AI fill setting",
-      "starter": "Bulbasaur selected from six possible first partners",
-      "field": "Trainers starting to explore together in the same village",
-      "wild": "Battle against a wild Wurmple with the Poké Ball command available",
+      "lobby": "Multiplayer lobby with player readiness and the AI fill setting",
+      "starter": "Charmander selected from six possible first partners",
+      "field": "The shared village field near the healer and PC",
+      "wild": "A wild Pokémon battle with the Poké Ball command available",
       "tournament": "Semifinal bracket showing the player’s first opponent",
-      "battle": "World’s Bulbasaur facing Lounge’s Charmander in a tournament battle",
+      "battle": "Pokémon from two trainers facing off in a tournament match",
       "results": "Final standings showing round and total scores after round three",
-      "mobile": "Phone screen with the movement pad, Talk button, and Pokémon button"
+      "mobile": "On-screen movement pad, Talk button, and Pokémon button"
     }
   },
   "Game": {
@@ -140,7 +140,7 @@
     "introMultiPartner": "Choose a partner",
     "introMultiPartnerAlt": "Selection screen showing the available partner Pokémon",
     "introMultiExplore": "Explore and train",
-    "introMultiExploreAlt": "Two trainers in the multiplayer town",
+    "introMultiExploreAlt": "A trainer in the shared multiplayer village",
     "introMultiTournament": "Battle in the tournament",
     "introMultiTournamentAlt": "Tournament bracket showing matchups and progress",
     "introMultiResults": "Rank by total score over 3 rounds",
