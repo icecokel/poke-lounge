@@ -16,6 +16,7 @@ const COPY = {
       waiting: "다음 경기를 기다립니다",
     },
     round: {
+      label: (round: number, total: number) => `ROUND ${round} / ${total}`,
       countdown: "탐험 남은 시간",
       running: "토너먼트 진행 중",
       result: "라운드 결과",
@@ -38,6 +39,7 @@ const COPY = {
       waiting: "Waiting for the next match",
     },
     round: {
+      label: (round: number, total: number) => `ROUND ${round} / ${total}`,
       countdown: "Exploration remaining",
       running: "Tournament in progress",
       result: "Round results",
@@ -60,6 +62,7 @@ const COPY = {
       waiting: "次の試合を待っています",
     },
     round: {
+      label: (round: number, total: number) => `ラウンド ${round} / ${total}`,
       countdown: "探索の残り時間",
       running: "トーナメント進行中",
       result: "ラウンド結果",

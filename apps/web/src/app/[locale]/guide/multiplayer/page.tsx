@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 
+import { guideCapture } from "../guide-capture";
 import styles from "./page.module.css";
 
 type Props = { params: Promise<{ locale: Locale }> };
@@ -40,6 +41,7 @@ export default async function MultiplayerGuidePage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations("MultiplayerGuide");
   const game = await getTranslations("Game");
+  const field = guideCapture("multiplayer", "field", locale);
 
   return (
     <div className={styles.page}>
@@ -82,7 +84,7 @@ export default async function MultiplayerGuidePage({ params }: Props) {
           </div>
           <figure className={styles.capture}>
             <Image
-              src={`${assetPath}/field.webp`}
+              src={field ?? `${assetPath}/field.webp`}
               alt={t("images.field")}
               width={480}
               height={360}
@@ -111,17 +113,20 @@ export default async function MultiplayerGuidePage({ params }: Props) {
                 )}
               </div>
               <div className={styles.media}>
-                {section.images.map(capture => (
-                  <figure key={capture.id} className={styles.capture}>
-                    <Image
-                      src={`${assetPath}/${capture.id}.webp`}
-                      alt={t(`images.${capture.id}`)}
-                      width={capture.width}
-                      height={capture.height}
-                      unoptimized
-                    />
-                  </figure>
-                ))}
+                {section.images.map(capture => {
+                  const localized = guideCapture("multiplayer", capture.id, locale);
+                  return (
+                    <figure key={capture.id} className={styles.capture}>
+                      <Image
+                        src={localized ?? `${assetPath}/${capture.id}.webp`}
+                        alt={t(`images.${capture.id}`)}
+                        width={localized?.width ?? capture.width}
+                        height={localized?.height ?? capture.height}
+                        unoptimized
+                      />
+                    </figure>
+                  );
+                })}
               </div>
             </section>
           ))}

@@ -129,9 +129,7 @@ export function TournamentBracketPanel({
       </span>
       <div className="grid gap-2 whitespace-normal min-[769px]:gap-2">
         <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2.5 border-b-2 border-[#f1cc62] pb-[7px] text-left text-[9px] min-[769px]:text-xs [&_strong]:text-center [&_strong]:text-[15px] [&_strong]:text-[var(--pl-color-gold)] min-[769px]:[&_strong]:text-xl [&_span:last-child]:text-right">
-          <span>
-            ROUND {projection.roundIndex} / {ROUND_TOTAL_COUNT}
-          </span>
+          <span>{tournamentCopy.round.label(projection.roundIndex, ROUND_TOTAL_COUNT)}</span>
           <strong>{copy.game.tournamentBracket}</strong>
           <span>
             {projection.roomStatus === "round-started" && remainingMs > 0

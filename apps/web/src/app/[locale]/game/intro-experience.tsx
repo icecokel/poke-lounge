@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
+import { guideCapture } from "../guide/guide-capture";
 import styles from "./page.module.css";
 
 function DrawLoading() {
@@ -172,18 +173,21 @@ function ModeSection({ mode, children }: { mode: Mode; children?: ReactNode }) {
         <div className={styles.route}>
           <h3>{t(route)}</h3>
           <ol className={styles.steps}>
-            {steps.map(([image, label, alt, width, height]) => (
-              <li key={image}>
-                <Image
-                  src={`/assets/poke-lounge/guide/${mode}/${image}.webp`}
-                  alt={t(alt)}
-                  width={width}
-                  height={height}
-                  unoptimized
-                />
-                <span>{t(label)}</span>
-              </li>
-            ))}
+            {steps.map(([image, label, alt, width, height]) => {
+              const capture = guideCapture(mode, image, locale);
+              return (
+                <li key={image}>
+                  <Image
+                    src={capture ?? `/assets/poke-lounge/guide/${mode}/${image}.webp`}
+                    alt={t(alt)}
+                    width={capture?.width ?? width}
+                    height={capture?.height ?? height}
+                    unoptimized
+                  />
+                  <span>{t(label)}</span>
+                </li>
+              );
+            })}
           </ol>
         </div>
         {children}
@@ -238,10 +242,18 @@ function PartnerPreview() {
   );
 }
 
-const videoPath = "/assets/poke-lounge/video/gameplay.mp4";
-
 function GameplayVideo({ motionPaused }: { motionPaused: boolean }) {
   const t = useTranslations("Game");
+  const locale = useLocale();
+  const videoPath =
+    locale === "en-US"
+      ? new URL("./media/gameplay-en.mp4", import.meta.url).pathname
+      : locale === "ja-JP"
+        ? new URL("./media/gameplay-ja.mp4", import.meta.url).pathname
+        : "/assets/poke-lounge/video/gameplay.mp4";
+  const poster =
+    guideCapture("multiplayer", "starter", locale)?.src ??
+    "/assets/poke-lounge/video/gameplay-poster.jpg";
   const video = useRef<HTMLVideoElement>(null);
   const film = useNearby();
   const [playing, setPlaying] = useState(false);
@@ -304,7 +316,7 @@ function GameplayVideo({ motionPaused }: { motionPaused: boolean }) {
           playsInline
           muted
           preload="none"
-          poster={film.nearby ? "/assets/poke-lounge/video/gameplay-poster.jpg" : undefined}
+          poster={film.nearby ? poster : undefined}
           aria-label={t("introVideoLabel")}
         >
           <a href={videoPath}>{t("introVideoFallback")}</a>

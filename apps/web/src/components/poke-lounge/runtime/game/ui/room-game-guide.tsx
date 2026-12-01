@@ -12,8 +12,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { resolvePokeLoungeLocale } from "../../../poke-lounge-copy";
 import { RoomControlsGuide } from "./room-controls-guide";
 import { getRoomGameGuideCopy } from "./room-game-guide-copy";
+import enBattle from "./room-game-guide-images/en-US-battle.webp";
+import enLobby from "./room-game-guide-images/en-US-lobby.webp";
+import enStarter from "./room-game-guide-images/en-US-starter-selection.webp";
+import enWorld from "./room-game-guide-images/en-US-world.webp";
+import jaBattle from "./room-game-guide-images/ja-JP-battle.webp";
+import jaLobby from "./room-game-guide-images/ja-JP-lobby.webp";
+import jaStarter from "./room-game-guide-images/ja-JP-starter-selection.webp";
+import jaWorld from "./room-game-guide-images/ja-JP-world.webp";
 
 // Percentages keep the spotlight aligned when the preview scales.
 const SCENES = [
@@ -23,6 +32,20 @@ const SCENES = [
   { image: "world", width: 480, height: 823, area: [40, 58, 53, 20] },
   { image: "battle", width: 480, height: 823, area: [10, 58, 80, 25] },
   { image: "battle", width: 480, height: 823, area: [3, 84, 94, 14] },
+] as const;
+
+const LOCALIZED_PREVIEWS = {
+  "en-US": { lobby: enLobby, "starter-selection": enStarter, world: enWorld, battle: enBattle },
+  "ja-JP": { lobby: jaLobby, "starter-selection": jaStarter, world: jaWorld, battle: jaBattle },
+};
+
+const LOCALIZED_AREAS = [
+  [3, 88, 94, 7],
+  [2, 13, 96, 64],
+  [8, 75, 31, 19],
+  [40, 75, 52, 19],
+  [10, 75, 80, 14],
+  [4, 89, 92, 9],
 ] as const;
 
 const GUIDE_BUTTON =
@@ -41,6 +64,12 @@ export function RoomGameGuide({
   const [step, setStep] = useState(0);
   const content = useRef<HTMLDivElement>(null);
   const scene = SCENES[step];
+  const resolvedLocale = resolvePokeLoungeLocale(locale);
+  const localized =
+    resolvedLocale === "ko-KR" ? null : LOCALIZED_PREVIEWS[resolvedLocale][scene.image];
+  const width = localized?.width ?? scene.width;
+  const height = localized?.height ?? scene.height;
+  const area = localized ? LOCALIZED_AREAS[step] : scene.area;
   const current = copy.steps[step];
   const last = step === SCENES.length - 1;
   const advance = () => (last ? onClose() : setStep(step + 1));
@@ -116,18 +145,18 @@ export function RoomGameGuide({
               className="relative isolate w-[min(100%,calc(min(50svh,100dvh_-_340px)*var(--guide-ratio)))] overflow-hidden rounded-lg border-2 border-[#304550] bg-[#17201a] sm:w-[min(100%,calc(70svh*var(--guide-ratio)))]"
               style={
                 {
-                  "--guide-ratio": scene.width / scene.height,
-                  aspectRatio: `${scene.width}/${scene.height}`,
+                  "--guide-ratio": width / height,
+                  aspectRatio: `${width}/${height}`,
                 } as CSSProperties
               }
             >
               <Image
                 key={scene.image}
                 loading="eager"
-                src={`/assets/poke-lounge/guide/${scene.image}.webp`}
+                src={localized ?? `/assets/poke-lounge/guide/${scene.image}.webp`}
                 alt={copy.preview}
-                width={scene.width}
-                height={scene.height}
+                width={width}
+                height={height}
                 className="block h-full w-full"
                 unoptimized
               />
@@ -136,10 +165,10 @@ export function RoomGameGuide({
                 aria-label={`${current.target} · ${last ? copy.done : copy.next}`}
                 className="absolute min-h-6 touch-manipulation cursor-pointer rounded-md border-[3px] border-[#ffe583] shadow-[0_0_0_999px_rgba(8,20,15,0.72)] transition-[top,left,width,height] duration-300 hover:border-white focus-visible:border-white focus-visible:outline-4 focus-visible:outline-white after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-[''] motion-reduce:transition-none"
                 style={{
-                  left: `${scene.area[0]}%`,
-                  top: `${scene.area[1]}%`,
-                  width: `${scene.area[2]}%`,
-                  height: `${scene.area[3]}%`,
+                  left: `${area[0]}%`,
+                  top: `${area[1]}%`,
+                  width: `${area[2]}%`,
+                  height: `${area[3]}%`,
                 }}
                 onClick={advance}
               >

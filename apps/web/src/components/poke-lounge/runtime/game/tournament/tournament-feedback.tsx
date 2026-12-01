@@ -47,9 +47,7 @@ export function RoundCountdown({
       data-poke-lounge-round-countdown
       data-urgent={countdown.urgent || undefined}
     >
-      <span>
-        ROUND {Math.max(1, state.round.roundIndex)} / {state.round.totalRounds}
-      </span>
+      <span>{text.label(Math.max(1, state.round.roundIndex), state.round.totalRounds)}</span>
       <strong>{label}</strong>
       {countdown.preparing ? (
         <time role="timer" aria-label={`${label} ${countdown.timer}`}>

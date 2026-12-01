@@ -1,5 +1,6 @@
 "use client";
 
+import { formatLeagueScore } from "./format-score";
 import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
@@ -117,7 +118,9 @@ export function LeagueHome({
             ? leagueText(
                 locale,
                 `배지 ${requiredBadges}개를 다 모았구나! 이제 리그에 도전할 수 있어!`,
-                `All ${requiredBadges} badges! You can now take on the League!`,
+                requiredBadges === 1
+                  ? "You earned the badge! You can now take on the League!"
+                  : `All ${requiredBadges} badges! You can now take on the League!`,
                 `バッジ${requiredBadges}個そろったね！リーグに挑戦できるよ！`,
               )
             : activeRun
@@ -206,7 +209,8 @@ export function LeagueHome({
             </span>
             {" · "}
             <span className="inline-block">
-              {text.best}: {me.best?.score ?? "—"} / {me.best?.bestRank ?? "—"}
+              {text.best}: {me.best ? formatLeagueScore(me.best.score, locale) : "—"} /{" "}
+              {me.best?.bestRank ?? "—"}
             </span>
           </p>
           <div className={styles.actions}>
@@ -231,7 +235,7 @@ export function LeagueHome({
                   : leagueText(
                       locale,
                       `배지 ${requiredBadges}개가 필요합니다(현재 ${badges})`,
-                      `${requiredBadges === 8 ? "Eight" : requiredBadges} badges required (currently ${badges}).`,
+                      `${requiredBadges === 8 ? "Eight" : requiredBadges} ${requiredBadges === 1 ? "badge" : "badges"} required (currently ${badges}).`,
                       `バッジ${requiredBadges}個が必要です（現在${badges}個）。`,
                     )}
             </p>
@@ -327,7 +331,7 @@ export function LeagueHome({
                   {leagueOpponentName(entry, locale)}
                   {entry.kind === "npc" && <small>NPC</small>}
                   <small>
-                    {entry.score} {text.score}
+                    {formatLeagueScore(entry.score, locale)} {text.score}
                   </small>
                 </span>
                 <span

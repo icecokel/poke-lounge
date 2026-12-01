@@ -49,6 +49,7 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
     try {
       controller = createJudgedBattleController({
         init: { ...selection.init, leadSlot: selection.leadSlot },
+        locale: runtime.locale,
         store,
         opponentName: selection.opponentName,
         onFinished: result => callbacks.current.onFinished(result),
@@ -74,7 +75,7 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
       controller?.dispose();
       window.removeEventListener("beforeunload", warn);
     };
-  }, [selection, store]);
+  }, [runtime.locale, selection, store]);
   if (error)
     return (
       <div role="alert" className="grid gap-3">

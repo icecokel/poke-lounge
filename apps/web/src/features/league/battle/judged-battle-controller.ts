@@ -9,6 +9,7 @@ import type { Gen4Party } from "@poke-lounge/battle/gen4/types";
 import { BATTLE_MESSAGE_AUTO_ADVANCE_MS } from "@poke-lounge/battle/timing";
 import { getRuntimePokemonMoveDetails } from "@/components/poke-lounge/runtime/game/data/game-data-json";
 import { getBattlePokemonAssets } from "@/components/poke-lounge/runtime/game/battle/battle-pokemon-assets";
+import { localizePokemonName } from "@/components/poke-lounge/runtime/game/i18n/runtime-game-localization";
 import { BATTLE_LAYOUT } from "@/components/poke-lounge/runtime/game/battle/battle-layout";
 import { moveBattlePartySelection } from "@/components/poke-lounge/runtime/game/battle/battle-party-select";
 import { moveBattlePadCommandSelection } from "@/features/poke-lounge/presentation/battle/command-pad-model";
@@ -21,18 +22,20 @@ import type {
   MobileBattleUiAction,
   MobileBattleUiState,
 } from "@/components/poke-lounge/runtime/game/ui/mobile-battle-ui";
-import type { LeagueJudgedBattleProps } from "../contract";
+import type { LeagueJudgedBattleProps, LeagueLocale } from "../contract";
 
 type Phase = "command" | "move-select" | "party-select" | "resolving" | "ended";
 const COMMANDS = ["fight", "pokemon", "bag", "run"] as const;
 export function createJudgedBattleController({
   init,
+  locale,
   store,
   opponentName,
   onFinished,
   onError,
 }: {
   init: LeagueMatchInit;
+  locale: LeagueLocale;
   store: BattleUiStore;
   opponentName: string;
   onFinished: LeagueJudgedBattleProps["onFinished"];
@@ -66,7 +69,7 @@ export function createJudgedBattleController({
       maxHp: member.maxHp!,
       level: member.level,
       name: member.name,
-      displayName: side === 0 ? member.name : opponentName,
+      displayName: side === 0 ? localizePokemonName(member.name, locale) : opponentName,
       status: member.status ?? "normal",
       sprite: {
         ...rect,

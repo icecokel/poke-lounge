@@ -1,3 +1,4 @@
+import { formatLeagueScore } from "../shell/format-score";
 import { Button } from "@/components/ui/button";
 import type { LeagueLocale, LeagueMatchMeasure, AttemptSummary } from "../contract";
 import type { FinalView } from "../api/league";
@@ -20,11 +21,13 @@ export function FinalResult({
       <h2 className="text-xl font-bold">
         {leagueText(locale, "최종 결과", "Final result", "最終結果")}
       </h2>
-      <strong className="text-3xl">{final.score} / 10,000</strong>
+      <strong className="text-3xl">
+        {formatLeagueScore(final.score, locale)} / {formatLeagueScore(10_000, locale)}
+      </strong>
       <ol className="grid gap-2">
         {matches.map(m => (
           <li key={m.index}>
-            {m.index + 1} · Q {m.measure.qApprox.toFixed(1)}
+            {m.index + 1} · Q {formatLeagueScore(m.measure.qApprox, locale, 1)}
           </li>
         ))}
       </ol>
