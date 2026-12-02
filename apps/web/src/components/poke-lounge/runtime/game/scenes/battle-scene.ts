@@ -1,8 +1,13 @@
 import { withObjectParticle, withTopicParticle } from "@poke-lounge/battle/battle-message-text";
 import { executeBattleChoice } from "@/features/poke-lounge/application/battle/execute-battle-choice";
-import { planPostBattleProgression } from "@/features/poke-lounge/application/battle/plan-battle-progression";
+import {
+  planPostBattleProgression,
+  type PostBattleProgression,
+} from "@/features/poke-lounge/application/battle/plan-battle-progression";
 import {
   settleBattleToWorld,
+  settleLeagueWildBattle,
+  resolveLeagueWildMoveLearning,
   persistTournamentRewardParty,
 } from "@/features/poke-lounge/application/battle/settle-battle";
 import { createCompetitivePartySnapshot } from "../network/competitive-party-snapshot";
@@ -397,6 +402,7 @@ const COMMANDS: Array<{ label: (typeof BATTLE_COMMAND_LABELS)[number]; command: 
 ];
 
 export interface BattleControllerOptions {
+  persistResolvedWildBattles?: boolean;
   experiencePolicy?: {
     experienceMultiplier: number;
     sharePartyExperience: boolean;
@@ -420,6 +426,8 @@ export class BattleController {
   private shortcutGuideOpen = false;
   private returningToWorld = false;
   private localResultSettled = false;
+  private savedWildSettlement: ReturnType<typeof settleLeagueWildBattle> | null = null;
+  private savedWildProgression: PostBattleProgression | null = null;
   private displayedHp: BattleDisplayedHp = { player: 0, opponent: 0 };
   private displayedStatus: BattleDisplayedStatus = { player: "normal", opponent: "normal" };
   private readonly hpTweens: Partial<Record<BattleHpSide, RuntimeAnimation>> = {};
@@ -520,6 +528,8 @@ export class BattleController {
     this.pendingCompetitiveAssignment = null;
     this.pendingTournamentResultReturn = false;
     this.localResultSettled = false;
+    this.savedWildSettlement = null;
+    this.savedWildProgression = null;
     this.selectedCommandIndex = 0;
     this.selectedMoveIndex = 0;
     this.selectedPartySlotIndex = 0;
@@ -1300,7 +1310,7 @@ export class BattleController {
       const localPlayer = this.gameStateStore.getCurrentLocalPlayer();
 
       // The factory type lists room presets; its runtime accepts numeric league policies.
-      return createWildBattleState({
+      const wildState = createWildBattleState({
         encounter: data.encounter,
         experienceMultiplier:
           (this.options.experiencePolicy?.experienceMultiplier as Parameters<
@@ -1329,6 +1339,10 @@ export class BattleController {
           "romRefinedBattleRecords",
         ) as RomRefinedMoveCollection,
       });
+      // League saves use the account ID. Win progression and loss recovery compare it to the result.
+      return this.options.persistResolvedWildBattles
+        ? { ...wildState, player: { ...wildState.player, playerId: localPlayer.playerId } }
+        : wildState;
     }
 
     return createSampleBattleState();
@@ -2101,6 +2115,7 @@ export class BattleController {
         }
     }
     this.state = nextState;
+    this.saveResolvedLeagueWildBattle();
     if (shouldPlayCaptureAnimation) {
       this.playCaptureAnimation(nextCaptureAttempt);
     }
@@ -2695,6 +2710,17 @@ export class BattleController {
       return;
     }
 
+    if (this.savedWildSettlement) {
+      const { destination, boxedPokemon } = this.savedWildSettlement;
+      if (boxedPokemon)
+        dispatchPokeLoungeNotice(this.ownerDocument, {
+          message: `포획한 ${boxedPokemon.name}, 파티가 가득 차 PC 박스로 전송했습니다.`,
+          tone: "info",
+        });
+      this.options.onReturnToWorld({ spawnPosition: destination });
+      return;
+    }
+
     const settlement = settleBattleToWorld({
       state: this.state,
       store: this.gameStateStore,
@@ -2906,28 +2932,48 @@ export class BattleController {
       });
   }
 
-  private applyLevelUpMoveLearning(state: BattleScreenState): BattleScreenState {
+  private saveResolvedLeagueWildBattle(): void {
+    const { state } = this;
     if (
-      this.authoritativeSpectating ||
-      this.levelUpMoveLearningApplied ||
-      this.pendingMoveLearnings.length > 0
-    ) {
-      return state;
-    }
+      !this.options.persistResolvedWildBattles ||
+      this.localResultSettled ||
+      state.battleKind !== "wild" ||
+      !state.result ||
+      !state.returnToWorld
+    )
+      return;
 
+    // Plan from the pre-battle party, while the visible battle continues through its messages.
+    const reward = materializeResolvedWildBattleReward(state);
+    const progression = this.planLevelUpMoveLearning({
+      ...reward,
+      messageQueue: [BATTLE_END_CONFIRM_MESSAGE],
+    });
+    this.savedWildProgression = progression;
+    this.localResultSettled = true;
+    this.savedWildSettlement = settleLeagueWildBattle({
+      state: progression?.state ?? reward,
+      store: this.gameStateStore,
+      returnToWorld: state.returnToWorld,
+      recoveryPosition: { mapKey: FIELD_MAP.key, ...FIELD_MAP.recoverySpawn },
+      pendingMoveLearnings: progression?.pendingMoveLearnings ?? [],
+    });
+  }
+
+  private planLevelUpMoveLearning(state: BattleScreenState): PostBattleProgression | null {
     const tournamentReward = Boolean(state.tournamentMatchId && state.battleKind === "trainer");
     if (
       (!tournamentReward && state.battleKind !== "wild") ||
       (!tournamentReward && state.result?.reason !== "faint") ||
       (state.result?.experienceGained ?? 0) <= 0
     ) {
-      return state;
+      return null;
     }
 
     const localPlayer = this.gameStateStore.getCurrentLocalPlayer();
 
     if (!tournamentReward && state.result!.winnerPlayerId !== localPlayer.playerId) {
-      return state;
+      return null;
     }
 
     const moveRecords = this.runtimeAssets.json.get("romRefinedBattleRecords");
@@ -2940,11 +2986,10 @@ export class BattleController {
       !isRomRefinedMoveCollection(moveRecords) ||
       !isRomPersonalRecordCollection(personalRecords)
     ) {
-      return state;
+      return null;
     }
 
-    this.levelUpMoveLearningApplied = true;
-    const result = planPostBattleProgression({
+    return planPostBattleProgression({
       state,
       localPlayer: tournamentReward
         ? {
@@ -2964,6 +3009,22 @@ export class BattleController {
       personalRecords,
       evolutionTable: tournamentReward ? {} : evolutionTable,
     });
+  }
+
+  private applyLevelUpMoveLearning(state: BattleScreenState): BattleScreenState {
+    if (
+      this.authoritativeSpectating ||
+      this.levelUpMoveLearningApplied ||
+      this.pendingMoveLearnings.length > 0
+    ) {
+      return state;
+    }
+    const saved = this.savedWildProgression;
+    const result = saved ?? this.planLevelUpMoveLearning(state);
+    if (!result) return state;
+
+    this.levelUpMoveLearningApplied = true;
+    const tournamentReward = Boolean(state.tournamentMatchId && state.battleKind === "trainer");
     this.pendingMoveLearnings.push(...result.pendingMoveLearnings);
     if (result.pendingMoveLearnings.length > 0) {
       const now = this.multiplayerRoom?.getServerNowMs?.() ?? Date.now();
@@ -2988,7 +3049,14 @@ export class BattleController {
     for (const learned of result.learnedMoves)
       this.learnedMovesByMessage.set(learned.message, this.toMoveLearningSummary(learned));
     if (result.pendingMoveLearnings.length > 0) this.selectedMoveIndex = 0;
-    return result.state;
+    return saved
+      ? {
+          ...state,
+          phase: saved.state.phase,
+          player: saved.state.player,
+          messageQueue: saved.state.messageQueue,
+        }
+      : result.state;
   }
 
   private confirmMoveReplacement(): void {
@@ -3053,6 +3121,8 @@ export class BattleController {
     );
 
     this.learnedMovesByMessage.set(message, this.toMoveLearningSummary(pending));
+    if (this.savedWildSettlement)
+      resolveLeagueWildMoveLearning(this.gameStateStore, pending, this.selectedMoveIndex);
     this.selectedMoveIndex = 0;
     this.setBattleState({
       ...this.state,
@@ -3075,6 +3145,7 @@ export class BattleController {
       return;
     }
 
+    if (this.savedWildSettlement) resolveLeagueWildMoveLearning(this.gameStateStore, pending, null);
     this.selectedMoveIndex = 0;
     this.setBattleState({
       ...this.state,
@@ -3158,7 +3229,9 @@ export class BattleController {
     const now = this.multiplayerRoom?.getServerNowMs?.() ?? Date.now();
     const seconds = Math.max(0, Math.ceil((this.moveLearningEndsAtMs - now) / 1000));
     if (seconds === 0) {
-      const deferred = this.deferUnchosenTournamentMoves();
+      const deferred = this.savedWildSettlement
+        ? this.pendingMoveLearnings.length > 0
+        : this.deferUnchosenTournamentMoves();
       this.pendingMoveLearnings = [];
       this.pendingEvolutionTransitions = [];
       this.moveReplacementConfirmation = null;

@@ -1,4 +1,8 @@
-import type { GameStateStore } from "@/features/poke-lounge/contracts/game-state";
+import type {
+  DeferredMoveLearning,
+  GameStateStore,
+  LocalPlayerState,
+} from "@/features/poke-lounge/contracts/game-state";
 import type {
   BattleParticipant,
   BattlePokemon,
@@ -7,6 +11,8 @@ import type {
 } from "@poke-lounge/battle/adventure/battle/battle-types";
 import { restoreGen4FieldPokemon } from "@poke-lounge/battle/gen4/adventure";
 import { isBattleParticipantDefeated } from "../../domain/battle/party-defeat";
+import * as partyOperations from "../../domain/player/party-operations";
+import { getPokemonIdentityKey } from "../../domain/player/player-helpers";
 import { getRuntimePokemonMoveDetails } from "@poke-lounge/battle/adventure/data/game-data-json";
 import type { NormalizedCompetitiveParty } from "@poke-lounge/battle/competitive-party";
 import {
@@ -14,6 +20,7 @@ import {
   persistCapturedPokemonToWorld,
   toPlayerPokemon,
 } from "./battle-world-persistence";
+import type { PendingMoveLearning } from "./plan-battle-progression";
 export type BattleSettlementPort = Pick<
   GameStateStore,
   | "getCurrentLocalPlayer"
@@ -48,24 +55,7 @@ export function settleBattleToWorld({
 }) {
   const returnToWorld = state.returnToWorld;
   if (!returnToWorld) throw new Error("Cannot settle a battle without a return destination");
-  if (state.mechanicsVersion === 3 && state.gen4Session) {
-    for (const side of [0, 1] as const) {
-      const key = side === 0 ? "player" : "opponent",
-        old = state[key];
-      const party = old.party.map(slot => ({
-        ...slot,
-        pokemon: slot.pokemon ? restoreGen4FieldPokemon(state, side, slot.slotIndex) : null,
-      }));
-      state = {
-        ...state,
-        [key]: {
-          ...old,
-          party,
-          pokemon: party.find(slot => slot.slotIndex === old.activePartySlotIndex)!.pokemon!,
-        },
-      };
-    }
-  }
+  state = restoreFieldBattleParty(state);
   const localPlayer = store.getCurrentLocalPlayer();
   const previousCurrentPlayerId = store.getState().currentPlayerId;
 
@@ -93,26 +83,15 @@ export function settleBattleToWorld({
     state.result?.reason === "capture" ? state.result.capturedPokemon : undefined;
   const placement = persistCapturedPokemonToWorld({ capturedPokemon, gameStateStore: store });
 
-  const localBattleParticipant = [state.player, state.opponent].find(
-    function findItem(participant) {
-      return participant.playerId === localPlayer.playerId;
-    },
+  const destination = getBattleReturnDestination(
+    state,
+    localPlayer.playerId,
+    returnToWorld,
+    recoveryPosition,
   );
-  const destination =
-    state.result?.loserPlayerId === localPlayer.playerId &&
-    localBattleParticipant &&
-    isBattleParticipantDefeated(localBattleParticipant)
-      ? recoveryPosition
-      : returnToWorld;
-  const { mapKey, x, y, facing } = destination;
 
   if (persistPosition) {
-    store.setLocalPlayerPosition({
-      mapKey,
-      x,
-      y,
-      facing,
-    });
+    store.setLocalPlayerPosition(destination);
   }
 
   if (soloChallenge && state.result) {
@@ -121,9 +100,135 @@ export function settleBattleToWorld({
 
   return {
     state,
-    destination: { mapKey, x, y, facing },
+    destination,
     boxedPokemon: placement?.destination === "box" ? capturedPokemon : null,
   };
+}
+
+function restoreFieldBattleParty(state: BattleScreenState): BattleScreenState {
+  if (state.mechanicsVersion !== 3 || !state.gen4Session) return state;
+  for (const side of [0, 1] as const) {
+    const key = side === 0 ? "player" : "opponent";
+    const participant = state[key];
+    const party = participant.party.map(slot => ({
+      ...slot,
+      pokemon: slot.pokemon ? restoreGen4FieldPokemon(state, side, slot.slotIndex) : null,
+    }));
+    state = {
+      ...state,
+      [key]: {
+        ...participant,
+        party,
+        pokemon: party.find(slot => slot.slotIndex === participant.activePartySlotIndex)!.pokemon!,
+      },
+    };
+  }
+  return state;
+}
+
+function getBattleReturnDestination(
+  state: BattleScreenState,
+  playerId: string,
+  returnToWorld: BattleReturnToWorld,
+  recoveryPosition: BattleReturnToWorld,
+): BattleReturnToWorld {
+  const participant = [state.player, state.opponent].find(side => side.playerId === playerId);
+  const { mapKey, x, y, facing } =
+    state.result?.loserPlayerId === playerId &&
+    participant &&
+    isBattleParticipantDefeated(participant)
+      ? recoveryPosition
+      : returnToWorld;
+  return { mapKey, x, y, facing };
+}
+
+export function toDeferredBattleMoveLearning(
+  party: LocalPlayerState["party"],
+  pending: PendingMoveLearning,
+): DeferredMoveLearning | null {
+  const pokemon = party.find(slot => slot.slotIndex === pending.slotIndex)?.pokemon;
+  const pokemonKey = pokemon ? getPokemonIdentityKey(pokemon) : null;
+  const { id, name, pp, maxPp } = pending.newMove;
+  return pokemonKey ? { pokemonKey, move: { id, name, pp, maxPp } } : null;
+}
+
+export function settleLeagueWildBattle({
+  state,
+  store,
+  returnToWorld,
+  recoveryPosition,
+  pendingMoveLearnings,
+}: {
+  state: BattleScreenState;
+  store: Pick<GameStateStore, "getCurrentLocalPlayer" | "upsertLocalPlayer">;
+  returnToWorld: BattleReturnToWorld;
+  recoveryPosition: BattleReturnToWorld;
+  pendingMoveLearnings: readonly PendingMoveLearning[];
+}) {
+  state = restoreFieldBattleParty(state);
+  const localPlayer = store.getCurrentLocalPlayer();
+  let player = localPlayer;
+  // Stage the same party and capture operations before publishing a single checkpoint.
+  persistBattlePartyToWorld({
+    completedCompetitiveBattle: false,
+    gameStateStore: {
+      updateActivePokemon(pokemon) {
+        player = partyOperations.updateActivePokemon(player, pokemon).player;
+      },
+      updatePokemonInPartySlot(slotIndex, pokemon) {
+        const change = partyOperations.updatePokemonInPartySlot(player, slotIndex, pokemon);
+        player = change.player;
+        return change.result;
+      },
+      setActivePartySlot(slotIndex) {
+        const change = partyOperations.setActivePartySlot(player, slotIndex);
+        player = change.player;
+        return change.result;
+      },
+    },
+    localPlayer,
+    participant: state.player,
+  });
+  const capturedPokemon = state.result?.reason === "capture" ? state.result.capturedPokemon : null;
+  const capture = persistCapturedPokemonToWorld({
+    capturedPokemon,
+    gameStateStore: {
+      addPokemonToParty(pokemon) {
+        const change = partyOperations.addPokemonToParty(player, pokemon);
+        player = change.player;
+        return change.result;
+      },
+    },
+  });
+  const learnings = pendingMoveLearnings
+    .map(pending => toDeferredBattleMoveLearning(player.party, pending))
+    .filter(learning => learning !== null);
+  player = partyOperations.deferMoveLearnings(player, learnings).player;
+  const destination = getBattleReturnDestination(
+    state,
+    player.playerId,
+    returnToWorld,
+    recoveryPosition,
+  );
+  store.upsertLocalPlayer({ ...player, position: destination });
+  return { destination, boxedPokemon: capture?.destination === "box" ? capturedPokemon : null };
+}
+
+export function resolveLeagueWildMoveLearning(
+  store: Pick<GameStateStore, "getCurrentLocalPlayer" | "upsertLocalPlayer">,
+  pending: PendingMoveLearning,
+  moveIndex: number | null,
+): void {
+  const player = store.getCurrentLocalPlayer();
+  const learning = toDeferredBattleMoveLearning(player.party, pending);
+  if (!learning) return;
+  const chosen =
+    moveIndex === null
+      ? player
+      : partyOperations.replacePokemonMove(player, pending.slotIndex, moveIndex, learning.move)
+          .player;
+  const resolved = partyOperations.resolveDeferredMoveLearning(chosen, learning, null);
+  if (chosen !== player || resolved.changed) store.upsertLocalPlayer(resolved.player);
 }
 
 export function persistTournamentRewardParty(

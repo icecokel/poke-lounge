@@ -57,7 +57,7 @@ import { growthCopy } from "./copy";
 
 let preloadedGymFrames: HTMLImageElement[] = [];
 const absentGym: GymRoamSnapshot = { visible: false, appearance: 0, region: null, bearing: null };
-const subscribeAbsentGym = () => () => {};
+const subscribeAbsentStore = () => () => {};
 const getAbsentGym = () => absentGym;
 
 export interface GrowthSession {
@@ -152,6 +152,15 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   );
   const getSave = useCallback(() => session?.storage.getEnvelope() ?? null, [session]);
   const envelope = useSyncExternalStore(subscribeSave, getSave, getSave);
+  const getBattleActive = useCallback(
+    () => !!session?.battle.getSnapshot().presentation,
+    [session],
+  );
+  const battleActive = useSyncExternalStore(
+    session?.battle.subscribe ?? subscribeAbsentStore,
+    getBattleActive,
+    getBattleActive,
+  );
   const badges = envelope?.league.badges ?? run?.badges ?? 0;
   const gym = useMemo(() => nextGym(badges), [badges]);
   const timing = gymRoamTiming(status);
@@ -167,7 +176,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     return { model: withGymNpc(base, roam.npc), roam };
   }, [runtime, gym, timing, hint, onInteract]);
   const gymSnapshot = useSyncExternalStore(
-    roam?.subscribe ?? subscribeAbsentGym,
+    roam?.subscribe ?? subscribeAbsentStore,
     roam?.getSnapshot ?? getAbsentGym,
     roam?.getSnapshot ?? getAbsentGym,
   );
@@ -381,7 +390,11 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
         {copy.loading}
       </p>
     );
-  if (stage === "field" && session.store.getCurrentLocalPlayer().deferredMoveLearnings?.length)
+  if (
+    stage === "field" &&
+    !battleActive &&
+    session.store.getCurrentLocalPlayer().deferredMoveLearnings?.length
+  )
     return (
       <div className="px-[14px] pt-[14px]" data-league-wide>
         <BadgeMoveLearning session={session} copy={copy} runtime={runtime} />

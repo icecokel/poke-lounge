@@ -90,6 +90,7 @@ export function LeagueFieldRuntime({
       gameStateStore: store,
       multiplayerRoom: createLeagueOfflineRoom(),
       competitiveRoundsEnabled: false,
+      persistResolvedWildBattles: true,
       battleExperiencePolicy: leagueWildExperiencePolicy(expMultiplierPermille),
       fieldChallenger: challenger,
       worldModel: resources.model,
