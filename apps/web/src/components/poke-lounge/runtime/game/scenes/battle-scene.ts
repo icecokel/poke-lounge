@@ -1,4 +1,5 @@
 import { withObjectParticle, withTopicParticle } from "@poke-lounge/battle/battle-message-text";
+import { recordClientBreadcrumb } from "@/lib/client-diagnostics";
 import { executeBattleChoice } from "@/features/poke-lounge/application/battle/execute-battle-choice";
 import {
   planPostBattleProgression,
@@ -2958,6 +2959,7 @@ export class BattleController {
       recoveryPosition: { mapKey: FIELD_MAP.key, ...FIELD_MAP.recoverySpawn },
       pendingMoveLearnings: progression?.pendingMoveLearnings ?? [],
     });
+    if (this.savedWildSettlement) recordClientBreadcrumb("league.wild.result.saved");
   }
 
   private planLevelUpMoveLearning(state: BattleScreenState): PostBattleProgression | null {

@@ -193,12 +193,21 @@ impl League {
         if r["status"] == "closed" {
             return Err(LeagueError::new(409, "LEAGUE_RUN_NOT_ACTIVE"));
         }
-        let save=one(c,"SELECT jsonb_build_object('rev',rev,'savedAtMs',(extract(epoch from saved_at)*1000)::bigint,'data',data) AS value FROM poke_lounge_league_run_save WHERE run_id=$1", &[&id]).await?;
+        let row=c.query_opt("SELECT jsonb_build_object('rev',rev,'savedAtMs',(extract(epoch from saved_at)*1000)::bigint,'data',data) AS value,rev,size_bytes FROM poke_lounge_league_run_save WHERE run_id=$1", &[&id]).await?;
+        let (save, rev, size) = match row {
+            Some(row) => (
+                row.try_get::<_, Value>("value")?,
+                row.try_get::<_, i32>("rev")?,
+                row.try_get::<_, i32>("size_bytes")?,
+            ),
+            None => (Value::Null, 0, 0),
+        };
         let starter = mons(c, id)
             .await?
             .into_iter()
             .find(|m| m["origin"] == "starter")
             .map(|m| public_mon(&m));
+        tracing::info!(event="league.save_load",run=%id,rev,size);
         Ok(json!({"run":views::run(&r),"growth":growth(&r),"starter":starter,"save":save}))
     }
     pub async fn growth_save_put(
@@ -207,10 +216,8 @@ impl League {
         id: Uuid,
         base: i32,
         data: &Value,
+        size: usize,
     ) -> Result<Value> {
-        let size = serde_json::to_vec(data)
-            .map_err(|_| LeagueError::corrupt())?
-            .len();
         if base < 0
             || !(2..=98304).contains(&size)
             || data["version"] != 1
@@ -249,7 +256,6 @@ impl League {
         let rev: i32 = row.try_get("rev")?;
         let saved: i64 = row.try_get("saved")?;
         tx.commit().await?;
-        tracing::info!(event="league.save",run=%id,rev,size);
         Ok(json!({"rev":rev,"savedAtMs":saved}))
     }
     pub async fn growth_mint(

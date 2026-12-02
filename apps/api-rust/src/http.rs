@@ -168,8 +168,19 @@ pub fn router(state: AppState, config: &Config, league: Router<AppState>) -> Rou
                     "x-session-id".parse().expect("static header"),
                     "x-request-id".parse().expect("static header"),
                     "x-usage-visitor".parse().expect("static header"),
+                    "x-league-save-trigger".parse().expect("static header"),
+                    "x-league-save-keepalive".parse().expect("static header"),
+                    "x-league-save-dirty-age-ms".parse().expect("static header"),
+                    "x-league-save-client-rev".parse().expect("static header"),
+                    "x-league-save-client-saved-at"
+                        .parse()
+                        .expect("static header"),
+                    "x-league-save-writer".parse().expect("static header"),
                 ])
-                .expose_headers(["x-request-id".parse().expect("static header")])
+                .expose_headers([
+                    "x-request-id".parse().expect("static header"),
+                    header::RETRY_AFTER,
+                ])
                 // The session cookie rides on credentialed requests from the exact web origins.
                 .allow_credentials(true),
         )

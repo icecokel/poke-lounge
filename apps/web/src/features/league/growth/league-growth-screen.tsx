@@ -21,6 +21,7 @@ import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/play
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
 import { localizePokemonName } from "@/components/poke-lounge/runtime/game/i18n/runtime-game-localization";
 import { ChevronRight } from "lucide-react";
+import { recordClientBreadcrumb } from "@/lib/client-diagnostics";
 import { LeagueApiError } from "../api/core";
 import { loadLeagueSave, type GrowthStart } from "../api/growth";
 import type { LeagueGrowthScreenProps } from "../contract";
@@ -64,6 +65,7 @@ export interface GrowthSession {
   storage: LeagueSaveStorage;
   store: GameStateStore;
   battle: BattleUiStore;
+  initialSaveTrigger: "checkpoint" | "resolve";
 }
 function initialSave(
   result: GrowthStart,
@@ -193,13 +195,14 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const closed = useCallback(() => {
     exitRef.current("run-changed");
   }, []);
-  const activate = useCallback((save: LeagueSaveEnvelope) => {
+  const activate = useCallback((save: LeagueSaveEnvelope, resolved = false) => {
     const storage = createLeagueSaveStorage(save);
     setSaving("idle");
     setSession({
       storage,
       store: createGameStateStore({ storage }),
       battle: createBattleUiStore(),
+      initialSaveTrigger: resolved ? "resolve" : "checkpoint",
     });
   }, []);
   const runId = run?.id;
@@ -277,6 +280,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
         setConflict({ local: structuredClone(session.storage.getEnvelope()), remote });
       },
       closed,
+      session.initialSaveTrigger,
     );
     stopMints = startLeagueMintQueue(
       session.store,
@@ -289,7 +293,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     return () => {
       // Field shutdown persists the last position before the final upload snapshots the save.
       stopFieldRef.current?.();
-      void sync.flush(true, true);
+      sync.exit("unmount");
       sync.stop();
       stopMints();
     };
@@ -303,8 +307,10 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
       rev: Math.max(save.rev, conflict.remote.rev) + 1,
       writerId: leagueSaveWriterId(),
     };
+    const choice = save === conflict.local ? "local" : "server";
+    recordClientBreadcrumb(`league.save.conflict.choose.${choice}`, { revision: selected.rev });
     setConflict(null);
-    activate(selected);
+    activate(selected, true);
   }
   if (conflict)
     return (

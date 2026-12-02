@@ -1,6 +1,8 @@
 import { canonicalize } from "@poke-lounge/battle/canonical-json";
+import { recordClientBreadcrumb } from "@/lib/client-diagnostics";
+import { isRecord } from "@/lib/is-record";
 import { LeagueApiError } from "../api/core";
-import { loadLeagueSave, uploadLeagueSave } from "../api/growth";
+import { loadLeagueSave, uploadLeagueSave, type LeagueSaveTrigger } from "../api/growth";
 import {
   readLeagueSave,
   parseLeagueSave,
@@ -71,10 +73,24 @@ export function reconcileLeagueSave(
     reportLeagueSaveIssue("LEAGUE_SAVE_ACK_LOST", facts);
     return { save: { ...local, serverRev: remote.rev, dirty: true }, conflict: null };
   }
+  recordClientBreadcrumb("league.save.conflict.shown", { revision: local.rev });
   reportLeagueSaveIssue("LEAGUE_SAVE_CONFLICT_SHOWN", facts);
   return { save: local, conflict: server };
 }
 const UPLOAD_TIMEOUT_MS = 20_000;
+const CHECKPOINT_DEBOUNCE_MS = 2_000;
+const UPLOAD_INTERVAL_MS = 10_000;
+const MAX_BACKOFF_MS = 60_000;
+
+type ExitTrigger = Extract<LeagueSaveTrigger, "hidden" | "pagehide" | "freeze" | "unmount">;
+
+function rateLimitDelay(error: unknown): number | undefined {
+  if (!(error instanceof LeagueApiError) || error.status !== 429) return;
+  const detail = isRecord(error.detail) ? error.detail.retryAfterMs : undefined;
+  if (typeof detail === "number" && Number.isFinite(detail) && detail >= 0) return detail;
+  if (error.retryAfterMs !== undefined && Number.isFinite(error.retryAfterMs))
+    return Math.max(0, error.retryAfterMs);
+}
 
 export type LeagueSaveSyncStatus = "idle" | "error" | "too-large" | { uploadingRev: number };
 
@@ -83,14 +99,21 @@ export function startServerSaveSync(
   onStatus: (status: LeagueSaveSyncStatus) => void,
   onConflict: (remote: LeagueSaveEnvelope) => void,
   onRunClosed: () => void,
+  initialTrigger: "checkpoint" | "resolve" = "checkpoint",
 ) {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let lastUpload = 0;
+  let nextUploadAt = 0;
+  let checkpointAt: number | undefined;
+  let checkpointTrigger = initialTrigger;
+  let retryAt: number | undefined;
+  let backoffMs = UPLOAD_INTERVAL_MS;
+  const initial = storage.getEnvelope();
+  let dirtySince = initial.dirty ? initial.savedAtMs : undefined;
   let busy = false;
   let stopped = false;
   let paused = false;
   let conflicting = false;
-  let exitRequested = false;
+  let exitRequested: ExitTrigger | undefined;
   async function readConflict() {
     try {
       const snapshot = storage.getEnvelope();
@@ -119,6 +142,7 @@ export function startServerSaveSync(
           conflicting = false;
           storage.rebase(remote.save.rev);
         } else {
+          recordClientBreadcrumb("league.save.conflict.shown", { revision: current.rev });
           reportLeagueSaveIssue("LEAGUE_SAVE_CONFLICT_SHOWN", {
             ...saveFacts("local", current),
             ...saveFacts("server", data),
@@ -133,31 +157,44 @@ export function startServerSaveSync(
       if (!stopped) onStatus("error");
     }
   }
-  async function flush(keepalive = false, force = false) {
-    if ((stopped && !force) || paused || !storage.getEnvelope().dirty) return;
+  async function flush(trigger: LeagueSaveTrigger) {
+    const keepalive = trigger !== "checkpoint" && trigger !== "retry" && trigger !== "resolve";
+    const current = storage.getEnvelope();
+    if ((stopped && !keepalive) || paused || !current.dirty) return;
     if (busy) {
-      exitRequested ||= force;
+      if (keepalive) exitRequested = trigger;
       return;
     }
-    if (!force && Date.now() - lastUpload < 30000) {
+    const now = performance.now();
+    if ((retryAt !== undefined && now < retryAt) || (!keepalive && now < nextUploadAt)) {
       schedule();
       return;
     }
+    if (timer !== undefined) clearTimeout(timer);
+    const previousCheckpointAt = checkpointAt;
+    const previousRetryAt = retryAt;
+    checkpointAt = undefined;
+    retryAt = undefined;
     busy = true;
-    lastUpload = Date.now();
-    const snapshot = structuredClone(storage.getEnvelope());
+    nextUploadAt = now + UPLOAD_INTERVAL_MS;
+    const snapshot = structuredClone(current);
+    const trace = { revision: snapshot.rev };
+    recordClientBreadcrumb(`league.save.upload.start.${trigger}`, trace);
     onStatus({ uploadingRev: snapshot.rev });
     try {
-      const result = await uploadLeagueSave(
-        snapshot.runId,
-        snapshot.serverRev,
-        snapshot,
+      const result = await uploadLeagueSave(snapshot, {
+        trigger,
         keepalive,
+        dirtyAgeMs: Math.max(0, Math.round(Date.now() - (dirtySince ?? snapshot.savedAtMs))),
         // A hung request would otherwise keep `busy` set and stop every later upload.
-        typeof AbortSignal.timeout === "function"
-          ? AbortSignal.timeout(UPLOAD_TIMEOUT_MS)
-          : undefined,
-      );
+        signal:
+          typeof AbortSignal.timeout === "function"
+            ? AbortSignal.timeout(UPLOAD_TIMEOUT_MS)
+            : undefined,
+      });
+      recordClientBreadcrumb(`league.save.upload.success.${trigger}`, trace);
+      backoffMs = UPLOAD_INTERVAL_MS;
+      checkpointTrigger = "checkpoint";
       if (
         stopped &&
         readLeagueSave(snapshot.runId, snapshot.userId)?.rev !== storage.getEnvelope().rev
@@ -166,10 +203,17 @@ export function startServerSaveSync(
       storage.acknowledge(result.rev, snapshot.rev);
       if (!stopped) onStatus("idle");
     } catch (error) {
+      recordClientBreadcrumb(`league.save.upload.failure.${trigger}`, {
+        ...trace,
+        status: error instanceof LeagueApiError ? error.status : undefined,
+      });
       if (stopped) return;
       if (error instanceof LeagueApiError && error.code === "LEAGUE_SAVE_TOO_LARGE") {
         onStatus("too-large");
       } else if (error instanceof LeagueApiError && error.code === "LEAGUE_SAVE_KEEPALIVE_LIMIT") {
+        // Keep an existing foreground upload pending when the exit snapshot cannot use keepalive.
+        checkpointAt ??= previousCheckpointAt;
+        retryAt = previousRetryAt;
         onStatus("idle");
       } else if (error instanceof LeagueApiError && error.code === "LEAGUE_RUN_NOT_ACTIVE") {
         paused = true;
@@ -180,6 +224,10 @@ export function startServerSaveSync(
         await readConflict();
       } else {
         if (error instanceof LeagueApiError && error.code === "LEAGUE_SAVE_INVALID") paused = true;
+        if (!paused) {
+          retryAt = performance.now() + (rateLimitDelay(error) ?? backoffMs);
+          backoffMs = Math.min(backoffMs * 2, MAX_BACKOFF_MS);
+        }
         reportLeagueSaveIssue(
           error instanceof Error && error.name === "TimeoutError"
             ? "LEAGUE_SAVE_UPLOAD_TIMEOUT"
@@ -196,43 +244,69 @@ export function startServerSaveSync(
     } finally {
       busy = false;
       if (exitRequested) {
-        exitRequested = false;
-        void flush(true, true);
-      } else if (!stopped && !paused && storage.getEnvelope().dirty) schedule();
+        const pending = exitRequested;
+        exitRequested = undefined;
+        void flush(pending);
+      }
+      schedule();
     }
   }
   function schedule() {
-    if (stopped || paused) return;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => void flush(), Math.max(10000, 30000 - (Date.now() - lastUpload)));
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+    if (stopped || paused || busy || !storage.getEnvelope().dirty) return;
+    const due = retryAt ?? checkpointAt;
+    if (due === undefined) return;
+    const delay = Math.max(0, Math.max(due, nextUploadAt) - performance.now());
+    timer = setTimeout(
+      () => void flush(retryAt !== undefined ? "retry" : checkpointTrigger),
+      Math.min(delay, 2_147_483_647),
+    );
+  }
+  function queueCheckpoint() {
+    const now = performance.now();
+    checkpointAt = now < nextUploadAt ? nextUploadAt : now + CHECKPOINT_DEBOUNCE_MS;
+    schedule();
   }
   const unsubscribe = storage.subscribe(checkpoint => {
-    if (checkpoint) schedule();
+    const current = storage.getEnvelope();
+    dirtySince = current.dirty ? (dirtySince ?? current.savedAtMs) : undefined;
+    if (checkpoint) queueCheckpoint();
   });
+  const exit = (trigger: ExitTrigger) => {
+    if (trigger !== "unmount")
+      recordClientBreadcrumb(`league.page.${trigger}`, { revision: storage.getEnvelope().rev });
+    void flush(trigger);
+  };
   const hidden = () => {
-    if (document.visibilityState === "hidden") void flush(true, true);
+    if (document.visibilityState === "hidden") exit("hidden");
+  };
+  const pagehide = () => exit("pagehide");
+  const freeze = () => exit("freeze");
+  const resume = () => {
+    recordClientBreadcrumb("league.page.resume", { revision: storage.getEnvelope().rev });
+    schedule();
   };
   document.addEventListener("visibilitychange", hidden);
-  const exiting = () => void flush(true, true);
-  window.addEventListener("pagehide", exiting);
+  document.addEventListener("freeze", freeze);
+  document.addEventListener("resume", resume);
+  window.addEventListener("pagehide", pagehide);
   const online = () => {
     if (conflicting) void readConflict();
     else if (!paused) schedule();
   };
   window.addEventListener("online", online);
-  if (storage.getEnvelope().dirty) schedule();
+  if (initial.dirty) queueCheckpoint();
   return {
-    flush,
-    resume() {
-      paused = false;
-      schedule();
-    },
+    exit,
     stop() {
       stopped = true;
       if (timer) clearTimeout(timer);
       unsubscribe();
       document.removeEventListener("visibilitychange", hidden);
-      window.removeEventListener("pagehide", exiting);
+      document.removeEventListener("freeze", freeze);
+      document.removeEventListener("resume", resume);
+      window.removeEventListener("pagehide", pagehide);
       window.removeEventListener("online", online);
     },
   };

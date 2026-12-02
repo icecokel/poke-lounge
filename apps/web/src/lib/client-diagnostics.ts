@@ -122,10 +122,19 @@ export function updateClientDiagnosticContext(next: DiagnosticContext): void {
   context = cleanContext({ ...context, ...next });
 }
 
-export function recordClientBreadcrumb(event: string, trace: RequestTrace = {}): void {
+export function recordClientBreadcrumb(
+  event: string,
+  trace: RequestTrace & Pick<DiagnosticContext, "revision"> = {},
+): void {
   const safeEvent = label(event, 48);
   if (!safeEvent) return;
-  breadcrumbs.push({ at: Date.now(), event: safeEvent, ...context, ...cleanTrace(trace) });
+  breadcrumbs.push({
+    at: Date.now(),
+    event: safeEvent,
+    ...context,
+    ...cleanTrace(trace),
+    revision: integer(trace.revision) ?? context.revision,
+  });
   if (breadcrumbs.length > 24) breadcrumbs.shift();
 }
 

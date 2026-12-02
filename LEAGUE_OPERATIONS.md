@@ -326,6 +326,8 @@ SELECT * FROM poke_lounge_league_profile WHERE user_id = :'user'::uuid;
 
 ## 9. 장애 대응
 
+리그 저장 진단은 JSON 로그의 `event`로 찾는다. `league.save`(info)는 `run`, 반영된 `rev`, 저장 데이터 `size`(바이트), `base_rev`, `client_rev`, `trigger`, `keepalive`, `client_skew_ms`(서버 수신 처리 시각에서 클라이언트 `savedAtMs`를 뺀 값), `writer`(앞 8자), `dirty_age_ms`(브라우저에서 변경이 미저장으로 남은 시간)를 기록한다. `league.save_conflict`(warn)는 `run`, `base_rev`, `current_rev`, `trigger`, `writer`를, `league.save_load`(info)는 `run`, `rev`, `size`(저장이 없으면 각각 0)를 기록한다. `league.save_rejected`(warn)는 `run`, `code`, `size`, `trigger`를 기록하며 데이터 크기를 구할 수 없는 요청은 제공된 `Content-Length`를 사용한다. 계기는 `checkpoint`, `hidden`, `pagehide`, `freeze`, `unmount`, `retry`, `resolve`이며 그 외는 `unknown`이다. 클라이언트가 제공하지 않은 선택적 진단값은 생략하며, 개인정보·저장 내용·토큰·전체 writerId는 기록하지 않는다.
+
 - 판정 장애: `league.settle_judge_unavailable`·`league.judge_failed` 확인. 입장·제출·발급·배지전은 503이거나 인증/계약 오류 시 500이 될 수 있다. 기존 `/health/ready`와 일반 방 생성·전투를 별도로 확인한다. 리그는 전용 DB 연결·판정 허가를 쓰고 Redis·기존 전투 워커를 쓰지 않는다.
 - 리그 DB 장애: `league.db_unavailable` 확인. 전체 API를 리그 때문에 재기동하기 전에 리그 연결·마이그레이션을 점검한다. 기존 게임은 별도 연결을 쓴다.
 - 정산 정지: 계획 없음+풀 없음(`league.season_plan_missing`), 무효 계획(`league.season_plan_invalid`), 판정 장애, 도전 대기(`league.settle_waiting`)를 구분한다. 계획 추가나 판정 복구 후 다음 60초 틱에 재시도한다. 잠금 충돌은 한 번 재시도하며 트랜잭션은 부분 반영되지 않는다.
