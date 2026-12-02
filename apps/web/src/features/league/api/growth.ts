@@ -46,19 +46,40 @@ export async function loadLeagueSave(runId: string): Promise<GrowthSave> {
   if (result.save) result.save.data = await decodeLeagueSave(result.save.data);
   return result;
 }
+export type LeagueSaveTrigger =
+  "checkpoint" | "hidden" | "pagehide" | "freeze" | "unmount" | "retry" | "resolve";
+
 export const uploadLeagueSave = async (
-  runId: string,
-  baseRev: number,
   data: LeagueSaveEnvelope,
-  keepalive = false,
-  signal?: AbortSignal,
-) =>
-  leagueRequest<{ rev: number; savedAtMs: number }>(`/runs/${runId}/save`, {
+  options: {
+    trigger: LeagueSaveTrigger;
+    keepalive: boolean;
+    dirtyAgeMs: number;
+    signal?: AbortSignal;
+  },
+) => {
+  const { trigger, keepalive, dirtyAgeMs, signal } = options;
+  const baseRev = data.serverRev;
+  const encoded = await encodeLeagueSave(data, baseRev, keepalive);
+  const headers = new Headers({
+    "x-league-save-trigger": trigger,
+    "x-league-save-dirty-age-ms": String(dirtyAgeMs),
+  });
+  if (keepalive) headers.set("x-league-save-keepalive", "1");
+  // The server stores compressed saves without decoding them.
+  if (encoded !== data) {
+    headers.set("x-league-save-client-rev", String(data.rev));
+    headers.set("x-league-save-client-saved-at", String(data.savedAtMs));
+    if (data.writerId) headers.set("x-league-save-writer", data.writerId.slice(0, 8));
+  }
+  return leagueRequest<{ rev: number; savedAtMs: number }>(`/runs/${data.runId}/save`, {
     method: "PUT",
-    body: { baseRev, data: await encodeLeagueSave(data, baseRev, keepalive) },
+    body: { baseRev, data: encoded },
+    headers,
     keepalive,
     signal,
   });
+};
 export const mintLeagueCapture = (
   runId: string,
   speciesId: number,

@@ -6,6 +6,7 @@ export class LeagueApiError extends Error {
     readonly code: string,
     readonly detail: unknown,
     readonly retryable: boolean,
+    readonly retryAfterMs?: number,
   ) {
     super(code);
   }
@@ -26,17 +27,20 @@ export async function leagueRequest<T>(
     body?: unknown;
     signal?: AbortSignal;
     keepalive?: boolean;
+    headers?: HeadersInit;
   },
 ): Promise<T> {
   const url = `${getApiBaseUrl()}/league/v1${path}`;
   const body = JSON.stringify(init?.body);
+  const headers = new Headers(init?.headers);
+  if (body !== undefined) headers.set("content-type", "application/json");
   let response: Response;
   try {
     response = await fetch(url, {
       method: init?.method ?? "GET",
       credentials: "include",
       cache: "no-store",
-      headers: body !== undefined ? { "content-type": "application/json" } : undefined,
+      headers,
       body,
       signal: init?.signal,
       keepalive: init?.keepalive,
@@ -47,6 +51,12 @@ export async function leagueRequest<T>(
     throw new LeagueApiError(0, "NETWORK", undefined, true);
   }
 
+  const retryAfter = response.status === 429 ? response.headers.get("retry-after") : null;
+  const retryAfterMs = retryAfter
+    ? /^\d+$/.test(retryAfter)
+      ? Number(retryAfter) * 1000
+      : Date.parse(retryAfter) - Date.now()
+    : undefined;
   let envelope: unknown;
   try {
     envelope = await response.json();
@@ -72,6 +82,7 @@ export async function leagueRequest<T>(
         envelope.code,
         detail ?? (Object.keys(rest).length ? rest : undefined),
         LEAGUE_RETRYABLE_CODES.has(envelope.code),
+        retryAfterMs,
       );
     }
   }
@@ -81,6 +92,7 @@ export async function leagueRequest<T>(
     retryable ? "NETWORK" : `HTTP_${response.status}`,
     undefined,
     retryable,
+    retryAfterMs,
   );
 }
 
