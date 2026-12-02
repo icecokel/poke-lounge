@@ -39,6 +39,7 @@ export interface PokeLoungeGameResult {
 
 export interface PokeLoungeGameOptions {
   fieldChallenger?: FieldChallengerOption;
+  persistResolvedWildBattles?: boolean;
   battleExperiencePolicy?: {
     experienceMultiplier: number;
     sharePartyExperience: boolean;
@@ -128,6 +129,7 @@ export function createPokeLoungeGame(
     worldUiStore: options.worldUiStore,
   });
   const battleController = new BattleController({
+    persistResolvedWildBattles: options.persistResolvedWildBattles,
     experiencePolicy: options.battleExperiencePolicy,
     battleUiStore: options.battleUiStore,
     gameStateStore,
