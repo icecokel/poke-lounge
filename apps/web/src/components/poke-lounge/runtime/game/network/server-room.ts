@@ -168,7 +168,7 @@ export const POKE_LOUNGE_SERVER_ROOM_ERROR_EVENT = "poke-lounge:server-room-erro
 
 export interface PokeLoungeFreshSessionRequiredDetail {
   roomCode: string | null;
-  reason?: "room-expired" | "room-replaced";
+  reason?: "room-expired" | "room-replaced" | "entry-cancelled";
 }
 
 export interface PokeLoungeServerRoomErrorDetail {
@@ -630,7 +630,8 @@ export function createServerRoom(options: ServerRoomOptions): MultiplayerRoom {
     resetClientDiagnosticContext();
     dispatchWindowEvent(POKE_LOUNGE_FRESH_SESSION_REQUIRED_EVENT, {
       roomCode: activeRoomId === PENDING_ROOM_ID ? null : activeRoomId,
-    });
+      reason: "entry-cancelled",
+    } satisfies PokeLoungeFreshSessionRequiredDetail);
   };
 
   const dispatchServerRoomError = (
@@ -2750,12 +2751,31 @@ export function createServerRoom(options: ServerRoomOptions): MultiplayerRoom {
       applyExpectedTransitionSnapshot(state);
     },
     async setAiDifficulty(aiPlayerId, difficulty) {
-      const state = await mutateRoom(
-        `/poke-lounge/rooms/${activeRoomId}/ai-participants/${encodeURIComponent(aiPlayerId)}/difficulty`,
-        { playerId: serverPlayerId, sessionId, difficulty },
-        getLatestRevision,
-      );
-      applyExpectedTransitionSnapshot(state);
+      const send = () =>
+        mutateRoom(
+          `/poke-lounge/rooms/${activeRoomId}/ai-participants/${encodeURIComponent(aiPlayerId)}/difficulty`,
+          { playerId: serverPlayerId, sessionId, difficulty },
+          getLatestRevision,
+        );
+      try {
+        applyExpectedTransitionSnapshot(await send());
+      } catch (error) {
+        const snapshot = getServerRoomConflict(error)?.snapshot;
+        if (!isRevisionConflict(error) || !snapshot || disposed) throw error;
+        // mutateRoom already applied the conflict snapshot. A player's admission can advance
+        // the room revision without invalidating this difficulty change.
+        const ai = latestState?.participants.find(
+          participant => participant.playerId === aiPlayerId && participant.controller === "ai",
+        );
+        if (
+          latestState?.status !== "waiting" ||
+          latestState.hostPlayerId !== serverPlayerId ||
+          !ai
+        ) {
+          throw error;
+        }
+        if (ai.aiDifficulty !== difficulty) applyExpectedTransitionSnapshot(await send());
+      }
     },
     async removeAiParticipant(aiPlayerId) {
       const state = await mutateRoom(

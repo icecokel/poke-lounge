@@ -570,15 +570,17 @@ export async function startGamePage(
     const handleFreshSessionRequired = (event: Event) => {
       const detail = (event as CustomEvent<PokeLoungeFreshSessionRequiredDetail>).detail;
       if (detail?.reason === "room-replaced") clearRoomResumeCookie();
-      dispatchPokeLoungeNotice(mount.ownerDocument, {
-        message:
-          detail?.reason === "room-expired"
-            ? getServerRoomErrorMessage(copy.locale, "ROOM_EXPIRED")
-            : detail?.reason === "room-replaced"
-              ? copy.roomEntry.playingElsewhere
-              : copy.roomEntry.freshSession,
-        tone: "warning",
-      });
+      if (detail?.reason !== "entry-cancelled") {
+        dispatchPokeLoungeNotice(mount.ownerDocument, {
+          message:
+            detail?.reason === "room-expired"
+              ? getServerRoomErrorMessage(copy.locale, "ROOM_EXPIRED")
+              : detail?.reason === "room-replaced"
+                ? copy.roomEntry.playingElsewhere
+                : copy.roomEntry.freshSession,
+          tone: "warning",
+        });
+      }
       returnToRoomEntry(undefined, detail?.reason === "room-replaced");
     };
     window.addEventListener(POKE_LOUNGE_FRESH_SESSION_REQUIRED_EVENT, handleFreshSessionRequired);
