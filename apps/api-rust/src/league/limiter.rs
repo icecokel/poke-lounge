@@ -1,4 +1,5 @@
 use super::error::{LeagueError, Result};
+use serde_json::json;
 use std::{
     collections::HashMap,
     net::IpAddr,
@@ -86,13 +87,19 @@ impl Limiter {
             Kind::Growth => b.growth[0] > 6,
             Kind::Mint => b.growth[1] > 12,
             Kind::Badge => b.growth[2] > 8,
-            Kind::Save => b.growth[3] > 4,
+            Kind::Save => b.growth[3] > 8,
             Kind::Entry => b.entries > 3,
             Kind::Match => b.matches > 6,
             Kind::Read => false,
         };
         if over_kind_limit || b.all > 30 {
-            return Err(LeagueError::new(429, "LEAGUE_RATE_LIMITED"));
+            let error = LeagueError::new(429, "LEAGUE_RATE_LIMITED");
+            return Err(if matches!(kind, Kind::Save) {
+                let remaining = Duration::from_secs(60).saturating_sub(now.duration_since(b.since));
+                error.detail(json!({"retryAfterMs": remaining.as_millis().max(1)}))
+            } else {
+                error
+            });
         }
         Ok(())
     }

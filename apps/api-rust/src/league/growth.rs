@@ -17,12 +17,15 @@ use axum::{
         Path, State,
         rejection::{JsonRejection, PathRejection},
     },
-    http::HeaderMap,
+    http::{HeaderMap, header},
     routing::{get, post, put},
 };
 use serde::Deserialize;
 use serde_json::Value;
-use std::sync::Arc;
+use std::{
+    sync::Arc,
+    time::{SystemTime, UNIX_EPOCH},
+};
 use uuid::Uuid;
 
 pub fn routes() -> Router<AppState> {
@@ -104,6 +107,22 @@ struct Save {
     base_rev: i32,
     data: Value,
 }
+fn save_trigger(headers: &HeaderMap) -> &'static str {
+    match headers
+        .get("x-league-save-trigger")
+        .and_then(|v| v.to_str().ok())
+    {
+        Some("checkpoint") => "checkpoint",
+        Some("hidden") => "hidden",
+        Some("pagehide") => "pagehide",
+        Some("freeze") => "freeze",
+        Some("unmount") => "unmount",
+        Some("retry") => "retry",
+        Some("resolve") => "resolve",
+        _ => "unknown",
+    }
+}
+
 async fn save(
     State(state): State<AppState>,
     Extension(l): Extension<Arc<League>>,
@@ -111,12 +130,63 @@ async fn save(
     id: std::result::Result<Path<Uuid>, PathRejection>,
     input: std::result::Result<Json<Save>, JsonRejection>,
 ) -> Result<Json<Value>> {
-    let user = user(&state, &headers, &l, Kind::Save).await?;
+    let trigger = save_trigger(&headers);
+    let header = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
+    let body_size = header(header::CONTENT_LENGTH.as_str()).and_then(|v| v.parse::<usize>().ok());
+    let user = user(&state, &headers, &l, Kind::Save).await.inspect_err(|error| {
+        if let Ok(Path(id)) = &id {
+            tracing::warn!(event="league.save_rejected",run=%id,code=error.code,size=body_size,trigger);
+        }
+    })?;
     let id = path(id)?;
-    let b = body(input, "LEAGUE_SAVE_INVALID")?;
-    Ok(success(
-        db::retry(|| l.growth_save_put(user, id, b.base_rev, &b.data)).await?,
-    ))
+    let b = body(input, "LEAGUE_SAVE_INVALID").inspect_err(|error| {
+        tracing::warn!(event="league.save_rejected",run=%id,code=error.code,size=body_size,trigger);
+    })?;
+    let size = b.data.to_string().len();
+    let base_rev = b.base_rev;
+    let compressed = b.data["encoding"] == "gzip-base64";
+    let client_number = |field: &str, name: &str| {
+        if compressed {
+            header(name).and_then(|v| v.parse::<i64>().ok())
+        } else {
+            b.data[field].as_i64()
+        }
+    };
+    let writer = if compressed {
+        header("x-league-save-writer")
+    } else {
+        b.data["writerId"].as_str()
+    }
+    .and_then(|v| v.get(..8))
+    .filter(|v| v.bytes().all(|b| b.is_ascii_hexdigit()));
+    match db::retry(|| l.growth_save_put(user, id, base_rev, &b.data, size)).await {
+        Ok(result) => {
+            let keepalive = header("x-league-save-keepalive") == Some("1");
+            let client_rev = client_number("rev", "x-league-save-client-rev");
+            let saved_at = client_number("savedAtMs", "x-league-save-client-saved-at");
+            let now = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .ok()
+                .and_then(|elapsed| i64::try_from(elapsed.as_millis()).ok());
+            let client_skew_ms = now
+                .zip(saved_at)
+                .map(|(now, saved)| now.saturating_sub(saved));
+            let dirty_age_ms =
+                header("x-league-save-dirty-age-ms").and_then(|v| v.parse::<u64>().ok());
+            let rev = result["rev"].as_i64();
+            tracing::info!(event="league.save",run=%id,rev,size,base_rev,client_rev,trigger,keepalive,client_skew_ms,writer,dirty_age_ms);
+            Ok(success(result))
+        }
+        Err(error) => {
+            if error.code == "LEAGUE_SAVE_CONFLICT" {
+                let current_rev = error.detail["rev"].as_i64().unwrap_or(0);
+                tracing::warn!(event="league.save_conflict",run=%id,base_rev,current_rev,trigger,writer);
+            } else {
+                tracing::warn!(event="league.save_rejected",run=%id,code=error.code,size,trigger);
+            }
+            Err(error)
+        }
+    }
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
