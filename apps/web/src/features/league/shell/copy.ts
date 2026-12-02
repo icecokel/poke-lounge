@@ -57,6 +57,8 @@ const messages = {
   guestCodeGet: ["이어하기 코드 받기", "Get resume code", "再開コードを取得"],
   guestCodeNew: ["새 코드 받기", "Get new code", "新しいコードを取得"],
   guestCodeLabel: ["이어하기 코드", "Resume code", "再開コード"],
+  guestCodeIssued: ["이어하기 코드 발급됨", "Resume code issued", "再開コード発行済み"],
+  guestCodeNotIssued: ["이어하기 코드 미발급", "No resume code issued yet", "再開コード未発行"],
   guestCodeWarning: [
     "이 코드를 아는 사람은 누구나 이 진행으로 플레이할 수 있어요. 다른 사람에게 보여 주지 마세요.",
     "Anyone who knows this code can play with this progress. Do not share it with others.",
@@ -135,6 +137,7 @@ const messages = {
   standings: ["상위 5", "Top five", "上位5人"],
   records: ["순위·기록", "Standings & records", "順位・記録"],
   score: ["점수", "Score", "得点"],
+  matchScore: ["경기 점수", "Match score", "試合スコア"],
   rank: ["순위", "Rank", "順位"],
   outside: ["순위 밖", "Outside top five", "ランク外"],
   expired: [
@@ -148,9 +151,9 @@ const messages = {
     "サーバー更新により挑戦が無効になりました。バッジは復元されました。",
   ],
   disclosure: [
-    "경기 조건(시드·상대 파티)이 브라우저에 공개되는 방식입니다. 경기별 급소·빗나감 통계를 기록해 이상치를 검토합니다.",
-    "Match conditions (seed and opponent party) are exposed to the browser. Critical hits and misses are recorded per match for anomaly review.",
-    "試合条件（シード・相手パーティ）はブラウザーに公開されます。試合ごとの急所・命中失敗を記録し、異常値を確認します。",
+    "브라우저에서 경기할 수 있도록 상대 파티와 경기의 우연을 정하는 값(시드)이 공개됩니다. 공정한 경기를 위해 경기마다 급소와 빗나감 횟수를 기록하고 특이한 기록을 확인합니다.",
+    "Your browser receives the opposing party and the seed that determines chance during a match. To keep play fair, we record critical hits and misses in each match and review unusual results.",
+    "ブラウザーで対戦できるように、相手のパーティと試合中の偶然を決める値（シード）が公開されます。公平な対戦のため、試合ごとに急所に当たった回数や技が外れた回数を記録し、特異な結果を確認します。",
   ],
 } as const;
 export function getLeagueCopy(locale: LeagueLocale) {
