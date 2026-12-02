@@ -8,7 +8,7 @@ const COPY = {
     touch: "터치",
     description:
       "준비하는 동안 필드와 전투 조작을 확인하세요. 게임 중에도 도움말로 다시 볼 수 있습니다.",
-    touchHint: "기술·아이템은 화면의 버튼을 직접 눌러 선택할 수도 있습니다.",
+    touchHint: "기술은 화면의 버튼을 직접 눌러 선택할 수 있습니다.",
   },
   "en-US": {
     title: "Controls before you play",
@@ -18,7 +18,7 @@ const COPY = {
     touch: "Touch",
     description:
       "Review field and battle controls while waiting. Help is also available during play.",
-    touchHint: "You can also tap move and item buttons directly to select them.",
+    touchHint: "Tap a move button to select it.",
   },
   "ja-JP": {
     title: "ゲーム開始前の操作方法",
@@ -28,7 +28,7 @@ const COPY = {
     touch: "タッチ",
     description:
       "待機中にフィールドとバトルの操作を確認できます。ゲーム中もヘルプから確認できます。",
-    touchHint: "技や道具は画面のボタンを直接タップしても選べます。",
+    touchHint: "わざは画面のボタンをタップして選べます。",
   },
 };
 export function getRoomControlsCopy(locale?: string | null) {

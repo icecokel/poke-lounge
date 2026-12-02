@@ -35,7 +35,7 @@ export async function generateMetadata({
   const locale = resolveMetadataLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "LeagueGuide" });
   const title = `${t("title")} | ${POKE_LOUNGE_SITE_NAME}`;
-  const description = t("summary");
+  const description = t.markup("summary", { phrase: chunks => chunks });
   const canonical = `/${locale}${guidePath}`;
   const shareImage = guideCapture("league", "battle", locale)?.src ?? `${assetRoot}/card.webp`;
 
@@ -101,6 +101,7 @@ export default async function LeagueGuidePage() {
     getTranslations("Game"),
     getLocale(),
   ]);
+  const phrase = (chunks: React.ReactNode) => <span className={styles.keepPhrase}>{chunks}</span>;
 
   return (
     <div className={styles.page}>
@@ -115,14 +116,14 @@ export default async function LeagueGuidePage() {
           </Link>
           <nav className={styles.languages} aria-label={game("introLanguages")}>
             {routing.locales.map(language => (
-              <NextLink
+              <a
                 key={language}
                 href={`/${language}${guidePath}`}
                 hrefLang={language}
                 aria-current={locale === language ? "page" : undefined}
               >
                 {game(`introLanguage-${language}`)}
-              </NextLink>
+              </a>
             ))}
           </nav>
         </div>
@@ -133,7 +134,7 @@ export default async function LeagueGuidePage() {
           <div className={`${styles.shell} ${styles.heroInner}`}>
             <div className={styles.heroCopy}>
               <h1 id="league-title">{t("title")}</h1>
-              <p>{t("summary")}</p>
+              <p>{t.rich("summary", { phrase })}</p>
               <Button asChild className={styles.play}>
                 <NextLink href={`/${locale}/league`} prefetch={false}>
                   {t("play")} <ArrowRight aria-hidden="true" />
@@ -187,7 +188,7 @@ export default async function LeagueGuidePage() {
           <section className={styles.detail} aria-labelledby="league-rank">
             <div className={styles.detailCopy}>
               <h2 id="league-rank">{t("rankingTitle")}</h2>
-              <p>{t("rankingBody")}</p>
+              <p>{t.rich("rankingBody", { phrase })}</p>
               <p>{t("defenseBody")}</p>
               <p>{t("npcBody")}</p>
             </div>

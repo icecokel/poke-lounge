@@ -23,7 +23,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { Link } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
 import { guideCapture } from "../guide/guide-capture";
@@ -114,15 +114,14 @@ function Languages({ footer = false }: { footer?: boolean }) {
       aria-label={t(footer ? "introFooterLanguages" : "introLanguages")}
     >
       {routing.locales.map(language => (
-        <Link
+        <a
           key={language}
-          href="/game"
-          locale={language}
+          href={getPathname({ href: "/game", locale: language })}
           hrefLang={language}
           aria-current={locale === language ? "page" : undefined}
         >
           {t(`introLanguage-${language}`)}
-        </Link>
+        </a>
       ))}
     </nav>
   );
@@ -150,7 +149,11 @@ function ModeSection({ mode, children }: { mode: Mode; children?: ReactNode }) {
         {mode === "league" && (
           <div className={styles.modeLead}>
             <p className={styles.modeHeadline}>{t("introLeagueHeadline")}</p>
-            <p>{t("introLeagueHeadlineNote")}</p>
+            <p>
+              {t.rich("introLeagueHeadlineNote", {
+                phrase: chunks => <span className={styles.keepPhrase}>{chunks}</span>,
+              })}
+            </p>
           </div>
         )}
         <ul className={styles.benefits}>
@@ -372,12 +375,15 @@ export function IntroExperience() {
               variant="ghost"
               className={styles.motionButton}
               role="switch"
-              aria-checked={paused}
+              aria-checked={!paused}
               disabled={systemReduced}
               onClick={toggleMotion}
               aria-describedby={systemReduced ? "intro-motion-system" : undefined}
             >
-              <span>{t("introMotionPause")}</span>
+              <span>{t("introMotionLabel")}</span>
+              <span className={styles.motionState} aria-hidden="true">
+                {t(paused ? "introMotionOff" : "introMotionOn")}
+              </span>
               <span className={styles.toggleTrack} aria-hidden="true" />
             </Button>
           </div>
@@ -402,7 +408,11 @@ export function IntroExperience() {
           <div className={styles.shell}>
             <div className={styles.dialogue}>
               <h1>{t("introTitle")}</h1>
-              <p>{t("introDescription")}</p>
+              <p>
+                {t.rich("introDescription", {
+                  phrase: chunks => <span className={styles.keepPhrase}>{chunks}</span>,
+                })}
+              </p>
               <div className={styles.actions}>
                 <StartLink mode="league" />
                 <StartLink mode="multiplayer" />

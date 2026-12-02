@@ -25,7 +25,8 @@ export function GuestResumeCode({
   hasResumeCode: boolean;
 }) {
   const text = getLeagueCopy(locale);
-  const [issued, setIssued] = useState(hasResumeCode);
+  const [issuedHere, setIssuedHere] = useState(false);
+  const issued = hasResumeCode || issuedHere;
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
   const [open, setOpen] = useState(false);
@@ -79,7 +80,7 @@ export function GuestResumeCode({
     try {
       const result = await issueGuestResumeCode();
       if (dialogOpen.current) setCode(result.code);
-      setIssued(true);
+      setIssuedHere(true);
     } catch (error) {
       setError(error);
     } finally {
@@ -101,6 +102,10 @@ export function GuestResumeCode({
         clearTimeout(copyTimer.current);
       }}
     >
+      <p role="status" className={styles.meta}>
+        {issued ? text.guestCodeIssued : text.guestCodeNotIssued}
+      </p>
+      {issued && <p className={styles.meta}>{text.guestCodeRotateNotice}</p>}
       <DialogTrigger asChild>
         <PixelButton type="button" className={styles.secondary} disabled={pending}>
           {buttonText}

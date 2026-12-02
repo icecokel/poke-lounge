@@ -316,6 +316,37 @@
   outline-offset: 2px;
 }
 
+.judgedBattle [data-poke-lounge-battle-surface="message"]::before {
+  content: none;
+}
+
+.judgedBattle [data-poke-lounge-battle-surface="message"]::after {
+  right: 5%;
+  bottom: 20%;
+  width: max(8px, 1.8cqw);
+  height: max(5px, 1.1cqw);
+  border: 0;
+  border-radius: 0;
+  background: currentColor;
+  box-shadow: none;
+  animation: none;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.judgedBattle [data-poke-lounge-battle-surface="message"]:disabled::after {
+  content: none;
+}
+
+.judgedBattle [data-poke-lounge-battle-pokemon="party"] {
+  /* The shared desktop sprite uses stage-relative inline geometry inside this card. */
+  top: 50% !important;
+  left: 12% !important;
+  width: min(22%, 3.5rem) !important;
+  height: auto !important;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+
 .field input.resumeCode {
   font-family: monospace;
   font-size: clamp(1rem, 4vw, 1.75rem);

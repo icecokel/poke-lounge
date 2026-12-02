@@ -476,7 +476,13 @@ class DefaultWorldSceneTournament implements WorldSceneTournamentController {
     }
 
     if (projection.roomStatus === "tournament") {
-      this.setAnnouncement("상대의 선택을 기다리는 중...", "16px");
+      const eliminated = projection.tournament.bracket?.eliminations.some(
+        entry => entry.playerId === projection.ownPlayerId,
+      );
+      this.setAnnouncement(
+        eliminated ? "탈락했습니다. 남은 경기를 기다리는 중..." : "상대의 선택을 기다리는 중...",
+        "16px",
+      );
       return;
     }
 

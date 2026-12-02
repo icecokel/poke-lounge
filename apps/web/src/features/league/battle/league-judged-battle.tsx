@@ -11,6 +11,7 @@ import type { LeagueJudgedBattleProps } from "../contract";
 import { LeadPicker } from "./lead-picker";
 import { createJudgedBattleController } from "./judged-battle-controller";
 import { getLeagueCopy, leagueText } from "../shell/copy";
+import styles from "../shell/league-frame.module.css";
 
 export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
   const { runtime, init, opponent, matchLabel, mode } = props;
@@ -112,7 +113,11 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
       />
     );
   return (
-    <div ref={battleRoot} tabIndex={-1} className="poke-lounge-runtime grid gap-3">
+    <div
+      ref={battleRoot}
+      tabIndex={-1}
+      className={`poke-lounge-runtime grid gap-3 ${styles.judgedBattle}`}
+    >
       <h2 className="font-bold">
         {matchLabel} · {opponent.className && `${opponent.className} `}
         {opponent.displayName}

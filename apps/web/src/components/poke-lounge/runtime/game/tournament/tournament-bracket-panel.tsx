@@ -117,17 +117,19 @@ export function TournamentBracketPanel({
 
   return (
     <section
-      className="group/opening pointer-events-none absolute top-2 left-1/2 z-[900] box-border w-[min(calc(100%-16px),720px)] -translate-x-1/2 rounded-[9px] border-[3px] border-[#506d7b] bg-[#293d48] px-3 py-2.5 text-center text-sm leading-[1.45] font-black whitespace-pre-line text-[var(--pl-color-surface-raised)] shadow-[inset_0_0_0_2px_#b0c1b3,0_4px_0_#20333c] min-[769px]:w-[min(calc(100%-40px),860px)]"
+      className="group/opening pointer-events-auto absolute top-2 left-1/2 z-[900] box-border flex max-h-[calc(100%-16px)] w-[min(calc(100%-16px),720px)] -translate-x-1/2 flex-col rounded-[9px] border-[3px] border-[#506d7b] bg-[#293d48] px-3 py-2 text-center text-sm leading-[1.3] font-black whitespace-pre-line text-[var(--pl-color-surface-raised)] shadow-[inset_0_0_0_2px_#b0c1b3,0_4px_0_#20333c] min-[769px]:w-[min(calc(100%-40px),860px)]"
       data-poke-lounge-tournament-announcement="true"
       data-poke-lounge-tournament-bracket="true"
       data-bracket-flow="outside-in"
       data-opening-focus={(focused && preview.ownCanCompete) || undefined}
       role="status"
     >
-      <span className={projection.roomStatus === "tournament" ? undefined : "sr-only"}>
+      <span
+        className={projection.roomStatus === "tournament" ? "shrink-0 pb-1 text-xs" : "sr-only"}
+      >
         {localizeRuntimeText(text, copy.locale)}
       </span>
-      <div className="grid gap-2 whitespace-normal min-[769px]:gap-2">
+      <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-1.5 whitespace-normal">
         <header className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2.5 border-b-2 border-[#f1cc62] pb-[7px] text-left text-[9px] min-[769px]:text-xs [&_strong]:text-center [&_strong]:text-[15px] [&_strong]:text-[var(--pl-color-gold)] min-[769px]:[&_strong]:text-xl [&_span:last-child]:text-right">
           <span>{tournamentCopy.round.label(projection.roundIndex, ROUND_TOTAL_COUNT)}</span>
           <strong>{copy.game.tournamentBracket}</strong>
@@ -137,76 +139,81 @@ export function TournamentBracketPanel({
               : localizeRuntimeText(preview.openingLabel, copy.locale)}
           </span>
         </header>
-        <div className="grid min-h-[100px] grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-stretch py-1 min-[769px]:min-h-[104px] min-[769px]:grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)]">
-          <TournamentBracketSide
-            copy={copy}
-            ownPlayerId={preview.ownCanCompete ? projection.ownPlayerId : ""}
-            pairs={leftPairs}
-            side="left"
-            single={finalOnly}
-          />
-          <div
-            className="relative grid min-w-0 content-center justify-items-center gap-0.5 text-[var(--pl-color-gold)] before:absolute before:top-1/2 before:right-0 before:left-0 before:border-t-2 before:border-[var(--pl-color-gold)] before:content-[''] [&>span]:z-[1] [&>span]:bg-[var(--pl-color-ink)] [&>span]:px-[5px] [&>span]:py-0.5 [&>span]:text-[28px] [&>span]:leading-none [&>strong]:z-[1] [&>strong]:bg-[var(--pl-color-ink)] [&>strong]:px-[5px] [&>strong]:py-0.5 [&>strong]:text-[9px]"
-            data-bracket-stage="final"
-          >
-            <span aria-hidden="true">🏆</span>
-            <strong>{copy.game.final}</strong>
-          </div>
-          <TournamentBracketSide
-            copy={copy}
-            ownPlayerId={preview.ownCanCompete ? projection.ownPlayerId : ""}
-            pairs={rightPairs}
-            side="right"
-            single={finalOnly}
-          />
-        </div>
-        <div
-          className="rounded-[5px] border-2 border-[#9ae8ff] bg-[#153e56] px-3 py-1.5 text-white transition-[box-shadow,transform] duration-300 group-data-[opening-focus=true]/opening:-translate-y-0.5 group-data-[opening-focus=true]/opening:shadow-[0_0_0_2px_#9ae8ff40] motion-reduce:transform-none motion-reduce:transition-none"
-          data-poke-lounge-opening-match
-        >
-          <p className="mb-1 text-[10px] text-[#9ae8ff] min-[769px]:text-xs">
-            {!focused
-              ? labels.reveal
-              : preview.ownCanCompete
-                ? preview.ownBye
-                  ? copy.game.bye
-                  : labels.match
-                : eliminated
-                  ? labels.eliminated
-                  : labels.spectator}
-          </p>
-          {firstParticipant && secondParticipant ? (
-            <div className="grid grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)] items-center gap-2">
-              {[firstParticipant, secondParticipant].map((participant, index) => (
-                <div key={participant.playerId} className="contents">
-                  {index === 1 ? <b className="text-lg text-[var(--pl-color-gold)]">VS</b> : null}
-                  <div className="grid min-w-0 gap-1 [overflow-wrap:anywhere]">
-                    <span className="text-[9px] text-[#9ae8ff] min-[769px]:text-xs">
-                      {participant.playerId === projection.ownPlayerId ? me : labels.opponent} · #
-                      {participant.seed}
-                    </span>
-                    <strong className="text-base leading-tight min-[769px]:text-lg">
-                      {localizeTrainerName(participant.displayName, copy.locale)}
-                    </strong>
-                  </div>
-                </div>
-              ))}
+        <div className="grid min-h-0 gap-1.5 overflow-y-auto overscroll-contain p-0.5">
+          <div className="grid min-h-[72px] grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)] items-stretch">
+            <TournamentBracketSide
+              copy={copy}
+              ownPlayerId={preview.ownCanCompete ? projection.ownPlayerId : ""}
+              pairs={leftPairs}
+              side="left"
+              single={finalOnly}
+            />
+            <div
+              className="relative grid min-w-0 content-center justify-items-center gap-0.5 text-[var(--pl-color-gold)] before:absolute before:top-1/2 before:right-0 before:left-0 before:border-t-2 before:border-[var(--pl-color-gold)] before:content-[''] [&>span]:z-[1] [&>span]:bg-[var(--pl-color-ink)] [&>span]:px-[5px] [&>span]:py-0.5 [&>span]:text-[28px] [&>span]:leading-none [&>strong]:z-[1] [&>strong]:bg-[var(--pl-color-ink)] [&>strong]:px-[5px] [&>strong]:py-0.5 [&>strong]:text-[9px]"
+              data-bracket-stage="final"
+            >
+              <span aria-hidden="true">🏆</span>
+              <strong>{copy.game.final}</strong>
             </div>
-          ) : (
-            <strong>
-              {preview.ownBye ? localizeTrainerName(ownName ?? me, copy.locale) : labels.waiting}
-            </strong>
-          )}
-          {preview.ownCanCompete && preview.nextOpponentCandidates.length > 0 ? (
-            <p className="mt-1 text-[9px] min-[769px]:text-xs">
-              {labels.next} ·{" "}
-              {preview.nextOpponentCandidates
-                .map(participant => localizeTrainerName(participant.displayName, copy.locale))
-                .join(" / ")}
+            <TournamentBracketSide
+              copy={copy}
+              ownPlayerId={preview.ownCanCompete ? projection.ownPlayerId : ""}
+              pairs={rightPairs}
+              side="right"
+              single={finalOnly}
+            />
+          </div>
+          <div
+            className="rounded-[5px] border-2 border-[#9ae8ff] bg-[#153e56] px-3 py-1.5 text-white transition-[box-shadow,transform] duration-300 group-data-[opening-focus=true]/opening:-translate-y-0.5 group-data-[opening-focus=true]/opening:shadow-[0_0_0_2px_#9ae8ff40] motion-reduce:transform-none motion-reduce:transition-none"
+            data-poke-lounge-opening-match
+          >
+            <p className="mb-1 text-[10px] text-[#9ae8ff] min-[769px]:text-xs">
+              {!focused
+                ? labels.reveal
+                : preview.ownCanCompete
+                  ? preview.ownBye
+                    ? copy.game.bye
+                    : labels.match
+                  : eliminated
+                    ? labels.eliminated
+                    : labels.spectator}
             </p>
-          ) : null}
+            {firstParticipant && secondParticipant ? (
+              <div className="grid grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)] items-center gap-2">
+                {[firstParticipant, secondParticipant].map((participant, index) => (
+                  <div key={participant.playerId} className="contents">
+                    {index === 1 ? <b className="text-lg text-[var(--pl-color-gold)]">VS</b> : null}
+                    <div className="grid min-w-0 gap-0.5">
+                      <span className="text-[9px] text-[#9ae8ff] min-[769px]:text-xs">
+                        {participant.playerId === projection.ownPlayerId ? me : labels.opponent} · #
+                        {participant.seed}
+                      </span>
+                      <strong
+                        className="truncate text-sm leading-tight min-[769px]:text-base"
+                        title={localizeTrainerName(participant.displayName, copy.locale)}
+                      >
+                        {localizeTrainerName(participant.displayName, copy.locale)}
+                      </strong>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <strong>
+                {preview.ownBye ? localizeTrainerName(ownName ?? me, copy.locale) : labels.waiting}
+              </strong>
+            )}
+            {preview.ownCanCompete && preview.nextOpponentCandidates.length > 0 ? (
+              <p className="mt-1 text-[9px] min-[769px]:text-xs">
+                {labels.next} ·{" "}
+                {preview.nextOpponentCandidates
+                  .map(participant => localizeTrainerName(participant.displayName, copy.locale))
+                  .join(" / ")}
+              </p>
+            ) : null}
+          </div>
         </div>
-        <footer className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 border-t-2 border-[var(--pl-color-gold)] pt-[7px] text-[9px] min-[769px]:text-xs">
+        <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 border-t-2 border-[var(--pl-color-gold)] pt-1 text-[10px]">
           {preview.ownCanCompete ? (
             <strong className="text-[var(--pl-color-gold)]">
               {labels.route} ·{" "}
@@ -270,7 +277,7 @@ function TournamentBracketSide({
                 return (
                   <span
                     key={participant.playerId}
-                    className="grid min-h-[22px] min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-1 overflow-hidden rounded-[5px] border-2 border-[var(--pl-color-shadow)] bg-[var(--pl-color-surface-raised)] px-[5px] py-[3px] text-left text-[8px] leading-[1.1] text-[var(--pl-color-ink)] shadow-[inset_0_0_0_1px_#ffffff40] group-data-[own-match=true]/pair:animate-[tournament-own-match_650ms_steps(2,end)_2] group-data-[own-match=true]/pair:bg-[var(--pl-color-gold-soft)] group-data-[own-match=true]/pair:shadow-[inset_3px_0_var(--pl-color-johto-deep)] motion-reduce:group-data-[own-match=true]/pair:animate-none data-[own-player=true]:border-[#065b79] data-[own-player=true]:bg-[#b6edff] data-[own-player=true]:font-black data-[own-player=true]:text-[#082733] data-[own-player=true]:shadow-[0_0_0_2px_#9ae8ff] data-[winner=true]:after:font-black data-[winner=true]:after:text-[#176b3b] data-[winner=true]:after:content-['✓'] min-[769px]:min-h-[24px] min-[769px]:grid-cols-[auto_minmax(0,1fr)_auto] min-[769px]:px-2 min-[769px]:py-0.5 min-[769px]:text-[11px] min-[769px]:leading-[1.3] [&>b]:text-[var(--pl-color-johto-deep)] data-[own-player=true]:[&>b]:bg-[#065b79] data-[own-player=true]:[&>b]:p-[3px] data-[own-player=true]:[&>b]:text-white [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap data-[own-player=true]:[&>span]:underline data-[own-player=true]:[&>span]:decoration-2 data-[own-player=true]:[&>span]:underline-offset-2 data-[eliminated=true]:[&>span]:line-through min-[769px]:[&>span]:whitespace-normal min-[769px]:[&>span]:[overflow-wrap:anywhere]"
+                    className="grid min-h-[22px] min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-1 overflow-hidden rounded-[5px] border-2 border-[var(--pl-color-shadow)] bg-[var(--pl-color-surface-raised)] px-[5px] py-[3px] text-left text-[8px] leading-[1.1] text-[var(--pl-color-ink)] shadow-[inset_0_0_0_1px_#ffffff40] group-data-[own-match=true]/pair:animate-[tournament-own-match_650ms_steps(2,end)_2] group-data-[own-match=true]/pair:bg-[var(--pl-color-gold-soft)] group-data-[own-match=true]/pair:shadow-[inset_3px_0_var(--pl-color-johto-deep)] motion-reduce:group-data-[own-match=true]/pair:animate-none data-[own-player=true]:border-[#065b79] data-[own-player=true]:bg-[#b6edff] data-[own-player=true]:font-black data-[own-player=true]:text-[#082733] data-[own-player=true]:shadow-[0_0_0_2px_#9ae8ff] data-[winner=true]:after:font-black data-[winner=true]:after:text-[#176b3b] data-[winner=true]:after:content-['✓'] min-[769px]:min-h-[24px] min-[769px]:grid-cols-[auto_minmax(0,1fr)_auto] min-[769px]:px-2 min-[769px]:py-0.5 min-[769px]:text-[11px] min-[769px]:leading-[1.3] [&>b]:text-[var(--pl-color-johto-deep)] data-[own-player=true]:[&>b]:bg-[#065b79] data-[own-player=true]:[&>b]:p-[3px] data-[own-player=true]:[&>b]:text-white [&>span]:min-w-0 [&>span]:overflow-hidden [&>span]:text-ellipsis [&>span]:whitespace-nowrap data-[own-player=true]:[&>span]:underline data-[own-player=true]:[&>span]:decoration-2 data-[own-player=true]:[&>span]:underline-offset-2 data-[eliminated=true]:[&>span]:line-through"
                     data-own-player={participant.playerId === ownPlayerId || undefined}
                     data-winner={pair.winnerPlayerId === participant.playerId || undefined}
                     data-eliminated={

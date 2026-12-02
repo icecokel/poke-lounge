@@ -38,7 +38,7 @@ function MoveLearningDetails({
   return (
     <span
       id={id}
-      className="grid min-w-0 gap-1 text-[0.85em] leading-6 font-normal whitespace-normal text-[#43553f]"
+      className="grid min-w-0 gap-1 text-xs leading-snug font-normal whitespace-normal text-[#43553f]"
     >
       <span>
         {[
@@ -267,17 +267,14 @@ export function LearnedMoveNotice({
       onKeyDownCapture={stopButtonKeyPropagation}
       onKeyUpCapture={stopButtonKeyPropagation}
     >
-      <header className="grid gap-1.5">
-        <span className="w-fit rounded-md bg-[#28583c] px-2.5 py-[3px] font-extrabold text-white">
-          {text.learned}
-        </span>
-        <h2 className="m-0 text-[1.25em] font-bold">{move.pokemonName}</h2>
-      </header>
+      <h2 className="m-0 text-[1.25em] font-bold">{move.pokemonName}</h2>
       <div className={MOVE_CARD_CLASS}>
         <strong className="text-[1.4em]">{move.newMoveName}</strong>
-        <small>
-          {move.newMoveType} · PP {move.newMoveMaxPp}
-        </small>
+        <MoveLearningDetails
+          copy={copy}
+          move={{ id: move.newMoveId, type: move.newMoveType, maxPp: move.newMoveMaxPp }}
+          summaryOnly
+        />
       </div>
       <p
         className="m-0 text-[1.05em] font-bold whitespace-pre-line"

@@ -682,7 +682,7 @@ export function BattleMovePanel({
             <BattleOptionButton
               key={move?.index ?? `empty-${index}`}
               disabled={!move || move.disabled}
-              label={move?.name ?? "-"}
+              label={move?.name ?? getMobileUiCopy(copy.locale).emptyMove}
               meta={
                 move
                   ? `PP ${move.pp}/${move.maxPp} ${move.type}${move.effectNotice ? ` · ${move.effectNotice}` : ""}`

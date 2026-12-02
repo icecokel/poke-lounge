@@ -62,6 +62,7 @@ export function AttemptFlow({
   const blocked = useRateLimitCooldown(error);
   const current = attempt.current;
   const opponent = current ? attempt.opponents[current.index] : undefined;
+  const judgedOpponent = pending ? attempt.opponents[pending.index] : undefined;
   const init = useMemo(
     () =>
       current && opponent
@@ -374,6 +375,9 @@ export function AttemptFlow({
         <MatchResult
           locale={locale}
           measure={response.measure}
+          opponentName={
+            judgedOpponent ? leagueOpponentName(judgedOpponent.meta, locale) : undefined
+          }
           clientOutcome={pending?.finished.progress.outcome ?? null}
           beforeRecovery={pending?.finished.progress.frame.parties[0]}
           afterRecovery={response.next?.carryParty}
@@ -397,7 +401,13 @@ export function AttemptFlow({
         <FinalResult
           locale={locale}
           final={response.final}
-          matches={attempt.matches}
+          matches={attempt.matches.map(match => {
+            const opponent = attempt.opponents[match.index];
+            return {
+              ...match,
+              opponentName: opponent ? leagueOpponentName(opponent.meta, locale) : undefined,
+            };
+          })}
           onHome={() => onHome()}
         />
       )}

@@ -14,9 +14,8 @@ export function formatBattleResultMessage(
     return [
       `포획 성공: ${result.capturedPokemon.name}`,
       partyHasSpace
-        ? "확인하면 파티에 합류합니다."
-        : "파티가 가득 찼습니다. 확인하면 PC 박스로 전송합니다.",
-      "확인을 누르면 필드로 돌아갑니다.",
+        ? "확인하면 포켓몬이 파티에 합류하고 필드로 돌아갑니다."
+        : "파티가 가득 찼습니다. 확인하면 포켓몬을 PC 박스로 보내고 필드로 돌아갑니다.",
     ].join("\n");
   }
   const summary =

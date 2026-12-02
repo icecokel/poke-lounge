@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { MobileTaskScreen } from "../../../mobile/mobile-task-screen";
 import type { PokeLoungeCopy, PokeLoungeLocale } from "../../../poke-lounge-copy";
 import { localizeRuntimeText } from "../i18n/runtime-game-localization";
+import { getTournamentCopy } from "../tournament/tournament-copy";
 import {
   formatTournamentScore,
   type TournamentResultPanelViewModel,
@@ -46,7 +47,7 @@ export function TournamentResultPanel({
   const rankingLabel = localizeRuntimeText(panel.rankingLabel, locale);
   const statusLabel = final
     ? localizeRuntimeText(panel.nextActionLabel, locale)
-    : copy.mobile.waiting;
+    : getTournamentCopy(locale).round.resultWaiting;
   const actions = (
     <div className="grid grid-cols-2 gap-2 [&_button]:min-h-12 [&_button]:rounded-[7px] [&_button]:border-2 [&_button]:border-[#577781] [&_button]:bg-[linear-gradient(#fffdf0_50%,#dce7e2_50%)] [&_button]:font-bold [&_button]:text-[#304550] [&_button]:shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#304550]">
       <Button type="button" variant="outline" onClick={onLobby}>

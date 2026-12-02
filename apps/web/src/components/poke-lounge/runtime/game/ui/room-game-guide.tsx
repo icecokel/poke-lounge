@@ -41,7 +41,7 @@ const LOCALIZED_PREVIEWS = {
 
 const LOCALIZED_AREAS = [
   [3, 88, 94, 7],
-  [2, 13, 96, 64],
+  [5, 23, 90, 47],
   [8, 75, 31, 19],
   [40, 75, 52, 19],
   [10, 75, 80, 14],
@@ -88,7 +88,7 @@ export function RoomGameGuide({
       <DialogContent
         id={id}
         showCloseButton={false}
-        className="flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 bg-[#edf3e5] p-0 text-[#304550] sm:h-auto sm:max-h-[94dvh] sm:w-[calc(100%-1rem)] sm:max-w-[820px] sm:rounded-xl sm:border-[3px] sm:border-[#304550] sm:p-5 sm:shadow-[inset_0_0_0_2px_#fffdf0] motion-reduce:animate-none"
+        className="flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 bg-[#edf3e5] p-0 text-[#304550] sm:h-[min(94dvh,760px)] sm:max-h-[94dvh] sm:w-[calc(100%-1rem)] sm:max-w-[820px] sm:rounded-xl sm:border-[3px] sm:border-[#304550] sm:p-5 sm:shadow-[inset_0_0_0_2px_#fffdf0] motion-reduce:animate-none"
         onCloseAutoFocus={event => {
           event.preventDefault();
           onClose();
@@ -142,7 +142,7 @@ export function RoomGameGuide({
         >
           <figure className="m-0 grid min-w-0 justify-items-center gap-2">
             <div
-              className="relative isolate w-[min(100%,calc(min(50svh,100dvh_-_340px)*var(--guide-ratio)))] overflow-hidden rounded-lg border-2 border-[#304550] bg-[#17201a] sm:w-[min(100%,calc(70svh*var(--guide-ratio)))]"
+              className="relative isolate w-[min(100%,calc(min(50svh,100dvh_-_340px)*var(--guide-ratio)))] overflow-hidden rounded-lg border-2 border-[#304550] bg-[#17201a] sm:w-[min(100%,calc(min(480px,94dvh_-_260px)*var(--guide-ratio)))]"
               style={
                 {
                   "--guide-ratio": width / height,

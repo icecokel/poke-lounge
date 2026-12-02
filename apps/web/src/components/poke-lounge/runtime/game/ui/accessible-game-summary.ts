@@ -1,3 +1,4 @@
+import type { BattlePresentationState } from "../battle/battle-ui-store";
 import { findCurrentMatch } from "../network/tournament-projection";
 import type { GameState, PlayerPokemon } from "../state/game-state-store";
 import { resolvePokeLoungeLocale, type PokeLoungeLocale } from "../../../poke-lounge-copy";
@@ -16,6 +17,8 @@ interface AccessibleSummaryCopy {
   tournament: string;
   waiting(ready: number, total: number): string;
   roundStarting: string;
+  exploration: string;
+  wildBattle: string;
   tournamentComplete: string;
   roomClosed: string;
   opponent(displayName: string): string;
@@ -47,7 +50,9 @@ const ACCESSIBLE_SUMMARY_COPY: Record<PokeLoungeLocale, AccessibleSummaryCopy> =
     room: connectionStatus => `멀티플레이, ${connectionStatus}.`,
     tournament: "토너먼트.",
     waiting: (ready, total) => `대기실, 준비 ${ready}/${total}.`,
-    roundStarting: "대회 시작 전 준비 중.",
+    roundStarting: "탐험 시작 전 준비 중.",
+    exploration: "필드 탐색 중.",
+    wildBattle: "야생 포켓몬과 전투 중.",
     tournamentComplete: "토너먼트 완료.",
     roomClosed: "방 종료.",
     opponent: displayName => `현재 상대 ${displayName}.`,
@@ -86,7 +91,9 @@ const ACCESSIBLE_SUMMARY_COPY: Record<PokeLoungeLocale, AccessibleSummaryCopy> =
     room: connectionStatus => `Multiplayer, ${connectionStatus}.`,
     tournament: "Tournament.",
     waiting: (ready, total) => `Lobby, ${ready} of ${total} ready.`,
-    roundStarting: "Preparing to start the tournament.",
+    roundStarting: "Preparing to explore.",
+    exploration: "Exploring the field.",
+    wildBattle: "Battling a wild Pokémon.",
     tournamentComplete: "Tournament complete.",
     roomClosed: "Room closed.",
     opponent: displayName => `Current opponent: ${displayName}.`,
@@ -125,7 +132,9 @@ const ACCESSIBLE_SUMMARY_COPY: Record<PokeLoungeLocale, AccessibleSummaryCopy> =
     room: connectionStatus => `マルチプレイ、${connectionStatus}。`,
     tournament: "トーナメント。",
     waiting: (ready, total) => `ロビー、準備完了 ${ready}/${total}。`,
-    roundStarting: "大会開始前の準備中。",
+    roundStarting: "探索開始前の準備中。",
+    exploration: "フィールド探索中。",
+    wildBattle: "野生のポケモンとバトル中。",
     tournamentComplete: "トーナメント完了。",
     roomClosed: "ルーム終了。",
     opponent: displayName => `現在の相手 ${displayName}。`,
@@ -161,6 +170,7 @@ const ACCESSIBLE_SUMMARY_COPY: Record<PokeLoungeLocale, AccessibleSummaryCopy> =
 
 export interface AccessibleGameSummaryOptions {
   omitMutablePartyState?: boolean;
+  battleKind?: BattlePresentationState["battleKind"];
   battlePokemon?: Pick<PlayerPokemon, "name" | "level">;
 }
 
@@ -213,6 +223,13 @@ export function createAccessibleGameSummary(
     return `${modeSummary} ${partySummary}`;
   }
 
+  if (options.battleKind === "wild") return `${copy.wildBattle} ${partySummary}`;
+  if (projection.roomStatus === "round-started") {
+    const status =
+      projection.roomRound.startedAtMs === null ? copy.roundStarting : copy.exploration;
+    return `${status} ${partySummary}`;
+  }
+
   const ownParticipant = projection.participants.find(function findItem(participant) {
     return participant.playerId === projection.ownPlayerId;
   });
@@ -230,15 +247,13 @@ export function createAccessibleGameSummary(
   const stageSummary =
     projection.roomStatus === "waiting"
       ? copy.waiting(readyParticipants, totalParticipants)
-      : projection.roomStatus === "round-started"
-        ? copy.roundStarting
-        : projection.roomStatus === "completed"
-          ? copy.tournamentComplete
-          : projection.roomStatus === "closed"
-            ? copy.roomClosed
-            : opponent
-              ? copy.opponent(localizeTrainerName(opponent.displayName, resolvedLocale))
-              : copy.waitingForMatch;
+      : projection.roomStatus === "completed"
+        ? copy.tournamentComplete
+        : projection.roomStatus === "closed"
+          ? copy.roomClosed
+          : opponent
+            ? copy.opponent(localizeTrainerName(opponent.displayName, resolvedLocale))
+            : copy.waitingForMatch;
   const roleSummary = ownParticipant?.role === "spectator" ? copy.spectator : copy.participant;
 
   return `${copy.tournament} ${stageSummary} ${roleSummary} ${copy.scoring} ${partySummary}`;
