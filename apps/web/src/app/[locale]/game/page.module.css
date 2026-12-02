@@ -105,6 +105,9 @@
 .motionButton.motionButton:hover {
   background: #415a7a;
 }
+.motionState {
+  font-weight: 700;
+}
 .toggleTrack {
   width: 26px;
   height: 15px;
@@ -441,6 +444,12 @@
 
 .page:lang(ja) :is(p, h1, h2, h3) {
   word-break: normal;
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
+.keepPhrase {
+  white-space: nowrap;
 }
 
 .page:lang(ko) {

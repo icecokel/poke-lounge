@@ -7,6 +7,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
+import { POKE_LOUNGE_SITE_NAME } from "@/lib/seo/page-metadata";
 
 import { guideCapture } from "../guide-capture";
 import styles from "./page.module.css";
@@ -33,7 +34,7 @@ const sections = [
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "MultiplayerGuide" });
-  return { title: t("title"), description: t("summary") };
+  return { title: `${t("title")} | ${POKE_LOUNGE_SITE_NAME}`, description: t("summary") };
 }
 
 export default async function MultiplayerGuidePage({ params }: Props) {
