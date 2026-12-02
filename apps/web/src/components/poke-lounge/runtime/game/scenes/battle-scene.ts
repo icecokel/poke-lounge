@@ -127,6 +127,7 @@ import {
   type RomRefinedMoveCollection,
 } from "../battle/wild-battle-factory";
 import { getRuntimeMoveName } from "../data/game-data-json";
+import { CAPTURE_FAILURE_MESSAGE } from "../i18n/runtime-game-localization";
 import { setShortcutGuideTouchControlsSuppressed } from "../input/mobile-touch-controls-visibility";
 import { consumeVirtualGamepadPress, resetVirtualGamepad } from "../input/virtual-gamepad";
 import type { RuntimeItemId } from "../items/runtime-items";
@@ -2158,8 +2159,13 @@ export class BattleController {
     }
 
     const sceneGeneration = this.sceneGeneration;
+    // Give the player time to read the result of the throw before the opponent's turn.
+    const delay =
+      this.state.messageQueue[0] === CAPTURE_FAILURE_MESSAGE
+        ? 1_200
+        : BATTLE_MESSAGE_AUTO_ADVANCE_MS;
     const timer = scheduleRuntimeTask(
-      BATTLE_MESSAGE_AUTO_ADVANCE_MS,
+      delay,
       function callback(this: BattleController): void {
         if (
           !this.isSceneLifecycleCurrent(sceneGeneration) ||
@@ -2352,13 +2358,25 @@ export class BattleController {
       }
       return;
     }
+    const source = entry.cue.source;
+    const previousHp = this.effectHpTargets?.[source].hp;
+    const nextHp = entry.targets?.[source]?.hp;
+    const healed =
+      entry.cue.kind === "status" && previousHp != null && nextHp != null && nextHp > previousHp;
+    const cue = healed
+      ? {
+          ...entry.cue,
+          status: "normal" as const,
+          effectMessage: `${this.state[source].pokemon.name}의 HP가 회복되었다!`,
+        }
+      : entry.cue;
     const effect: ActiveBattleEffect = {
       key: ++this.battleEffectSequence,
-      cue: entry.cue,
+      cue,
       progress: 0,
     };
     this.activeBattleEffect = effect;
-    const timing = getBattleEffectTiming(entry.cue);
+    const timing = getBattleEffectTiming(cue);
     const generation = this.sceneGeneration;
     let impacted = false;
     let effectMessageShown = false;
@@ -3398,19 +3416,21 @@ export class BattleController {
     if (this.authoritativeProjection && this.activeBattleEffect) {
       const cue = this.activeBattleEffect.cue;
       const name = this.state[cue.source].pokemon.name;
-      if (cue.kind === "status" && cue.damage === 0 && cue.status !== "paralyzed")
-        return cue.status === "poisoned"
-          ? `${withTopicParticle(name)} 독에 걸렸다!`
-          : `${withTopicParticle(name)} 화상을 입었다!`;
-      return cue.kind === "move"
-        ? cue.effectMessage && this.activeBattleEffect.progress >= 0.3
+      if (cue.kind === "move") {
+        return cue.effectMessage && this.activeBattleEffect.progress >= 0.3
           ? cue.effectMessage
-          : `${name}의 ${getRuntimeMoveName(cue.moveId)}!`
-        : cue.status === "poisoned"
-          ? `${withTopicParticle(name)} 독에 의한 데미지를 입었다!`
-          : cue.status === "burned"
-            ? `${withTopicParticle(name)} 화상에 의한 데미지를 입었다!`
-            : `${withTopicParticle(name)} 마비 상태다!`;
+          : `${name}의 ${getRuntimeMoveName(cue.moveId)}!`;
+      }
+      if (cue.effectMessage) return cue.effectMessage;
+      const subject = withTopicParticle(name);
+      if (cue.status === "poisoned" || cue.status === "badlyPoisoned")
+        return cue.damage > 0 ? `${subject} 독에 의한 데미지를 입었다!` : `${subject} 독에 걸렸다!`;
+      if (cue.status === "burned")
+        return cue.damage > 0
+          ? `${subject} 화상에 의한 데미지를 입었다!`
+          : `${subject} 화상을 입었다!`;
+      if (cue.status === "paralyzed" && cue.damage === 0) return `${subject} 마비 상태다!`;
+      if (cue.damage > 0) return `${name}에게 추가 데미지!`;
     }
     const party = this.gameStateStore.getCurrentLocalPlayer().party;
     return formatBattleResultMessage(

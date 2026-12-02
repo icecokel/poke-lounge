@@ -12,6 +12,7 @@ import type {
   MobileBattleUiState,
 } from "../runtime/game/ui/mobile-battle-ui";
 import { MoveLearningPanel, LearnedMoveNotice } from "../runtime/game/ui/move-learning-panel";
+import { getMoveLearningCopy } from "../runtime/game/ui/move-learning-copy";
 import {
   localizeMobileBattleUiState,
   localizeRuntimeText,
@@ -43,6 +44,7 @@ interface DeckProps {
   state: MobileBattleUiState;
   presentation?: BattlePresentationState | null;
   readCurrent?: () => MobileBattleUiState | null;
+  useDockForTasks?: boolean;
 }
 
 export function useBattleClock(endsAtMs?: number | null): number {
@@ -113,12 +115,14 @@ export function MobileBattleDeck({
   copy,
   moveDescriptions = false,
   uiStore,
+  useDockForTasks = false,
 }: {
   copy: PokeLoungeCopy;
   /** Print each move's effect on its card; see BattleScreen. "compact" keeps it to one line
    *  for a fixed-height dock. */
   moveDescriptions?: boolean | "compact";
   uiStore?: BattleUiStore;
+  useDockForTasks?: boolean;
 }) {
   const { controls: state, presentation } = useLocalizedBattleUi(uiStore, copy.locale);
   const [runContext, setRunContext] = useState<string | null>(null);
@@ -143,12 +147,12 @@ export function MobileBattleDeck({
         {copy.mobile.preparing}
       </p>
     );
-  const props: DeckProps = { copy, state, presentation, onAction, readCurrent };
+  const props: DeckProps = { copy, state, presentation, onAction, readCurrent, useDockForTasks };
   if (state.isHelpOpen) return <MobileBattleHelpDeck {...props} />;
   if (state.learnedMove && state.message)
     return (
       <MobileTaskScreen
-        title={copy.game.moveReplacementTitle}
+        title={getMoveLearningCopy(copy.locale).learned}
         name="battle-learned"
         backLabel={copy.mobile.back}
         context={<MobileBattleContext {...props} />}
@@ -193,10 +197,11 @@ export function MobileBattleDeck({
       <MobileTaskScreen
         title={text.runTitle}
         name="battle-run"
-        compact
+        inline={useDockForTasks}
+        compact={!useDockForTasks}
         backLabel={copy.mobile.back}
         onBack={() => setRunContext(null)}
-        context={<MobileBattleContext {...props} />}
+        context={useDockForTasks ? undefined : <MobileBattleContext {...props} />}
         footer={
           <button
             type="button"
@@ -317,7 +322,15 @@ export function MobileBattleCommandDeck({ copy, onAction, state }: DeckProps) {
               {command.id === "fight" && activePokemon?.sprite ? (
                 <MobilePokemonThumbnail sprite={activePokemon.sprite} />
               ) : null}
-              <strong>{labels[command.id]}</strong>
+              <strong
+                className={
+                  copy.locale === "ja-JP" && command.id === "bag"
+                    ? "text-[clamp(9px,3.2cqw,14px)]! whitespace-nowrap"
+                    : undefined
+                }
+              >
+                {labels[command.id]}
+              </strong>
             </span>
           </button>
         ))}
@@ -382,7 +395,7 @@ export function MobileBattleMoveDeck({
               </span>
             </small>
             <small
-              className={`flex flex-wrap ${copy.locale === "en-US" ? "gap-x-0.5 text-[clamp(10px,2.8cqw,12px)]!" : "gap-x-1"}`}
+              className={`flex flex-wrap gap-x-2 ${copy.locale === "en-US" ? "text-[clamp(10px,2.8cqw,12px)]!" : ""}`}
             >
               {getBattleMoveDetails(move, copy.locale)
                 .stats.split(" · ")
@@ -469,7 +482,7 @@ function useBattleCandidate({ state, onAction, readCurrent }: DeckProps) {
 }
 
 export function MobileBattlePartyDeck(props: DeckProps) {
-  const { copy, state, presentation, onAction } = props;
+  const { copy, state, onAction, useDockForTasks } = props;
   const text = getMobileUiCopy(copy.locale);
   const selection = useBattleCandidate(props);
   const party = state.party.filter(pokemon => !pokemon.isEmpty);
@@ -486,18 +499,21 @@ export function MobileBattlePartyDeck(props: DeckProps) {
           : copy.mobile.chooseParty
       }
       name="battle-party"
+      inline={useDockForTasks}
       backLabel={copy.mobile.back}
       onBack={back}
       returnFocusSelector="[data-command='pokemon']"
-      context={<MobileBattleContext copy={copy} state={state} presentation={presentation} />}
+      context={useDockForTasks ? undefined : <MobileBattleContext {...props} />}
       footer={
         <>
-          <p className="border-l-4 border-[var(--hg-accent)] pl-2.5 text-sm text-[var(--hg-ink)] [overflow-wrap:anywhere]">
-            {selection.invalid ? text.invalidSelection : (selected?.name ?? text.selectPokemon)}
-          </p>
+          {(!useDockForTasks || selection.invalid) && (
+            <p className="border-l-4 border-[var(--hg-accent)] pl-2.5 text-sm text-[var(--hg-ink)] [overflow-wrap:anywhere]">
+              {selection.invalid ? text.invalidSelection : (selected?.name ?? text.selectPokemon)}
+            </p>
+          )}
           <button
             type="button"
-            className="min-h-14 w-full touch-manipulation rounded-lg border-2 border-[#304550] bg-[linear-gradient(#5c9268_50%,#3a694c_50%)] px-3 py-2 font-bold text-white shadow-[var(--hg-button)] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 disabled:cursor-default disabled:border-[#8d9c98] disabled:bg-[#d8e0d6] disabled:text-[#536164] disabled:shadow-[inset_0_0_0_2px_#eef0e8]"
+            className="min-h-14 w-full touch-manipulation rounded-lg border-2 border-[#304550] bg-[linear-gradient(#5c9268_50%,#3a694c_50%)] px-3 py-2 font-bold text-white shadow-[var(--hg-button)] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 disabled:cursor-default disabled:border-[#8d9c98] disabled:bg-[#d8e0d6] disabled:bg-none disabled:text-[#304550] disabled:shadow-[inset_0_0_0_2px_#eef0e8]"
             disabled={!selection.valid || selection.submitting}
             onClick={selection.submit}
             data-poke-lounge-confirm-party="true"

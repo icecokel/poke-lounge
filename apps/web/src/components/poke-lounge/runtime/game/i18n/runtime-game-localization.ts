@@ -80,6 +80,8 @@ const AI_TRAINER_NAMES: Record<string, LocalizedTerm> = {
   "피크닉걸 진미": { "en-US": "Picnicker Jinmi", "ja-JP": "ピクニックガール ジンミ" },
 };
 
+export const CAPTURE_FAILURE_MESSAGE = "아쉽다! 포켓몬이 볼에서 빠져나왔다!";
+
 const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
   플레이어: { "en-US": "Player", "ja-JP": "プレイヤー" },
   "풀숲에 들어가 포켓몬을 만나 키우세요!": {
@@ -119,13 +121,15 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
     "ja-JP": "わざを選ぶ時間が終了しました。選ばなかったわざは覚えません。",
   },
   대화: { "en-US": "Talk", "ja-JP": "話す" },
-  "확인하면 파티에 합류합니다.": {
-    "en-US": "Confirm to add it to your party.",
-    "ja-JP": "決定すると手持ちに加わります。",
+  "확인하면 포켓몬이 파티에 합류하고 필드로 돌아갑니다.": {
+    "en-US": "Confirm to add this Pokémon to your party and return to the field.",
+    "ja-JP": "決定すると、このポケモンを手持ちに加えてフィールドに戻ります。",
   },
-  "파티가 가득 찼습니다. 확인하면 PC 박스로 전송합니다.": {
-    "en-US": "Your party is full. Confirm to send it to the PC Box.",
-    "ja-JP": "手持ちがいっぱいです。決定するとPCボックスへ送ります。",
+  "파티가 가득 찼습니다. 확인하면 포켓몬을 PC 박스로 보내고 필드로 돌아갑니다.": {
+    "en-US":
+      "Your party is full. Confirm to send this Pokémon to the PC Box and return to the field.",
+    "ja-JP":
+      "手持ちがいっぱいです。決定すると、このポケモンをPCボックスに送ってフィールドに戻ります。",
   },
   "확인을 누르면 필드로 돌아갑니다.": {
     "en-US": "Confirm to return to the field.",
@@ -176,7 +180,7 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
     "en-US": "You can't do that right now.",
     "ja-JP": "今はその行動を取れません。",
   },
-  "아쉽다! 포켓몬이 볼에서 빠져나왔다!": {
+  [CAPTURE_FAILURE_MESSAGE]: {
     "en-US": "Oh no! The Pokémon broke free!",
     "ja-JP": "残念！ ポケモンがボールから出てしまった！",
   },
@@ -210,6 +214,10 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
   "상대의 선택을 기다리는 중...": {
     "en-US": "Waiting for the other trainer...",
     "ja-JP": "相手の選択を待っています...",
+  },
+  "탈락했습니다. 남은 경기를 기다리는 중...": {
+    "en-US": "Eliminated. Waiting for the remaining matches...",
+    "ja-JP": "敗退しました。残りの試合を待っています…",
   },
   "상대가 다음 포켓몬을 고르고 있습니다...": {
     "en-US": "The opponent is choosing their next Pokémon...",

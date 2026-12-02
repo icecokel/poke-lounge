@@ -40,6 +40,7 @@ export interface MobileTaskScreenProps {
   backLabel: string;
   returnFocusSelector?: string;
   className?: string;
+  inline?: boolean;
   compact?: boolean;
 }
 
@@ -53,14 +54,16 @@ export function MobileTaskScreen({
   backLabel,
   returnFocusSelector,
   className = "",
+  inline = false,
   compact = false,
 }: MobileTaskScreenProps) {
   const [target, setTarget] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
+    if (inline) return;
     setTarget(
       document.querySelector<HTMLElement>("[data-testid='poke-lounge-page']") ?? document.body,
     );
-  }, []);
+  }, [inline]);
   const titleId = useId();
   const ref = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -132,7 +135,7 @@ export function MobileTaskScreen({
       if (!event.repeat) backRef.current?.();
     }
   };
-  if (!target) return null;
+  if (!inline && !target) return null;
   const taskTone = name.includes("party")
     ? "[--hg-accent:#3f7c59] [--hg-tint:#dcedcc]"
     : name === "battle-bag" || name === "world-inventory-items"
@@ -143,12 +146,14 @@ export function MobileTaskScreen({
           ? "[--hg-accent:#546582] [--hg-tint:#dde5ee]"
           : "";
 
-  return createPortal(
+  const panel = (
     <section
       ref={ref}
       className={cn(
-        "absolute z-[100] flex min-h-0 min-w-0 flex-col overflow-hidden isolate rounded-[10px] border-[3px] border-[var(--hg-ink)] bg-[#edf3e5] [background-image:var(--hg-stripes)] text-base leading-[1.45] text-[var(--hg-ink)] shadow-[var(--hg-frame)] [inset:var(--poke-lounge-mobile-letterbox-top,0px)_env(safe-area-inset-right,0px)_var(--poke-lounge-mobile-letterbox-bottom,0px)_env(safe-area-inset-left,0px)]",
-        "break-keep [overflow-wrap:anywhere]",
+        "isolate flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] border-[3px] border-[var(--hg-ink)] bg-[#edf3e5] [background-image:var(--hg-stripes)] text-base leading-[1.45] text-[var(--hg-ink)] shadow-[var(--hg-frame)] break-keep [overflow-wrap:anywhere]",
+        inline
+          ? "h-full"
+          : "absolute z-[100] [inset:var(--poke-lounge-mobile-letterbox-top,0px)_env(safe-area-inset-right,0px)_var(--poke-lounge-mobile-letterbox-bottom,0px)_env(safe-area-inset-left,0px)]",
         compact && "!top-1/2 !bottom-auto max-h-[calc(100%-32px)] -translate-y-1/2",
         taskTone,
         className,
@@ -188,7 +193,10 @@ export function MobileTaskScreen({
         </div>
       ) : null}
       <div
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[max(16px,env(safe-area-inset-left))] py-3 [scroll-padding-block:12px] [&>*+*]:mt-3"
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto overscroll-contain px-[max(16px,env(safe-area-inset-left))] py-3 [scroll-padding-block:12px] [&>*+*]:mt-3",
+          inline && "py-2",
+        )}
         data-poke-lounge-task-body="true"
         tabIndex={0}
         role="region"
@@ -198,13 +206,16 @@ export function MobileTaskScreen({
       </div>
       {footer ? (
         <footer
-          className="grid shrink-0 gap-2 border-t-[3px] border-[var(--hg-ink)] bg-[var(--hg-paper)] px-[max(16px,env(safe-area-inset-left))] py-3 shadow-[inset_0_3px_0_var(--hg-tint)]"
+          className={cn(
+            "grid shrink-0 gap-2 border-t-[3px] border-[var(--hg-ink)] bg-[var(--hg-paper)] px-[max(16px,env(safe-area-inset-left))] py-3 shadow-[inset_0_3px_0_var(--hg-tint)]",
+            inline && "py-2",
+          )}
           data-poke-lounge-task-footer="true"
         >
           {footer}
         </footer>
       ) : null}
-    </section>,
-    target,
+    </section>
   );
+  return inline || !target ? panel : createPortal(panel, target);
 }

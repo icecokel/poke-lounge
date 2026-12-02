@@ -39,6 +39,7 @@ import { getRoomLobbyCopy } from "../runtime/game/ui/room-lobby-copy";
 import type { GameStateStore } from "../runtime/game/state/game-state-store";
 import {
   localizeMobileWorldUiState,
+  localizeRuntimeText,
   getPokemonStatusLabel,
 } from "../runtime/game/i18n/runtime-game-localization";
 
@@ -180,6 +181,12 @@ export function MobileGameShell({
     },
   );
   const worldState = rawWorldState ? localizeMobileWorldUiState(rawWorldState, copy.locale) : null;
+  const interactionPrompt = useSyncExternalStore(
+    worldUiStore?.subscribe ?? subscribeToNothing,
+    () => worldUiStore?.getSnapshot().interactionPrompt ?? null,
+    () => null,
+  );
+  const interactionTarget = interactionPrompt?.split(" · ").slice(1).join(" · ");
 
   const sceneContext = activeScene;
   const previousContext = useRef(sceneContext);
@@ -228,13 +235,19 @@ export function MobileGameShell({
             data-poke-lounge-mobile-control-dock="true"
           >
             {activeScene === "battle" ? (
-              <MobileBattleDeck copy={copy} uiStore={battleUiStore} />
+              <MobileBattleDeck copy={copy} uiStore={battleUiStore} useDockForTasks />
             ) : (
               <MobileExploreDeck
                 copy={copy}
                 input={worldInput}
                 onAction={dispatchWorldAction}
                 activePokemon={activePokemon}
+                interactStatus={{
+                  ready: Boolean(interactionPrompt),
+                  label: interactionTarget
+                    ? localizeRuntimeText(interactionTarget, copy.locale)
+                    : getMobileUiCopy(copy.locale).talkNoTarget,
+                }}
               />
             )}
           </section>
@@ -1063,7 +1076,6 @@ function MobileWorldTask({
     <MobileTaskScreen
       title={state.title}
       name={`world-${state.screen}`}
-      compact={state.screen === "party"}
       className="[&_button]:min-h-14 [&_button_span]:text-base [&_button_span]:whitespace-normal [&_button_small]:text-sm [&_p]:text-sm [&_p]:whitespace-pre-line [&_li]:bg-[#fffef5] [&_li_b]:text-base [&_li_span]:text-sm"
       backLabel={copy.mobile.back}
       onBack={state.screen === "inventory-move-replace" ? undefined : goBack}
