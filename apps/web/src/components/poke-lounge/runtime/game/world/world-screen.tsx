@@ -100,6 +100,21 @@ export function WorldScreen({
           map.style.transform = `translate3d(${-frame.camera.x}px, ${-frame.camera.y}px, 0)`;
           updatePlayerStyle(localPlayer, frame.localPlayer, atlas);
           updateGrassStepStyle(localGrassStepRef.current, frame.localPlayer, model);
+          const labels = [];
+          for (const remote of frame.remotePlayers) {
+            const label = remotePlayerRefs.current.get(remote.sessionId)?.firstElementChild;
+            if (!(label instanceof HTMLElement)) continue;
+            const width = label.offsetWidth;
+            const bottom = remote.y - FIELD_MAP.player.displaySize.height / 2 + 2;
+            labels.push({
+              label,
+              left: remote.x - width / 2,
+              right: remote.x + width / 2,
+              bottom,
+              top: bottom - label.offsetHeight,
+            });
+          }
+          placeRemotePlayerLabels(labels);
           for (const remote of frame.remotePlayers) {
             const node = remotePlayerRefs.current.get(remote.sessionId);
             if (node) updatePlayerStyle(node, remote, atlas);
@@ -481,6 +496,33 @@ export const WorldBattleTransition = forwardRef<
     </div>
   );
 });
+
+function placeRemotePlayerLabels(
+  labels: Array<{ label: HTMLElement; left: number; right: number; top: number; bottom: number }>,
+): void {
+  const gap = 2;
+  for (const [index, current] of labels.entries()) {
+    const originalTop = current.top;
+    for (let otherIndex = index - 1; otherIndex >= 0;) {
+      const other = labels[otherIndex]!;
+      const overlaps =
+        current.left < other.right + gap &&
+        current.right > other.left - gap &&
+        current.top < other.bottom + gap &&
+        current.bottom > other.top - gap;
+      if (overlaps) {
+        current.top -= current.bottom - other.top + gap;
+        current.bottom = other.top - gap;
+        // Moving up can put this label against one we already passed.
+        otherIndex = index - 1;
+      } else {
+        otherIndex--;
+      }
+    }
+    const offset = current.top - originalTop;
+    current.label.style.transform = offset === 0 ? "" : `translateY(${offset}px)`;
+  }
+}
 
 function updatePlayerStyle(
   node: HTMLDivElement,

@@ -11,7 +11,7 @@ import {
   type PokeLoungeAccessibleStatusDetail,
 } from "./runtime/game/ui/poke-lounge-ui-events";
 import { resolvePokeLoungeLocale } from "./poke-lounge-copy";
-import type { BattleUiStore } from "./runtime/game/battle/battle-ui-store";
+import type { BattlePresentationState, BattleUiStore } from "./runtime/game/battle/battle-ui-store";
 
 export function usePokeLoungeAccessibleStatus(
   locale?: string | null,
@@ -31,7 +31,12 @@ export function usePokeLoungeAccessibleStatus(
       const store = getDefaultGameStateStore();
       // The battle store publishes on every animation frame; the summary only reads the game
       // state and the battler's name and level, so skip rebuilding it while those are unchanged.
-      let lastInputs: { state: unknown; name?: string; level?: number } | null = null;
+      let lastInputs: {
+        state: unknown;
+        name?: string;
+        level?: number;
+        battleKind?: BattlePresentationState["battleKind"];
+      } | null = null;
       const syncSummary = () => {
         const battle = activeScene === "battle" ? battleUiStore?.getSnapshot().presentation : null;
         const battlePokemon =
@@ -41,13 +46,20 @@ export function usePokeLoungeAccessibleStatus(
           lastInputs &&
           lastInputs.state === state &&
           lastInputs.name === battlePokemon?.name &&
-          lastInputs.level === battlePokemon?.level
+          lastInputs.level === battlePokemon?.level &&
+          lastInputs.battleKind === battle?.battleKind
         )
           return;
-        lastInputs = { state, name: battlePokemon?.name, level: battlePokemon?.level };
+        lastInputs = {
+          state,
+          name: battlePokemon?.name,
+          level: battlePokemon?.level,
+          battleKind: battle?.battleKind,
+        };
         const nextSummary = createAccessibleGameSummary(state, resolvedLocale, {
           omitMutablePartyState: activeScene === "battle",
           battlePokemon,
+          battleKind: battle?.battleKind,
         });
         setGameSummary(function callback(currentSummary) {
           return currentSummary === nextSummary ? currentSummary : nextSummary;
