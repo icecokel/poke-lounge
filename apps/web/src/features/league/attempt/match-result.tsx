@@ -8,6 +8,7 @@ import { moveName, speciesName } from "../battle/lead-picker";
 export function MatchResult({
   locale,
   measure,
+  opponentName,
   clientOutcome,
   beforeRecovery,
   afterRecovery,
@@ -16,12 +17,14 @@ export function MatchResult({
 }: {
   locale: LeagueLocale;
   measure: LeagueMatchMeasure;
+  opponentName?: string;
   clientOutcome: string | null;
   beforeRecovery?: Gen4Party;
   afterRecovery?: LeagueBattleParty;
   nextName?: string;
   onContinue(): void;
 }) {
+  const text = getLeagueCopy(locale);
   const ratio = Number(measure.hpRatio.num) / Number(measure.hpRatio.den);
   const percent = new Intl.NumberFormat(locale, {
     style: "percent",
@@ -37,22 +40,49 @@ export function MatchResult({
           : measure.status === "lost"
             ? leagueText(locale, "패배", "Loss", "敗北")
             : leagueText(locale, "무승부", "Draw", "引き分け")}
+        {opponentName && ` · ${opponentName}`}
       </h2>
       {measure.status !== clientOutcome && (
         <p role="alert">
           {leagueText(locale, "서버 판정 결과", "Server judged result", "サーバー判定結果")}
         </p>
       )}
-      <dl className="grid grid-cols-2 gap-3 rounded-lg border p-4">
-        <dt>F · {leagueText(locale, "새 기절", "Newly fainted", "新たなひんし")}</dt>
+      <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-lg border p-4 [&_dd]:text-end">
+        <dt>
+          F ·{" "}
+          {leagueText(
+            locale,
+            "이번 경기에서 기절한 내 포켓몬",
+            "Your Pokémon that fainted this match",
+            "この試合でひんしになった自分のポケモン",
+          )}
+        </dt>
         <dd>{measure.faintedNew}</dd>
-        <dt>H · HP</dt>
+        <dt>
+          H ·{" "}
+          {leagueText(
+            locale,
+            "생존 포켓몬의 평균 남은 HP 비율",
+            "Average HP percentage of your surviving Pokémon",
+            "ひんしでない自分のポケモンの平均残りHP割合",
+          )}
+        </dt>
         <dd>{percent.format(ratio)}</dd>
-        <dt>T · {leagueText(locale, "턴", "Turns", "ターン")}</dt>
+        <dt>
+          T · {leagueText(locale, "경기에 걸린 턴 수", "Turns taken", "試合にかかったターン数")}
+        </dt>
         <dd>{measure.turns}</dd>
-        <dt>Q · {getLeagueCopy(locale).score}</dt>
-        <dd>{formatLeagueScore(measure.qApprox, locale, 1)}</dd>
+        <dt>Q · {text.matchScore}</dt>
+        <dd>{formatLeagueScore(measure.qApprox, locale, 1)} / 100</dd>
       </dl>
+      <p className="text-sm">
+        {leagueText(
+          locale,
+          "승리하면 기절한 수, 남은 HP, 턴 효율로 경기 점수를 계산합니다. 패배하거나 비기면 0점입니다.",
+          "On a win, the match score uses fainted Pokémon, remaining HP and turn efficiency. A loss or draw scores zero.",
+          "勝利時は、ひんしになった数、残りHP、ターン効率で試合スコアが決まります。敗北や引き分けは0点です。",
+        )}
+      </p>
       {measure.status === "won" && beforeRecovery && afterRecovery && (
         <section className="grid gap-2">
           <h3 className="font-bold">
@@ -89,7 +119,7 @@ export function MatchResult({
           {leagueText(locale, "다음 상대", "Next opponent", "次の相手")}: {nextName}
         </p>
       )}
-      <Button onClick={onContinue}>{getLeagueCopy(locale).confirm}</Button>
+      <Button onClick={onContinue}>{text.confirm}</Button>
     </div>
   );
 }

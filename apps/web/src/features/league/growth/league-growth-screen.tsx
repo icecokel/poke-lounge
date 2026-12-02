@@ -18,6 +18,9 @@ import {
   getRuntimePokemonSpeciesSummary,
 } from "@poke-lounge/battle/adventure/data/game-data-json";
 import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/player-helpers";
+import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
+import { localizePokemonName } from "@/components/poke-lounge/runtime/game/i18n/runtime-game-localization";
+import { ChevronRight } from "lucide-react";
 import { LeagueApiError } from "../api/core";
 import { loadLeagueSave, type GrowthStart } from "../api/growth";
 import type { LeagueGrowthScreenProps } from "../contract";
@@ -29,7 +32,11 @@ import {
   type LeagueSaveEnvelope,
   type LeagueSaveStorage,
 } from "./league-save";
-import { reconcileLeagueSave, startServerSaveSync } from "./server-save-sync";
+import {
+  reconcileLeagueSave,
+  startServerSaveSync,
+  type LeagueSaveSyncStatus,
+} from "./server-save-sync";
 import { startLeagueMintQueue } from "./mint-queue";
 import { NicknameForm } from "./nickname-form";
 import { StarterSelect } from "./starter-select";
@@ -130,7 +137,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const stopFieldRef = useRef<(() => void) | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [saving, setSaving] = useState("local");
+  const [saving, setSaving] = useState<LeagueSaveSyncStatus>("idle");
   const [retry, setRetry] = useState(0);
   const [conflict, setConflict] = useState<{
     local: LeagueSaveEnvelope;
@@ -179,6 +186,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   }, []);
   const activate = useCallback((save: LeagueSaveEnvelope) => {
     const storage = createLeagueSaveStorage(save);
+    setSaving("idle");
     setSession({
       storage,
       store: createGameStateStore({ storage }),
@@ -292,22 +300,52 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   if (conflict)
     return (
       <section className="space-y-4 px-[14px]">
-        <h2>{copy.conflict}</h2>
+        <h2 className="text-xl font-bold">{copy.conflict}</h2>
         <p>{copy.conflictHelp}</p>
         {(
           [
-            [copy.localSave, conflict.local],
-            [copy.serverSave, conflict.remote],
+            [copy.localSave, copy.localSaveHelp, conflict.local],
+            [copy.serverSave, copy.serverSaveHelp, conflict.remote],
           ] as const
-        ).map(([label, save]) => (
-          <button key={label} className="block rounded border p-4" onClick={() => chooseSave(save)}>
-            {label} · {new Date(save.savedAtMs).toLocaleString(runtime.locale)} · {copy.badges}{" "}
-            {save.league.badges}/8 ·{" "}
-            {save.game.playersById[save.game.currentPlayerId]?.party
-              .flatMap(s => (s.pokemon ? [`${s.pokemon.name} Lv${s.pokemon.level}`] : []))
-              .join(", ")}
-          </button>
-        ))}
+        ).map(([label, description, save]) => {
+          const savedAt = new Date(save.savedAtMs);
+          const party = save.game.playersById[save.game.currentPlayerId]?.party
+            .flatMap(({ pokemon }) =>
+              pokemon
+                ? [`${localizePokemonName(pokemon.name, runtime.locale)} Lv${pokemon.level}`]
+                : [],
+            )
+            .join(", ");
+          return (
+            <PixelButton
+              key={label}
+              type="button"
+              className="w-full justify-between gap-3 px-3 py-3 text-start whitespace-normal"
+              onClick={() => chooseSave(save)}
+            >
+              <span className="grid min-w-0 gap-1 [overflow-wrap:anywhere]">
+                <strong>{label}</strong>
+                <span className="text-xs font-normal">{description}</span>
+                <span className="text-xs font-normal">
+                  {copy.savedAt}{" "}
+                  {Number.isFinite(savedAt.getTime()) ? (
+                    <time dateTime={savedAt.toISOString()}>
+                      {savedAt.toLocaleString(runtime.locale)}
+                    </time>
+                  ) : (
+                    "—"
+                  )}
+                  {" · "}
+                  {copy.badges} {save.league.badges}/8
+                </span>
+                <span className="text-xs font-normal">
+                  {copy.party} · {party || "—"}
+                </span>
+              </span>
+              <ChevronRight className="shrink-0" size={18} aria-hidden="true" />
+            </PixelButton>
+          );
+        })}
       </section>
     );
   if (!nickname) return <NicknameForm copy={copy} locale={runtime.locale} onSaved={setNickname} />;

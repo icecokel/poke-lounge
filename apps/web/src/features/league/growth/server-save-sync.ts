@@ -76,9 +76,11 @@ export function reconcileLeagueSave(
 }
 const UPLOAD_TIMEOUT_MS = 20_000;
 
+export type LeagueSaveSyncStatus = "idle" | "error" | "too-large" | { uploadingRev: number };
+
 export function startServerSaveSync(
   storage: LeagueSaveStorage,
-  onStatus: (status: string) => void,
+  onStatus: (status: LeagueSaveSyncStatus) => void,
   onConflict: (remote: LeagueSaveEnvelope) => void,
   onRunClosed: () => void,
 ) {
@@ -104,7 +106,7 @@ export function startServerSaveSync(
           storage.acknowledge(remote.save.rev, current.rev);
           paused = false;
           conflicting = false;
-          onStatus("saved");
+          onStatus("idle");
         } else if (sameWriter(current, data) && current.rev >= data.rev) {
           // This tab uploaded the server copy earlier and has kept playing since.
           reportLeagueSaveIssue("LEAGUE_SAVE_ACK_LOST", {
@@ -144,7 +146,7 @@ export function startServerSaveSync(
     busy = true;
     lastUpload = Date.now();
     const snapshot = structuredClone(storage.getEnvelope());
-    onStatus("saving");
+    onStatus({ uploadingRev: snapshot.rev });
     try {
       const result = await uploadLeagueSave(
         snapshot.runId,
@@ -162,13 +164,13 @@ export function startServerSaveSync(
       )
         return;
       storage.acknowledge(result.rev, snapshot.rev);
-      if (!stopped) onStatus("saved");
+      if (!stopped) onStatus("idle");
     } catch (error) {
       if (stopped) return;
       if (error instanceof LeagueApiError && error.code === "LEAGUE_SAVE_TOO_LARGE") {
         onStatus("too-large");
       } else if (error instanceof LeagueApiError && error.code === "LEAGUE_SAVE_KEEPALIVE_LIMIT") {
-        onStatus("local");
+        onStatus("idle");
       } else if (error instanceof LeagueApiError && error.code === "LEAGUE_RUN_NOT_ACTIVE") {
         paused = true;
         onRunClosed();

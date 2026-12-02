@@ -12,7 +12,7 @@ export function FinalResult({
 }: {
   locale: LeagueLocale;
   final: FinalView;
-  matches: Array<{ index: number; measure: LeagueMatchMeasure }>;
+  matches: Array<{ index: number; measure: LeagueMatchMeasure; opponentName?: string }>;
   onHome(): void;
 }) {
   const text = getLeagueCopy(locale);
@@ -24,10 +24,20 @@ export function FinalResult({
       <strong className="text-3xl">
         {formatLeagueScore(final.score, locale)} / {formatLeagueScore(10_000, locale)}
       </strong>
-      <ol className="grid gap-2">
+      <p className="text-sm">
+        {leagueText(
+          locale,
+          "다섯 경기 점수의 평균 80%와 하위 두 경기 평균 20%를 합쳐 10,000점 만점으로 환산합니다.",
+          "Your five-match average counts for 80% and the average of your two lowest scores counts for 20%. The total is scaled to 10,000 points.",
+          "全5試合の平均を80%、スコアが低かった2試合の平均を20%として合計し、10,000点満点に換算します。",
+        )}
+      </p>
+      <h3 className="font-bold">{text.matchScore} (Q)</h3>
+      <ol className="grid list-decimal gap-2 pl-6">
         {matches.map(m => (
-          <li key={m.index}>
-            {m.index + 1} · Q {formatLeagueScore(m.measure.qApprox, locale, 1)}
+          <li key={m.index} value={m.index + 1}>
+            <span className="font-bold">{m.opponentName ?? "—"}</span> ·{" "}
+            {formatLeagueScore(m.measure.qApprox, locale, 1)} / 100
           </li>
         ))}
       </ol>

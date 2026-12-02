@@ -54,6 +54,16 @@
   word-break: keep-all;
 }
 
+.page:lang(ja) :is(h1, h2, h3, p, dd) {
+  word-break: normal;
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
+.keepPhrase {
+  white-space: nowrap;
+}
+
 .shell {
   width: min(100% - 2rem, 68rem);
   margin-inline: auto;

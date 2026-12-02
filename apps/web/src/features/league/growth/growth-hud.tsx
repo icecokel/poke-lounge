@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 import type { LeagueLocale, LeagueTestModeView } from "../contract";
 import { LeagueTestModeChip } from "../test-mode/banner";
 import type { GrowthCopy } from "./copy";
-import type { LeagueSaveStorage } from "./league-save";
+import type { LeagueSaveEnvelope, LeagueSaveStorage } from "./league-save";
+import type { LeagueSaveSyncStatus } from "./server-save-sync";
 import type { GymBearing, GymRegion } from "./gym-roam";
 
 const BEARING_ARROWS: Record<GymBearing, string> = {
@@ -18,21 +19,17 @@ const BEARING_ARROWS: Record<GymBearing, string> = {
   nw: "↖",
   near: "●",
 };
-function saveStatusLabel(copy: GrowthCopy, status: string) {
-  return status === "too-large"
-    ? copy.saveTooLarge
-    : status === "saved"
-      ? copy.saved
-      : status === "saving"
-        ? copy.saving
-        : status === "error"
-          ? copy.saveError
-          : copy.local;
+function saveStatusLabel(copy: GrowthCopy, save: LeagueSaveEnvelope, status: LeagueSaveSyncStatus) {
+  if (!save.dirty) return copy.saved;
+  if (status === "too-large") return copy.saveTooLarge;
+  if (status === "error") return copy.saveError;
+  if (typeof status === "object" && status.uploadingRev === save.rev) return copy.saving;
+  return copy.local;
 }
 interface GrowthStatusProps {
   storage: LeagueSaveStorage;
   copy: GrowthCopy;
-  status: string;
+  status: LeagueSaveSyncStatus;
   nextGym?: string;
   gymPresent?: boolean;
   gymRegion?: GymRegion | null;
@@ -68,7 +65,7 @@ export function GrowthMobileStatus({
   const where = gymPresent && gymRegion ? copy.gymRegion[gymRegion] : "";
   const bearing = gymPresent && gymBearing ? copy.gymBearingLabel(copy.gymBearing[gymBearing]) : "";
   const summary = `${copy.badges} ${save.league.badges}/8${nextGym ? ` · ${copy.gym} ${nextGym}${gymPresent ? ` ${copy.gymPresent}` : ""}${where ? ` · ${where}` : ""}${bearing ? ` (${bearing})` : ""}` : ""}`;
-  const saving = `${saveStatusLabel(copy, status)} · ${copy.pending} ${save.league.pendingMints.length}`;
+  const saving = `${saveStatusLabel(copy, save, status)} · ${copy.pending(save.league.pendingMints.length)}`;
   return (
     <header
       data-poke-lounge-play-status="true"
