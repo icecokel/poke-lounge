@@ -398,18 +398,7 @@ export function AttemptFlow({
         />
       )}
       {phase === "final" && response?.final && (
-        <FinalResult
-          locale={locale}
-          final={response.final}
-          matches={attempt.matches.map(match => {
-            const opponent = attempt.opponents[match.index];
-            return {
-              ...match,
-              opponentName: opponent ? leagueOpponentName(opponent.meta, locale) : undefined,
-            };
-          })}
-          onHome={() => onHome()}
-        />
+        <FinalResult locale={locale} final={response.final} onHome={() => onHome()} />
       )}
       {phase === "failed" && (
         <FailedResult locale={locale} attempt={attempt} onHome={() => onHome()} />
@@ -446,9 +435,9 @@ export function AttemptFlow({
             <AlertDialogDescription>
               {leagueText(
                 locale,
-                "기록 없이 도전을 끝냅니다. 성장은 유지됩니다.",
-                "End without a record. Training is kept.",
-                "記録なしで挑戦を終了します。育成は維持されます。",
+                "기록 없이 도전을 끝냅니다. 배지와 성장은 유지되며 재입장 제한은 계속 적용됩니다.",
+                "End without a record. You keep your badges and training progress, and the re-entry wait still applies.",
+                "記録なしで挑戦を終了します。バッジと育成の進行はそのままで、再入場までの待ち時間は続きます。",
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>

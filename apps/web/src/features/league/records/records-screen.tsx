@@ -1,6 +1,5 @@
 "use client";
 
-import { formatLeagueScore } from "../shell/format-score";
 import { useEffect, useId, useRef, useState, type MutableRefObject } from "react";
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
 import styles from "../shell/league-frame.module.css";
@@ -169,7 +168,6 @@ export function RecordsScreen({
     const index = seasons.findIndex(season => season.seasonId === status.season?.id);
     const current = {
       seasonId: status.season.id,
-      bestScore: me.best.score,
       bestRank: me.best.bestRank,
       finalRank: seasons[index]?.finalRank ?? null,
     };
@@ -243,9 +241,9 @@ export function RecordsScreen({
                   locale={locale}
                   namesReady={namesReady}
                   isMe={
-                    entry.kind === "player" &&
-                    entry.displayName === me.user.nickname &&
-                    entry.score === me.best?.score
+                    standings.seasonId === me.season?.id &&
+                    entry.acceptSeq !== undefined &&
+                    entry.acceptSeq === me.best?.acceptSeq
                   }
                 />
               ))}
@@ -302,7 +300,7 @@ export function RecordsScreen({
                 <table className="w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
                   <thead>
                     <tr>
-                      {[copy.season, copy.bestScore, copy.bestRank, copy.finalRank].map(label => (
+                      {[copy.season, copy.bestRank, copy.finalRank].map(label => (
                         <th key={label} scope="col" className="p-2">
                           {label}
                         </th>
@@ -317,7 +315,6 @@ export function RecordsScreen({
                             ? status.season.displayName[locale]
                             : season.seasonId}
                         </th>
-                        <td className="p-2">{formatLeagueScore(season.bestScore, locale)}</td>
                         <td className="p-2">{season.bestRank ?? copy.outside}</td>
                         <td className="p-2">
                           {season.seasonId === status.season?.id && status.season.openEnded

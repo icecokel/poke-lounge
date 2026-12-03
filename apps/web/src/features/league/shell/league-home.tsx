@@ -1,6 +1,5 @@
 "use client";
 
-import { formatLeagueScore } from "./format-score";
 import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
@@ -11,6 +10,12 @@ import { getLeagueCopy, leagueText } from "./copy";
 import { formatKst } from "./kst";
 import { leagueOpponentName } from "../npc-name";
 import styles from "./league-frame.module.css";
+
+function formatClock(seconds: number) {
+  return [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(unit => String(unit).padStart(2, "0"))
+    .join(":");
+}
 
 export function LeagueHome({
   locale,
@@ -72,11 +77,13 @@ export function LeagueHome({
   const activeAttempt = me.attempt?.status === "active";
   const activeRun = me.run?.status === "active";
   const requiredBadges = status.test?.badgesRequired ?? 8;
+  const cooldownSeconds = Math.max(0, Math.ceil(((me.nextEntryAtMs ?? now) - now) / 1000));
   const canEnter =
     activeRun &&
     (me.run?.badges ?? 0) >= requiredBadges &&
     phase === "open" &&
     !activeAttempt &&
+    cooldownSeconds === 0 &&
     !versionMismatch;
   const phaseLabel =
     phase === "open"
@@ -123,23 +130,28 @@ export function LeagueHome({
                   : `All ${requiredBadges} badges! You can now take on the League!`,
                 `バッジ${requiredBadges}個そろったね！リーグに挑戦できるよ！`,
               )
-            : activeRun
+            : activeRun && cooldownSeconds > 0 && (me.run?.badges ?? 0) >= requiredBadges
               ? leagueText(
                   locale,
-                  "필드에 나타나는 관장을 찾아 배지를 모아 봐!",
-                  "Find the Gym Leaders roaming the field and collect badges!",
-                  "フィールドに現れるジムリーダーを探してバッジを集めよう！",
+                  "모은 배지는 그대로야. 기다리는 동안 파티를 더 키울 수 있어!",
+                  "You still have your badges. You can keep training while you wait!",
+                  "集めたバッジはそのままだよ。待っている間も育成できるよ！",
                 )
-              : leagueText(
-                  locale,
-                  "파트너를 골라 리그를 향한 여행을 시작해 보자!",
-                  "Pick a partner and start your journey to the League!",
-                  "パートナーを選んでリーグへの旅を始めよう！",
-                );
+              : activeRun
+                ? leagueText(
+                    locale,
+                    "필드에 나타나는 관장을 찾아 배지를 모아 봐!",
+                    "Find the Gym Leaders roaming the field and collect badges!",
+                    "フィールドに現れるジムリーダーを探してバッジを集めよう！",
+                  )
+                : leagueText(
+                    locale,
+                    "파트너를 골라 리그를 향한 여행을 시작해 보자!",
+                    "Pick a partner and start your journey to the League!",
+                    "パートナーを選んでリーグへの旅を始めよう！",
+                  );
   const days = Math.floor(seconds / 86400);
-  const clock = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
-    .map(v => String(v).padStart(2, "0"))
-    .join(":");
+  const clock = formatClock(seconds);
   const growthButton = me.run?.status !== "challenging" && (
     <PixelButton
       className={canEnter ? styles.secondary : styles.primary}
@@ -209,8 +221,7 @@ export function LeagueHome({
             </span>
             {" · "}
             <span className="inline-block">
-              {text.best}: {me.best ? formatLeagueScore(me.best.score, locale) : "—"} /{" "}
-              {me.best?.bestRank ?? "—"}
+              {text.bestRank}: {me.best?.bestRank ?? "—"}
             </span>
           </p>
           <div className={styles.actions}>
@@ -227,17 +238,24 @@ export function LeagueHome({
             )}
           </div>
           {!canEnter && !activeAttempt && (
-            <p className={styles.hint}>
+            <p className={styles.hint} role={cooldownSeconds > 0 ? "timer" : undefined}>
               {versionMismatch
                 ? text.version
                 : phase !== "open"
                   ? text.closed
-                  : leagueText(
-                      locale,
-                      `배지 ${requiredBadges}개가 필요합니다(현재 ${badges})`,
-                      `${requiredBadges === 8 ? "Eight" : requiredBadges} ${requiredBadges === 1 ? "badge" : "badges"} required (currently ${badges}).`,
-                      `バッジ${requiredBadges}個が必要です（現在${badges}個）。`,
-                    )}
+                  : cooldownSeconds > 0
+                    ? leagueText(
+                        locale,
+                        `다시 입장까지 ${formatClock(cooldownSeconds)}`,
+                        `Re-entry in ${formatClock(cooldownSeconds)}`,
+                        `再入場まで ${formatClock(cooldownSeconds)}`,
+                      )
+                    : leagueText(
+                        locale,
+                        `배지 ${requiredBadges}개가 필요합니다(현재 ${badges})`,
+                        `${requiredBadges === 8 ? "Eight" : requiredBadges} ${requiredBadges === 1 ? "badge" : "badges"} required (currently ${badges}).`,
+                        `バッジ${requiredBadges}個が必要です（現在${badges}個）。`,
+                      )}
             </p>
           )}
         </section>
@@ -330,9 +348,6 @@ export function LeagueHome({
                 <span className={styles.standingName}>
                   {leagueOpponentName(entry, locale)}
                   {entry.kind === "npc" && <small>NPC</small>}
-                  <small>
-                    {formatLeagueScore(entry.score, locale)} {text.score}
-                  </small>
                 </span>
                 <span
                   className={styles.party}

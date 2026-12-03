@@ -12,6 +12,7 @@ import { leagueRequest } from "./core";
 
 export type StandingEntry = LeagueOpponentMeta & {
   score: number;
+  acceptSeq?: string;
   publicParty: LeaguePublicMember[];
 };
 export interface StandingsView {
@@ -25,7 +26,6 @@ export interface HallOfFameView {
 }
 export interface MySeasonRecord {
   seasonId: number;
-  bestScore: number;
   bestRank: number | null;
   finalRank: number | null;
 }

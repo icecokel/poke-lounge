@@ -228,10 +228,11 @@ async function main(): Promise<void> {
       ? Number(env.LEAGUE_TEST_STARTER_LEVEL)
       : "-";
     const badges = Number(env.LEAGUE_TEST_BADGES_REQUIRED?.trim() || "8");
+    const cooldown = Number(env.LEAGUE_TEST_ENTRY_COOLDOWN_MINUTES?.trim() || "480");
     const drop = Number(env.LEAGUE_TEST_OPPONENT_LEVEL_DROP?.trim() || "0");
     const accounts = Number(env.LEAGUE_TEST_ACCOUNTS?.trim() || "4");
     console.log(
-      `League test mode: +test.s${starter}.b${badges}.d${drop} (accounts ${accounts}) — http://localhost:${ports.web}/ko-KR/league`,
+      `League test mode: +test.s${starter}.b${badges}.d${drop} (accounts ${accounts}, entry cooldown ${cooldown} min) — http://localhost:${ports.web}/ko-KR/league`,
     );
   }
   const nextEnvPath = resolve(root, "apps/web/next-env.d.ts");

@@ -1,64 +1,37 @@
-import { formatLeagueScore } from "../shell/format-score";
 import { Button } from "@/components/ui/button";
-import type { LeagueLocale, LeagueMatchMeasure, AttemptSummary } from "../contract";
+import type { LeagueLocale, AttemptSummary } from "../contract";
 import type { FinalView } from "../api/league";
 import { getLeagueCopy, leagueText } from "../shell/copy";
 
 export function FinalResult({
   locale,
   final,
-  matches,
   onHome,
 }: {
   locale: LeagueLocale;
   final: FinalView;
-  matches: Array<{ index: number; measure: LeagueMatchMeasure; opponentName?: string }>;
   onHome(): void;
 }) {
   const text = getLeagueCopy(locale);
   return (
     <div className="grid gap-4">
       <h2 className="text-xl font-bold">
-        {leagueText(locale, "최종 결과", "Final result", "最終結果")}
-      </h2>
-      <strong className="text-3xl">
-        {formatLeagueScore(final.score, locale)} / {formatLeagueScore(10_000, locale)}
-      </strong>
-      <p className="text-sm">
-        {leagueText(
-          locale,
-          "다섯 경기 점수의 평균 80%와 하위 두 경기 평균 20%를 합쳐 10,000점 만점으로 환산합니다.",
-          "Your five-match average counts for 80% and the average of your two lowest scores counts for 20%. The total is scaled to 10,000 points.",
-          "全5試合の平均を80%、スコアが低かった2試合の平均を20%として合計し、10,000点満点に換算します。",
-        )}
-      </p>
-      <h3 className="font-bold">{text.matchScore} (Q)</h3>
-      <ol className="grid list-decimal gap-2 pl-6">
-        {matches.map(m => (
-          <li key={m.index} value={m.index + 1}>
-            <span className="font-bold">{m.opponentName ?? "—"}</span> ·{" "}
-            {formatLeagueScore(m.measure.qApprox, locale, 1)} / 100
-          </li>
-        ))}
-      </ol>
-      <p>
-        {final.recorded
+        {final.position === 1
           ? leagueText(
               locale,
-              "새 시즌 최고 기록을 저장했습니다",
-              "New season best recorded.",
-              "シーズン最高記録を更新しました。",
+              "새 챔피언이 되었습니다!",
+              "You’re the new Champion!",
+              "新しいチャンピオンになりました！",
             )
-          : leagueText(
-              locale,
-              "이전 최고 기록을 유지합니다",
-              "Your previous best is kept.",
-              "以前の最高記録を維持します。",
-            )}
-      </p>
+          : leagueText(locale, "리그 완주", "League cleared", "リーグ完走")}
+      </h2>
       <p>
-        {text.rank}: {final.position ?? text.outside} ·{" "}
-        {leagueText(locale, "최고 순위", "Best rank", "最高順位")}: {final.bestRank ?? "—"}
+        {leagueText(
+          locale,
+          "사천왕 4명과 챔피언을 모두 이겼습니다.",
+          "You defeated all four Elite Four members and the Champion.",
+          "四天王4人とチャンピオン全員に勝利しました。",
+        )}
       </p>
       {final.runClosed && (
         <p>
@@ -99,9 +72,9 @@ export function FailedResult({
       <p>
         {leagueText(
           locale,
-          "배지는 입장 때 사라졌고 성장은 유지됩니다",
-          "Badges were consumed on entry. Training is kept.",
-          "バッジは入場時に消費されました。育成は維持されます。",
+          "배지와 성장은 유지됩니다. 홈에서 다시 입장할 수 있는지 확인하세요.",
+          "You keep your badges and training progress. Check the League home for re-entry.",
+          "バッジと育成の進行はそのままです。再入場できるかはリーグのホームで確認できます。",
         )}
       </p>
       <Button onClick={onHome}>{getLeagueCopy(locale).home}</Button>

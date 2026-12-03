@@ -51,7 +51,7 @@ const modes = {
     benefits: [
       ["introLeagueDefenseTitle", "introLeagueDefenseDescription", Trophy],
       ["introLeaguePaceTitle", "introLeaguePaceDescription", Clock],
-      ["introLeagueScoreTitle", "introLeagueScoreDescription", Target],
+      ["introLeagueRankingTitle", "introLeagueRankingDescription", Target],
       ["introLeagueGuestTitle", "introLeagueGuestDescription", UserRound],
     ],
     steps: [

@@ -10,6 +10,7 @@ pub struct Standing {
     pub user: Option<Uuid>,
     pub meta: Value,
     pub score: i32,
+    accept_seq: Option<i64>,
     pub public_party: Value,
     pub composition: Value,
 }
@@ -17,6 +18,9 @@ impl Standing {
     pub fn view(&self) -> Value {
         let mut view = self.meta.clone();
         view["score"] = json!(self.score);
+        if let Some(accept_seq) = self.accept_seq {
+            view["acceptSeq"] = json!(accept_seq.to_string());
+        }
         view["publicParty"] = self.public_party.clone();
         view
     }
@@ -24,7 +28,7 @@ impl Standing {
 pub async fn top<C: GenericClient + Sync>(client: &C, season: &Value) -> Result<Vec<Standing>> {
     let id = views::integer(&season["id"])? as i32;
     let sql = format!(
-        "SELECT user_id,display_name,score,public_party,composition FROM poke_lounge_league_record WHERE season_id=$1 AND {} ORDER BY score DESC,accept_seq ASC LIMIT 5",
+        "SELECT user_id,display_name,score,accept_seq,public_party,composition FROM poke_lounge_league_record WHERE season_id=$1 AND {} ORDER BY accept_seq DESC LIMIT 5",
         super::agent::NOT_AGENT
     );
     let rows = client.query(&sql, &[&id]).await?;
@@ -40,6 +44,7 @@ pub async fn top<C: GenericClient + Sync>(client: &C, season: &Value) -> Result<
             user: Some(row.try_get("user_id")?),
             meta: json!({"kind":"player","position":entries.len()+1,"displayName":name}),
             score: row.try_get("score")?,
+            accept_seq: Some(row.try_get("accept_seq")?),
             public_party,
             composition,
         });
@@ -56,7 +61,7 @@ pub async fn top<C: GenericClient + Sync>(client: &C, season: &Value) -> Result<
         if !npc["composition"].is_object() || !npc["publicParty"].is_array() {
             return Err(LeagueError::corrupt());
         }
-        entries.push(Standing { user: None, meta: json!({"kind":"npc","position":entries.len()+1,"displayName":views::text(&npc["displayName"])?,"npcKey":views::text(&npc["npcKey"])?}), score: 0, public_party: npc["publicParty"].clone(), composition: npc["composition"].clone() });
+        entries.push(Standing { user: None, meta: json!({"kind":"npc","position":entries.len()+1,"displayName":views::text(&npc["displayName"])?,"npcKey":views::text(&npc["npcKey"])?}), score: 0, accept_seq: None, public_party: npc["publicParty"].clone(), composition: npc["composition"].clone() });
     }
     Ok(entries)
 }

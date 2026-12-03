@@ -33,6 +33,7 @@ export interface LeagueTestModeView {
   marker: string;
   starterLevel: number | null; // null = 테스트 대체 없음
   badgesRequired: number; // 0..8
+  entryCooldownMinutes?: number;
   opponentLevelDrop: number; // 0..49
   accounts: number; // 1..8
   login: boolean; // Rust에 로그인 토큰이 있음
@@ -77,7 +78,8 @@ export interface MeView {
   season: SeasonView | null;
   run: RunView | null;
   attempt: AttemptSummary | null;
-  best: { score: number; bestRank: number | null; recordedAtMs: number } | null;
+  nextEntryAtMs?: number | null;
+  best: { score: number; acceptSeq?: string; bestRank: number | null; recordedAtMs: number } | null;
 }
 export type MintedMon = LeagueMintedMon;
 
