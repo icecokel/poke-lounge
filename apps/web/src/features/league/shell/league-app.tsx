@@ -377,7 +377,7 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
             <EntryScreen
               runtime={runtime}
               runId={me.run.id}
-              badgesToConsume={me.run.badges ?? status?.test?.badgesRequired ?? 8}
+              cooldownMinutes={status?.test?.entryCooldownMinutes ?? 480}
               onEntered={entered}
               onHome={home}
             />

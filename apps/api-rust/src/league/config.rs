@@ -102,6 +102,7 @@ impl Config {
                 accounts = test.accounts,
                 login = test.login_token.is_some(),
                 badges_required = config.badges_required(),
+                entry_cooldown_minutes = config.entry_cooldown_minutes(),
             );
         }
         Ok(config)

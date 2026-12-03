@@ -25,18 +25,23 @@ import { PokemonIcon, speciesName, moveName } from "../battle/lead-picker";
 export function EntryScreen({
   runtime,
   runId,
-  badgesToConsume,
+  cooldownMinutes,
   onEntered,
   onHome,
 }: {
   runtime: LeagueRuntime;
   runId: string;
-  badgesToConsume: number;
+  cooldownMinutes: number;
   onEntered(attempt: AttemptView): void;
   onHome(error?: unknown): void;
 }) {
   const locale = runtime.locale;
   const text = getLeagueCopy(locale);
+  const cooldown = new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: cooldownMinutes === 480 ? "hour" : "minute",
+    unitDisplay: "long",
+  }).format(cooldownMinutes === 480 ? 8 : cooldownMinutes);
   const [claim] = useState(() => getLeagueEntryClaim(runId));
   const [confirm, setConfirm] = useState(false);
   const [pending, setPending] = useState(false);
@@ -104,6 +109,10 @@ export function EntryScreen({
         }
       }
       setError(error);
+      if (error instanceof LeagueApiError && error.code === "LEAGUE_ENTRY_COOLDOWN") {
+        onHome();
+        return;
+      }
       if (
         error instanceof LeagueApiError &&
         [
@@ -183,9 +192,9 @@ export function EntryScreen({
             <AlertDialogDescription>
               {leagueText(
                 locale,
-                `입장하면 배지 ${badgesToConsume}개가 사라집니다. 지면 기록 없이 끝나고 성장은 유지됩니다.`,
-                `Entering consumes ${badgesToConsume === 8 ? "all eight" : badgesToConsume} ${badgesToConsume === 1 ? "badge" : "badges"}. A loss ends the challenge without a record; training is kept.`,
-                `入場するとバッジ${badgesToConsume}個が消費されます。負けると記録なしで終了し、育成は維持されます。`,
+                `입장 후 ${cooldown} 동안 같은 시즌에 다시 입장할 수 없습니다. 배지는 유지됩니다.`,
+                `After entering, you must wait ${cooldown} to re-enter in the same season. You keep your badges.`,
+                `入場後${cooldown}は同じシーズンに再入場できません。バッジはそのまま残ります。`,
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>

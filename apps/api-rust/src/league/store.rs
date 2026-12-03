@@ -197,7 +197,7 @@ impl League {
         .await?
         else {
             return Ok(
-                json!({"user":user_view,"season":null,"run":null,"attempt":null,"best":null}),
+                json!({"user":user_view,"season":null,"run":null,"attempt":null,"best":null,"nextEntryAtMs":null}),
             );
         };
         let id = views::integer(&s["id"])? as i32;
@@ -216,9 +216,10 @@ impl League {
         let attempt =
             attempt.filter(|a| matches!(a["status"].as_str(), Some("active" | "expired" | "void")));
         let best = one(&tx, "SELECT jsonb_build_object('score',score,'bestRank',best_rank,'recordedAtMs',(extract(epoch from recorded_at)*1000)::bigint) AS value FROM poke_lounge_league_record WHERE season_id=$1 AND user_id=$2", &[&id,&user]).await?;
+        let (next_entry_at, _) = self.entry_cooldown(&tx, id, user).await?;
         tx.commit().await?;
         Ok(
-            json!({"user":user_view,"season":views::season(&s)?,"run":run.as_ref().map(views::run),"attempt":attempt.as_ref().map(views::summary),"best":best}),
+            json!({"user":user_view,"season":views::season(&s)?,"run":run.as_ref().map(views::run),"attempt":attempt.as_ref().map(views::summary),"best":best,"nextEntryAtMs":next_entry_at}),
         )
     }
     pub async fn personal_seasons(&self, user: Uuid) -> Result<Value> {
@@ -278,6 +279,55 @@ fn check_run(run: &Value, user: Uuid, season: i32, required: i16) -> Result<()> 
     Ok(())
 }
 impl League {
+    async fn entry_cooldown<C: GenericClient + Sync>(
+        &self,
+        client: &C,
+        season: i32,
+        user: Uuid,
+    ) -> Result<(Option<i64>, i64)> {
+        let row = client
+            .query_opt(
+                "WITH latest AS (
+                SELECT max(entered_at) + make_interval(mins => $3) AS retry_at
+                FROM poke_lounge_league_attempt
+                WHERE season_id=$1 AND user_id=$2
+                  AND (status <> 'void' OR fail_reason IS DISTINCT FROM 'engine_retired')
+            )
+            SELECT ceil(extract(epoch FROM retry_at) * 1000)::bigint,
+                   ceil(extract(epoch FROM retry_at - statement_timestamp()) * 1000)::bigint
+            FROM latest WHERE retry_at > statement_timestamp()",
+                &[&season, &user, &self.config.entry_cooldown_minutes()],
+            )
+            .await?;
+        match row {
+            Some(row) => Ok((Some(row.try_get(0)?), row.try_get(1)?)),
+            None => Ok((None, 0)),
+        }
+    }
+    async fn check_entry_available<C: GenericClient + Sync>(
+        &self,
+        client: &C,
+        season: i32,
+        user: Uuid,
+    ) -> Result<()> {
+        if let Some(a) = one(
+            client,
+            &format!("{ATTEMPT} WHERE season_id=$1 AND user_id=$2 AND status='active'"),
+            &[&season, &user],
+        )
+        .await?
+        {
+            return Err(
+                LeagueError::new(409, "LEAGUE_ATTEMPT_ACTIVE").detail(json!({"attemptId":a["id"]}))
+            );
+        }
+        let (retry_at, retry_after) = self.entry_cooldown(client, season, user).await?;
+        if let Some(retry_at) = retry_at {
+            return Err(LeagueError::new(409, "LEAGUE_ENTRY_COOLDOWN")
+                .detail(json!({"retryAtMs":retry_at,"retryAfterMs":retry_after})));
+        }
+        Ok(())
+    }
     async fn entry_by_key(&self, user: Uuid, key: Uuid) -> Result<Option<Value>> {
         let mut slot = self.db.client().await?;
         let client = slot.as_mut().ok_or_else(LeagueError::unavailable)?;
@@ -330,14 +380,16 @@ impl League {
         run: Uuid,
         key: Uuid,
         claim: &Value,
-        checked: Option<&Value>,
     ) -> Result<Value> {
-        let result = super::db::retry(|| self.enter_once(user, run, key, claim, checked)).await;
+        let result = super::db::retry(|| self.enter_once(user, run, key, claim)).await;
         match result {
             Err(e)
                 if matches!(
                     e.code,
-                    "LEAGUE_RUN_NOT_ACTIVE" | "LEAGUE_BADGES_REQUIRED" | "LEAGUE_ATTEMPT_ACTIVE"
+                    "LEAGUE_RUN_NOT_ACTIVE"
+                        | "LEAGUE_BADGES_REQUIRED"
+                        | "LEAGUE_ATTEMPT_ACTIVE"
+                        | "LEAGUE_ENTRY_COOLDOWN"
                 ) =>
             {
                 if let Some(existing) = self.entry_by_key(user, key).await? {
@@ -375,11 +427,11 @@ impl League {
         run_id: Uuid,
         key: Uuid,
         claim: &Value,
-        checked: Option<&Value>,
     ) -> Result<Value> {
         if let Some(existing) = self.entry_by_key(user, key).await? {
             return Ok(existing);
         }
+        self.refresh_current(user).await?;
         views::validate_claim(claim)?;
         let (s, opponents, mons) = {
             let slot = self.db.client().await?;
@@ -391,6 +443,7 @@ impl League {
                 return Err(LeagueError::new(409, "LEAGUE_SEASON_NOT_OPEN"));
             }
             let season_id = views::integer(&s["id"])? as i32;
+            self.check_entry_available(client, season_id, user).await?;
             let run = one(
                 client,
                 &format!("{RUN} WHERE id=$1 AND user_id=$2"),
@@ -399,16 +452,6 @@ impl League {
             .await?
             .ok_or_else(|| LeagueError::new(409, "LEAGUE_RUN_NOT_ACTIVE"))?;
             check_run(&run, user, season_id, self.config.badges_required())?;
-            if let Some(a) = one(
-                client,
-                &format!("{ATTEMPT} WHERE season_id=$1 AND user_id=$2 AND status='active'"),
-                &[&season_id, &user],
-            )
-            .await?
-            {
-                return Err(LeagueError::new(409, "LEAGUE_ATTEMPT_ACTIVE")
-                    .detail(json!({"attemptId":a["id"]})));
-            }
             let opponents = standings::top(client, &s)
                 .await?
                 .into_iter()
@@ -430,6 +473,7 @@ impl League {
                 .collect::<std::result::Result<Vec<_>, _>>()?;
             (s, opponents, mons)
         };
+        let checked = self.growth_check_entry(user, run_id, key, claim).await?;
         let health = self.judge.health().await?;
         super::test_mode::check_engine(&self.config, &health.engine, "enter_attempt")?;
         let prepared = self
@@ -461,18 +505,12 @@ impl League {
         let client = slot.as_mut().ok_or_else(LeagueError::unavailable)?;
         let tx = client.transaction().await?;
         let locked = self::season_id(&tx, season_id, "FOR SHARE").await?;
-        if views::season(&locked)?["phase"] != "open" {
-            return Err(LeagueError::new(409, "LEAGUE_SEASON_NOT_OPEN"));
-        }
-        if locked["standings_rev"] != s["standings_rev"] {
-            let mut e = LeagueError::unavailable();
-            e.retry = true;
-            return Err(e);
-        }
-        let run = one(&tx, &format!("{RUN} WHERE id=$1 FOR UPDATE"), &[&run_id])
-            .await?
-            .ok_or_else(|| LeagueError::new(409, "LEAGUE_RUN_NOT_ACTIVE"))?;
-        // A concurrent retry may have consumed the badges while preparing this request.
+        // Serialize entries for the same account and season, even across different runs.
+        tx.query_one(
+            "SELECT pg_advisory_xact_lock($1, hashtext('league-entry:' || $2::uuid::text))",
+            &[&season_id, &user],
+        )
+        .await?;
         if let Some(a) = one(
             &tx,
             &format!("{ATTEMPT} WHERE user_id=$1 AND entry_key=$2"),
@@ -482,16 +520,21 @@ impl League {
         {
             return attempt_view(&tx, &a).await;
         }
-        if let Some(a) = one(
+        if views::season(&locked)?["phase"] != "open" {
+            return Err(LeagueError::new(409, "LEAGUE_SEASON_NOT_OPEN"));
+        }
+        let run = one(
             &tx,
-            &format!("{ATTEMPT} WHERE season_id=$1 AND user_id=$2 AND status='active'"),
-            &[&season_id, &user],
+            &format!("{RUN} WHERE id=$1 AND user_id=$2 FOR UPDATE"),
+            &[&run_id, &user],
         )
         .await?
-        {
-            return Err(
-                LeagueError::new(409, "LEAGUE_ATTEMPT_ACTIVE").detail(json!({"attemptId":a["id"]}))
-            );
+        .ok_or_else(|| LeagueError::new(409, "LEAGUE_RUN_NOT_ACTIVE"))?;
+        self.check_entry_available(&tx, season_id, user).await?;
+        if locked["standings_rev"] != s["standings_rev"] {
+            let mut e = LeagueError::unavailable();
+            e.retry = true;
+            return Err(e);
         }
         check_run(&run, user, season_id, self.config.badges_required())?;
         // The external party check must still describe the run locked by this transaction.
@@ -505,8 +548,12 @@ impl League {
         let engine = &health.engine;
         let roster = &health.roster;
         let carry_hash = views::text(&prepared["carryHash"])?;
-        tx.execute("INSERT INTO poke_lounge_league_attempt (id,season_id,run_id,user_id,entry_key,status,rules_version,engine_version,roster_version,standings_rev,composition,challenger_party,opponents,match_seeds,carry_party,carry_hash) VALUES ($1,$2,$3,$4,$5,'active',$6,$7,$8,$9,$10,$11,$12,$13,$11,$14)", &[&id,&season_id,&run_id,&user,&key,&rules,&engine,&roster,&rev,&prepared["composition"],&prepared["challengerParty"],&prepared["opponents"],&seeds,&carry_hash]).await?;
-        tx.execute("UPDATE poke_lounge_league_run SET status='challenging',badges=0,updated_at=now() WHERE id=$1", &[&run_id]).await?;
+        tx.execute("INSERT INTO poke_lounge_league_attempt (id,season_id,run_id,user_id,entry_key,status,rules_version,engine_version,roster_version,standings_rev,composition,challenger_party,opponents,match_seeds,carry_party,carry_hash,entered_at,updated_at) VALUES ($1,$2,$3,$4,$5,'active',$6,$7,$8,$9,$10,$11,$12,$13,$11,$14,statement_timestamp(),statement_timestamp())", &[&id,&season_id,&run_id,&user,&key,&rules,&engine,&roster,&rev,&prepared["composition"],&prepared["challengerParty"],&prepared["opponents"],&seeds,&carry_hash]).await?;
+        tx.execute(
+            "UPDATE poke_lounge_league_run SET status='challenging',updated_at=now() WHERE id=$1",
+            &[&run_id],
+        )
+        .await?;
         let view = attempt_view(&tx, &attempt(&tx, id, user, "").await?).await?;
         tx.commit().await?;
         tracing::info!(event="league.attempt_entered",attempt=%id);
@@ -520,12 +567,25 @@ pub async fn lock_run(client: &tokio_postgres::Transaction<'_>, run: Uuid) -> Re
         .await?
         .ok_or_else(|| LeagueError::new(404, "LEAGUE_NOT_FOUND"))
 }
-async fn fail<C: GenericClient + Sync>(client: &C, a: &Value, reason: &str) -> Result<()> {
-    let id = views::uuid(&a["id"])?;
+async fn resume_growth<C: GenericClient + Sync>(
+    client: &C,
+    a: &Value,
+    required_badges: i16,
+) -> Result<()> {
     let run = views::uuid(&a["run_id"])?;
-    client.execute("UPDATE poke_lounge_league_attempt SET status='failed',fail_reason=$2,finished_at=now(),updated_at=now() WHERE id=$1", &[&id,&reason]).await?;
-    client.execute("UPDATE poke_lounge_league_run SET status='active',updated_at=now() WHERE id=$1 AND status='challenging'", &[&run]).await?;
+    // Older servers zeroed the badges of an in-flight challenge at entry.
+    client.execute("UPDATE poke_lounge_league_run SET status='active',badges=greatest(badges,$2),updated_at=now() WHERE id=$1 AND status='challenging'", &[&run,&required_badges]).await?;
     Ok(())
+}
+async fn fail<C: GenericClient + Sync>(
+    client: &C,
+    a: &Value,
+    reason: &str,
+    required_badges: i16,
+) -> Result<()> {
+    let id = views::uuid(&a["id"])?;
+    client.execute("UPDATE poke_lounge_league_attempt SET status='failed',fail_reason=$2,finished_at=now(),updated_at=now() WHERE id=$1", &[&id,&reason]).await?;
+    resume_growth(client, a, required_badges).await
 }
 async fn stored_match<C: GenericClient + Sync>(
     client: &C,
@@ -586,7 +646,7 @@ impl League {
         }
         tx.execute("UPDATE poke_lounge_league_attempt SET rejected_submissions=rejected_submissions+1,updated_at=now() WHERE id=$1", &[&id]).await?;
         if views::integer(&a["rejected_submissions"])? >= 4 {
-            fail(&tx, &a, "rejected_limit").await?;
+            fail(&tx, &a, "rejected_limit", self.config.badges_required()).await?;
         }
         tx.commit().await?;
         tracing::warn!(event="league.input_rejected",attempt=%id,index);
@@ -790,7 +850,7 @@ impl League {
             } else {
                 status
             };
-            fail(&tx, &a, reason).await?;
+            fail(&tx, &a, reason, self.config.badges_required()).await?;
         }
         let updated = attempt(&tx, id, user, "").await?;
         let mut response = json!({"measure":judged["measure"],"attempt":views::summary(&updated)});
@@ -828,7 +888,7 @@ impl League {
                 self.expire_attempt(id).await?;
                 return Ok(json!({"attempt":views::summary(&self.read_attempt(id, user).await?)}));
             }
-            fail(&tx, &a, "forfeit").await?;
+            fail(&tx, &a, "forfeit", self.config.badges_required()).await?;
         } else if a["fail_reason"] != "forfeit" {
             return Err(LeagueError::new(409, "LEAGUE_ATTEMPT_NOT_ACTIVE"));
         }
@@ -888,8 +948,7 @@ impl League {
             "engine_retired"
         };
         tx.execute("UPDATE poke_lounge_league_attempt SET status=$2,fail_reason=$3,finished_at=now(),updated_at=now() WHERE id=$1 AND status='active'", &[&id,&status,&reason]).await?;
-        let run = views::uuid(&a["run_id"])?;
-        tx.execute("UPDATE poke_lounge_league_run SET status='active',badges=CASE WHEN $2 THEN badges ELSE 8 END,updated_at=now() WHERE id=$1 AND status='challenging'", &[&run,&expired]).await?;
+        resume_growth(&tx, &a, self.config.badges_required()).await?;
         tx.commit().await?;
         if expired {
             tracing::info!(event="league.expired",attempt=%id);
