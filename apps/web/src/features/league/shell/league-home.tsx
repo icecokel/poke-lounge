@@ -1,6 +1,5 @@
 "use client";
 
-import { formatLeagueScore } from "./format-score";
 import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
@@ -209,8 +208,7 @@ export function LeagueHome({
             </span>
             {" · "}
             <span className="inline-block">
-              {text.best}: {me.best ? formatLeagueScore(me.best.score, locale) : "—"} /{" "}
-              {me.best?.bestRank ?? "—"}
+              {text.bestRank}: {me.best?.bestRank ?? "—"}
             </span>
           </p>
           <div className={styles.actions}>
@@ -330,9 +328,6 @@ export function LeagueHome({
                 <span className={styles.standingName}>
                   {leagueOpponentName(entry, locale)}
                   {entry.kind === "npc" && <small>NPC</small>}
-                  <small>
-                    {formatLeagueScore(entry.score, locale)} {text.score}
-                  </small>
                 </span>
                 <span
                   className={styles.party}

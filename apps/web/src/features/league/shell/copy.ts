@@ -129,17 +129,9 @@ const messages = {
   continueGrowth: ["성장 계속", "Continue training", "育成を続ける"],
   unnamed: ["이름 없음", "No name", "名前なし"],
   badges: ["배지", "Badges", "バッジ"],
-  best: [
-    "시즌 최고 점수 / 최고 순위",
-    "Season best score / best rank",
-    "シーズン最高得点 / 最高順位",
-  ],
+  bestRank: ["시즌 최고 순위", "Season best rank", "シーズン最高順位"],
   standings: ["상위 5", "Top five", "上位5人"],
   records: ["순위·기록", "Standings & records", "順位・記録"],
-  score: ["점수", "Score", "得点"],
-  matchScore: ["경기 점수", "Match score", "試合スコア"],
-  rank: ["순위", "Rank", "順位"],
-  outside: ["순위 밖", "Outside top five", "ランク外"],
   expired: [
     "시즌 마감으로 도전이 만료되었습니다(기록 없음, 성장 유지)",
     "The challenge expired at the season deadline. No record; training is kept.",

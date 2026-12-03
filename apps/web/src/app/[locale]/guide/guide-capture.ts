@@ -6,8 +6,6 @@ import leagueBattleEn from "./media/league/battle-en.webp";
 import leagueBattleJa from "./media/league/battle-ja.webp";
 import leagueEntryEn from "./media/league/entry-en.webp";
 import leagueEntryJa from "./media/league/entry-ja.webp";
-import leagueMatchScoreEn from "./media/league/match-score-en.webp";
-import leagueMatchScoreJa from "./media/league/match-score-ja.webp";
 import leagueRankingEn from "./media/league/ranking-en.webp";
 import leagueRankingJa from "./media/league/ranking-ja.webp";
 import leagueReceptionEn from "./media/league/reception-en.webp";
@@ -36,7 +34,6 @@ const localizedCaptures: Partial<Record<`${GuideMode}/${string}`, GuideCapture>>
   "league/badge": { "en-US": leagueBadgeEn, "ja-JP": leagueBadgeJa },
   "league/battle": { "en-US": leagueBattleEn, "ja-JP": leagueBattleJa },
   "league/entry": { "en-US": leagueEntryEn, "ja-JP": leagueEntryJa },
-  "league/match-score": { "en-US": leagueMatchScoreEn, "ja-JP": leagueMatchScoreJa },
   "league/ranking": { "en-US": leagueRankingEn, "ja-JP": leagueRankingJa },
   "league/reception": { "en-US": leagueReceptionEn, "ja-JP": leagueReceptionJa },
   "league/starter": { "en-US": leagueStarterEn, "ja-JP": leagueStarterJa },

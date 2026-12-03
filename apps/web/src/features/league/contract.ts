@@ -77,7 +77,7 @@ export interface MeView {
   season: SeasonView | null;
   run: RunView | null;
   attempt: AttemptSummary | null;
-  best: { score: number; bestRank: number | null; recordedAtMs: number } | null;
+  best: { score: number; acceptSeq?: string; bestRank: number | null; recordedAtMs: number } | null;
 }
 export type MintedMon = LeagueMintedMon;
 

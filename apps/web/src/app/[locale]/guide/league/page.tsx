@@ -19,7 +19,6 @@ const screenshots = {
   badge: [480, 417],
   entry: [862, 544],
   battle: [862, 687],
-  "match-score": [510, 218],
   ranking: [422, 498],
 } as const;
 const steps = ["starter", "growth", "badge", "entry", "battle"] as const;
@@ -178,13 +177,6 @@ export default async function LeagueGuidePage() {
         </section>
 
         <div className={`${styles.shell} ${styles.section}`}>
-          <section className={styles.detail} aria-labelledby="league-score">
-            <div className={styles.detailCopy}>
-              <h2 id="league-score">{t("scoringTitle")}</h2>
-              <p>{t("scoringBody")}</p>
-            </div>
-            <Screenshot locale={locale} name="match-score" alt={t("media.match-score")} />
-          </section>
           <section className={styles.detail} aria-labelledby="league-rank">
             <div className={styles.detailCopy}>
               <h2 id="league-rank">{t("rankingTitle")}</h2>

@@ -398,18 +398,7 @@ export function AttemptFlow({
         />
       )}
       {phase === "final" && response?.final && (
-        <FinalResult
-          locale={locale}
-          final={response.final}
-          matches={attempt.matches.map(match => {
-            const opponent = attempt.opponents[match.index];
-            return {
-              ...match,
-              opponentName: opponent ? leagueOpponentName(opponent.meta, locale) : undefined,
-            };
-          })}
-          onHome={() => onHome()}
-        />
+        <FinalResult locale={locale} final={response.final} onHome={() => onHome()} />
       )}
       {phase === "failed" && (
         <FailedResult locale={locale} attempt={attempt} onHome={() => onHome()} />

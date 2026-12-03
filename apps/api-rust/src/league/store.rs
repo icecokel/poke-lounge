@@ -215,7 +215,7 @@ impl League {
         .await?;
         let attempt =
             attempt.filter(|a| matches!(a["status"].as_str(), Some("active" | "expired" | "void")));
-        let best = one(&tx, "SELECT jsonb_build_object('score',score,'bestRank',best_rank,'recordedAtMs',(extract(epoch from recorded_at)*1000)::bigint) AS value FROM poke_lounge_league_record WHERE season_id=$1 AND user_id=$2", &[&id,&user]).await?;
+        let best = one(&tx, "SELECT jsonb_build_object('score',score,'acceptSeq',accept_seq::text,'bestRank',best_rank,'recordedAtMs',(extract(epoch from recorded_at)*1000)::bigint) AS value FROM poke_lounge_league_record WHERE season_id=$1 AND user_id=$2", &[&id,&user]).await?;
         tx.commit().await?;
         Ok(
             json!({"user":user_view,"season":views::season(&s)?,"run":run.as_ref().map(views::run),"attempt":attempt.as_ref().map(views::summary),"best":best}),
@@ -752,18 +752,11 @@ impl League {
         if completed {
             let score = views::integer(&judged["final"]["score"])? as i32;
             tx.execute("UPDATE poke_lounge_league_attempt SET status='completed',current_match=5,score=$2,score_detail=$3,finished_at=now(),updated_at=now() WHERE id=$1", &[&id,&score,&judged["final"]["detail"]]).await?;
-            let previous = tx.query_opt("SELECT score FROM poke_lounge_league_record WHERE season_id=$1 AND user_id=$2 FOR UPDATE", &[&season_id,&user]).await?;
-            let recorded = match previous {
-                Some(row) => score > row.try_get::<_, i32>("score")?,
-                None => true,
-            };
-            if recorded {
-                // Agent records never reach the standings, so they must not make entering players retry.
-                let ranked = !super::agent::is_agent(user);
-                let seq:i64 = tx.query_one("UPDATE poke_lounge_league_season SET accept_seq=accept_seq+1,standings_rev=standings_rev+CASE WHEN $2 THEN 1 ELSE 0 END WHERE id=$1 RETURNING accept_seq", &[&season_id,&ranked]).await?.try_get(0)?;
-                let party = views::public_party(&a["composition"])?;
-                tx.execute("INSERT INTO poke_lounge_league_record (season_id,user_id,attempt_id,score,accept_seq,display_name,composition,public_party,recorded_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now()) ON CONFLICT (season_id,user_id) DO UPDATE SET attempt_id=EXCLUDED.attempt_id,score=EXCLUDED.score,accept_seq=EXCLUDED.accept_seq,display_name=EXCLUDED.display_name,composition=EXCLUDED.composition,public_party=EXCLUDED.public_party,recorded_at=EXCLUDED.recorded_at", &[&season_id,&user,&id,&score,&seq,&name,&a["composition"],&party]).await?;
-            }
+            // Agent records never reach the standings, so they must not make entering players retry.
+            let ranked = !super::agent::is_agent(user);
+            let seq:i64 = tx.query_one("UPDATE poke_lounge_league_season SET accept_seq=accept_seq+1,standings_rev=standings_rev+CASE WHEN $2 THEN 1 ELSE 0 END WHERE id=$1 RETURNING accept_seq", &[&season_id,&ranked]).await?.try_get(0)?;
+            let party = views::public_party(&a["composition"])?;
+            tx.execute("INSERT INTO poke_lounge_league_record (season_id,user_id,attempt_id,score,accept_seq,display_name,composition,public_party,recorded_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now()) ON CONFLICT (season_id,user_id) DO UPDATE SET attempt_id=EXCLUDED.attempt_id,score=EXCLUDED.score,accept_seq=EXCLUDED.accept_seq,display_name=EXCLUDED.display_name,composition=EXCLUDED.composition,public_party=EXCLUDED.public_party,recorded_at=EXCLUDED.recorded_at", &[&season_id,&user,&id,&score,&seq,&name,&a["composition"],&party]).await?;
             let top = standings::top(&tx, &season).await?;
             let mut position = None;
             for (i, entry) in top.iter().enumerate() {
@@ -778,7 +771,7 @@ impl League {
             let best:Option<i16> = tx.query_one("SELECT best_rank FROM poke_lounge_league_record WHERE season_id=$1 AND user_id=$2", &[&season_id,&user]).await?.try_get(0)?;
             tx.execute("UPDATE poke_lounge_league_run SET status='closed',closed_at=now(),close_reason='completed',updated_at=now() WHERE id=$1", &[&run]).await?;
             final_view = Some(
-                json!({"score":score,"recorded":recorded,"position":position,"bestRank":best,"runClosed":true}),
+                json!({"score":score,"recorded":true,"position":position,"bestRank":best,"runClosed":true}),
             );
         } else if status == "won" {
             let next = index + 1;
@@ -1001,7 +994,7 @@ impl League {
             tx.execute("INSERT INTO poke_lounge_league_hall_of_fame (season_id,position,kind,user_id,npc_key,display_name,score,public_party) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)", &[&id,&position,&kind,&entry.user,&npc,&name,&entry.score,&entry.public_party]).await?;
         }
         let ranked = format!(
-            "WITH ranked AS (SELECT user_id,row_number() OVER (ORDER BY score DESC,accept_seq ASC) AS position FROM poke_lounge_league_record WHERE season_id=$1 AND {}) UPDATE poke_lounge_league_record r SET final_rank=ranked.position FROM ranked WHERE r.season_id=$1 AND r.user_id=ranked.user_id",
+            "WITH ranked AS (SELECT user_id,row_number() OVER (ORDER BY accept_seq DESC) AS position FROM poke_lounge_league_record WHERE season_id=$1 AND {}) UPDATE poke_lounge_league_record r SET final_rank=ranked.position FROM ranked WHERE r.season_id=$1 AND r.user_id=ranked.user_id",
             super::agent::NOT_AGENT
         );
         tx.execute(&ranked, &[&id]).await?;

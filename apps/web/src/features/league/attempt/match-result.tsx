@@ -1,4 +1,3 @@
-import { formatLeagueScore } from "../shell/format-score";
 import { Button } from "@/components/ui/button";
 import type { Gen4Party } from "@poke-lounge/battle/gen4/types";
 import type { LeagueBattleParty, LeagueLocale, LeagueMatchMeasure } from "../contract";
@@ -49,7 +48,6 @@ export function MatchResult({
       )}
       <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-lg border p-4 [&_dd]:text-end">
         <dt>
-          F ·{" "}
           {leagueText(
             locale,
             "이번 경기에서 기절한 내 포켓몬",
@@ -59,7 +57,6 @@ export function MatchResult({
         </dt>
         <dd>{measure.faintedNew}</dd>
         <dt>
-          H ·{" "}
           {leagueText(
             locale,
             "생존 포켓몬의 평균 남은 HP 비율",
@@ -68,21 +65,9 @@ export function MatchResult({
           )}
         </dt>
         <dd>{percent.format(ratio)}</dd>
-        <dt>
-          T · {leagueText(locale, "경기에 걸린 턴 수", "Turns taken", "試合にかかったターン数")}
-        </dt>
+        <dt>{leagueText(locale, "경기에 걸린 턴 수", "Turns taken", "試合にかかったターン数")}</dt>
         <dd>{measure.turns}</dd>
-        <dt>Q · {text.matchScore}</dt>
-        <dd>{formatLeagueScore(measure.qApprox, locale, 1)} / 100</dd>
       </dl>
-      <p className="text-sm">
-        {leagueText(
-          locale,
-          "승리하면 기절한 수, 남은 HP, 턴 효율로 경기 점수를 계산합니다. 패배하거나 비기면 0점입니다.",
-          "On a win, the match score uses fainted Pokémon, remaining HP and turn efficiency. A loss or draw scores zero.",
-          "勝利時は、ひんしになった数、残りHP、ターン効率で試合スコアが決まります。敗北や引き分けは0点です。",
-        )}
-      </p>
       {measure.status === "won" && beforeRecovery && afterRecovery && (
         <section className="grid gap-2">
           <h3 className="font-bold">
