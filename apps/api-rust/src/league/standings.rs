@@ -57,9 +57,16 @@ pub async fn top<C: GenericClient + Sync>(client: &C, season: &Value) -> Result<
         views::integer(&npc["order"])?;
     }
     npcs.sort_by_key(|npc| npc["order"].as_i64());
-    for npc in npcs.into_iter().take(5 - entries.len()) {
+    for mut npc in npcs.into_iter().take(5 - entries.len()) {
         if !npc["composition"].is_object() || !npc["publicParty"].is_array() {
             return Err(LeagueError::corrupt());
+        }
+        // League opponents battle without held items, whatever the stored original party carries.
+        for member in npc["composition"]["members"]
+            .as_array_mut()
+            .ok_or_else(LeagueError::corrupt)?
+        {
+            member["heldItemId"] = json!(0);
         }
         entries.push(Standing { user: None, meta: json!({"kind":"npc","position":entries.len()+1,"displayName":views::text(&npc["displayName"])?,"npcKey":views::text(&npc["npcKey"])?}), score: 0, accept_seq: None, public_party: npc["publicParty"].clone(), composition: npc["composition"].clone() });
     }
