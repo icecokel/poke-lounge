@@ -39,7 +39,7 @@ export function calculateMobilePlayLayout(input: MobilePlayLayoutInput): MobileP
       ? availableWidth
       : Math.min(MOBILE_APP_MAX_WIDTH, availableWidth);
   const statusHeight = Math.min(height, finite(input.statusHeight, 56));
-  const gap = Math.min(8, Math.max(0, (height - statusHeight) / 4));
+  const gap = Math.min(6, Math.max(0, (height - statusHeight) / 4));
   const bodyHeight = Math.max(0, height - statusHeight - gap);
   const scale = Math.max(1, finite(input.fontSize ?? 16, 16) / 16);
   const preferredController = Math.min(360, 256 * scale);

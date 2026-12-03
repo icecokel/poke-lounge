@@ -201,8 +201,6 @@ export function createGymRoam({
   let tile = origin;
   let walk: { target: Tile; direction: (typeof DIRECTIONS)[number]; remaining: number } | null =
     null;
-  let armed = true;
-  let touching = false;
   let warned = false;
 
   const tilePosition = ({ tx, ty }: Tile): Position => ({
@@ -253,25 +251,6 @@ export function createGymRoam({
     image.style.left = `${npc.x - displaySize.width / 2}px`;
     image.style.top = `${npc.y - displaySize.height}px`;
     if (image.getAttribute("src") !== npc.imageUrl) image.setAttribute("src", npc.imageUrl);
-  }
-  function refreshContact() {
-    touching = false;
-    if (!attached || !active || !snapshot.visible) return;
-    const player = attached.frame.read().localPlayer;
-    const playerBox = getPlayerHitbox(player);
-    const npcBox = gymHitbox(npc);
-    if (!overlapsExpanded(playerBox, npcBox, 8)) armed = true;
-    const dx = npc.x - (playerBox.left + playerBox.right) / 2;
-    const dy = (npcBox.top + npcBox.bottom) / 2 - (playerBox.top + playerBox.bottom) / 2;
-    const toward =
-      player.facing === "left"
-        ? dx < 0
-        : player.facing === "right"
-          ? dx > 0
-          : player.facing === "back"
-            ? dy < 0
-            : dy > 0;
-    touching = player.walking && toward && overlapsExpanded(playerBox, npcBox, 4);
   }
   function playerBlocks(position: Position): boolean {
     return (
@@ -397,15 +376,12 @@ export function createGymRoam({
     facing = "front";
     visibleMs = 0;
     resumeMs = 0;
-    armed = true;
     rest();
     publish(true);
   }
   function endAppearance() {
     if (fallback) return;
     npc.x = npc.y = PARKED;
-    touching = false;
-    armed = false;
     walk = null;
     resumeMs = 0;
     hiddenUntilMs = performance.now() + randomMs(timing.hiddenMs);
@@ -428,7 +404,6 @@ export function createGymRoam({
       if (!fallback && !waiting && visibleMs >= timing.visibleMs) endAppearance();
       else if (!fallback || waiting) move(elapsedMs, waiting);
     }
-    refreshContact();
     refreshBearing();
     paint();
     schedule();
@@ -440,24 +415,13 @@ export function createGymRoam({
     if (frameId !== null) cancelAnimationFrame(frameId);
     frameId = null;
     previousMs = null;
-    touching = false;
   }
   return {
     npc,
     challenger: {
       hint,
-      onInteract() {
-        armed = false;
-        touching = false;
-        onInteract();
-      },
+      onInteract,
       getPosition: () => (snapshot.visible ? { x: npc.x, y: npc.y } : null),
-      consumeContact() {
-        refreshContact();
-        if (!armed || !touching) return false;
-        armed = false;
-        return true;
-      },
     },
     attach(field) {
       attached = field;
@@ -470,7 +434,6 @@ export function createGymRoam({
       schedule();
       return () => {
         pause();
-        armed = false;
         attached = null;
       };
     },

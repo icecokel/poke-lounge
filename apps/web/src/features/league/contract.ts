@@ -10,6 +10,7 @@ import type {
 import type { LeagueMatchInit, LeagueMatchProgress } from "@poke-lounge/battle/league/match";
 import type { LeagueGrowthView } from "@poke-lounge/battle/league/growth/contract";
 import type { AccountProvider } from "@/components/poke-lounge/runtime/game/network/account-session";
+import type { LocalPlayerState } from "@/features/poke-lounge/contracts/game-state";
 
 export type LeagueLocale = "ko-KR" | "en-US" | "ja-JP";
 export interface LeagueRuntime {
@@ -89,6 +90,8 @@ export interface LeagueJudgedBattleProps {
   init: Omit<LeagueMatchInit, "leadSlot">;
   /** `npcKey` selects the trainer portrait; registered players have none. */
   opponent: { displayName: string; className?: string; npcKey?: string };
+  /** Growth save data for the badge battle HUD. */
+  growthPlayer?: Pick<LocalPlayerState, "displayName" | "party">;
   matchLabel?: string;
   onFinished(result: {
     progress: LeagueMatchProgress;

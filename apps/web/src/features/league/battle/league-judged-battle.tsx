@@ -4,10 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { BattleScreen } from "@/components/poke-lounge/runtime/game/battle/battle-screen";
 import { createBattleUiStore } from "@/components/poke-lounge/runtime/game/battle/battle-ui-store";
 import { RuntimeKeyboard } from "@/components/poke-lounge/runtime/game/runtime-input";
+import { primePokeLoungeAudio } from "@/components/poke-lounge/runtime/game/audio/poke-lounge-audio";
 import { MobileBattleDeck } from "@/components/poke-lounge/mobile/mobile-battle-deck";
 import { getPokeLoungeCopy } from "@/components/poke-lounge/poke-lounge-copy";
 import { Button } from "@/components/ui/button";
 import type { LeagueJudgedBattleProps } from "../contract";
+import {
+  LeagueMobileBattleDock,
+  LeagueMobileFieldNotice,
+  MOBILE_FRAME,
+} from "../growth/mobile-field-shell";
 import { LeadPicker, TrainerPortrait } from "./lead-picker";
 import { createJudgedBattleController } from "./judged-battle-controller";
 import { getLeagueCopy, leagueText } from "../shell/copy";
@@ -19,7 +25,11 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
     leadSlot: number;
     init: LeagueJudgedBattleProps["init"];
     opponentName: string;
-  } | null>(null);
+  } | null>(() =>
+    mode === "badge"
+      ? { leadSlot: init.challenger.activeSlotIndex, init, opponentName: opponent.displayName }
+      : null,
+  );
   const [error, setError] = useState(false);
   const [desktop, setDesktop] = useState(false);
   const [store] = useState(createBattleUiStore);
@@ -29,17 +39,20 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
   const copy = getPokeLoungeCopy(runtime.locale);
   const text = getLeagueCopy(runtime.locale);
   useEffect(() => {
+    if (mode === "badge") return;
     const media = window.matchMedia("(min-width: 768px)");
     const update = () => setDesktop(media.matches);
     update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
-  }, []);
+  }, [mode]);
   useEffect(() => {
-    if (!selection || !battleRoot.current) return;
-    // The page header and notices sit above the battle; bring the battle itself into view.
-    battleRoot.current.scrollIntoView({ block: "start" });
-    const keyboard = new RuntimeKeyboard(battleRoot.current);
+    const root = battleRoot.current;
+    if (error || !selection || !root) return;
+    if (mode === "badge") root.focus({ preventScroll: true });
+    // The league page header and notices sit above the battle.
+    else root.scrollIntoView({ block: "start" });
+    const keyboard = new RuntimeKeyboard(root);
     let frame = 0;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
@@ -53,15 +66,14 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
         locale: runtime.locale,
         store,
         opponentName: selection.opponentName,
+        growthPlayer: callbacks.current.growthPlayer,
         onFinished: result => callbacks.current.onFinished(result),
         onError: () => setError(true),
       });
       const update = () => {
         controller?.updateKeyboard(
           keyboard,
-          Boolean(
-            battleRoot.current?.querySelector("[data-poke-lounge-command-layout='heartgold']"),
-          ),
+          mode === "badge" || !!root.querySelector("[data-poke-lounge-command-layout='heartgold']"),
         );
         keyboard.clearPresses();
         frame = requestAnimationFrame(update);
@@ -76,9 +88,9 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
       controller?.dispose();
       window.removeEventListener("beforeunload", warn);
     };
-  }, [runtime.locale, selection, store]);
-  if (error)
-    return (
+  }, [error, mode, runtime.locale, selection, store]);
+  if (error) {
+    const notice = (
       <div role="alert" className="grid gap-3">
         <p>
           {leagueText(
@@ -91,13 +103,16 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
         <Button
           onClick={() => {
             setError(false);
-            setSelection(null);
+            setSelection(previous => (mode === "badge" && previous ? { ...previous } : null));
           }}
         >
           {text.retry}
         </Button>
+        {mode === "badge" && <Button onClick={props.onAbort}>{text.cancel}</Button>}
       </div>
     );
+    return mode === "badge" ? <LeagueMobileFieldNotice>{notice}</LeagueMobileFieldNotice> : notice;
+  }
   if (!selection)
     return (
       <LeadPicker
@@ -108,10 +123,22 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
         opponentClassName={opponent.className}
         opponentNpcKey={opponent.npcKey}
         matchLabel={matchLabel}
-        onChoose={leadSlot => setSelection({ leadSlot, init, opponentName: opponent.displayName })}
+        onChoose={leadSlot => {
+          void primePokeLoungeAudio();
+          setSelection({ leadSlot, init, opponentName: opponent.displayName });
+        }}
         onAbort={() => callbacks.current.onAbort()}
         mode={mode}
       />
+    );
+  if (mode === "badge")
+    return (
+      <>
+        <div ref={battleRoot} tabIndex={0} className={MOBILE_FRAME} data-poke-lounge-league-field>
+          <BattleScreen copy={copy} desktop={false} uiStore={store} />
+        </div>
+        <LeagueMobileBattleDock copy={copy} battleStore={store} />
+      </>
     );
   return (
     <div
