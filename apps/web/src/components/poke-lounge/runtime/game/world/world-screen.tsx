@@ -428,7 +428,7 @@ export const RemotePlayerActor = forwardRef<HTMLDivElement, { displayName: strin
 
 export function PlayerNameLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="absolute bottom-[38px] left-1/2 -translate-x-1/2 px-[3px] py-px font-mono text-[8px] leading-none font-bold whitespace-nowrap text-[#f8fbf0] [text-shadow:-1px_-1px_#17231c,1px_-1px_#17231c,-1px_1px_#17231c,1px_1px_#17231c]">
+    <span className="absolute bottom-[38px] left-1/2 -translate-x-1/2 rounded border border-[#304550] bg-[#fffdf0] px-[3px] py-px font-mono text-[10px] leading-[12px] font-bold whitespace-nowrap text-[#304550]">
       {children}
     </span>
   );
