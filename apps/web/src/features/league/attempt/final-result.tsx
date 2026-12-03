@@ -72,9 +72,9 @@ export function FailedResult({
       <p>
         {leagueText(
           locale,
-          "배지는 입장 때 사라졌고 성장은 유지됩니다",
-          "Badges were consumed on entry. Training is kept.",
-          "バッジは入場時に消費されました。育成は維持されます。",
+          "배지와 성장은 유지됩니다. 홈에서 다시 입장할 수 있는지 확인하세요.",
+          "You keep your badges and training progress. Check the League home for re-entry.",
+          "バッジと育成の進行はそのままです。再入場できるかはリーグのホームで確認できます。",
         )}
       </p>
       <Button onClick={onHome}>{getLeagueCopy(locale).home}</Button>

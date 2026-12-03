@@ -43,6 +43,10 @@ docker stop poke-lounge-prod-league-judge-1
 
 사천왕 4명과 챔피언을 모두 이기면 해당 플레이어의 시즌 기록을 새 파티로 저장한다. 공개 순위와 시즌 정산은 `accept_seq DESC`(최근 완주 순)로 정한다. 1위는 챔피언, 2~5위는 사천왕이며 빈자리는 최초 NPC가 원작 서열대로 채운다. 플레이어가 다시 완주하면 같은 시즌의 기존 기록을 교체하고 1위에 오른다. 게스트도 순위에 포함하며 운영 테스트 계정은 개인 기록만 저장한다. `score` 열과 API 필드는 기존 클라이언트와의 호환을 위해 유지한다.
 
+재입장은 계정과 시즌별로 마지막 유효한 도전의 DB 입장 시각(`entered_at`)에서 480분 뒤에 가능하다. `void(engine_retired)`는 제외한다. 같은 `entry_key`로 다시 보내거나 진행 중 도전을 이어 할 수 있다. `me.nextEntryAtMs`는 재입장 시각(밀리초, 제한이 끝났거나 없으면 `null`)을 반환한다. 새 입장 요청이 제한에 걸리면 409 `LEAGUE_ENTRY_COOLDOWN`과 `retryAtMs`·`retryAfterMs`를 반환한다.
+
+격리 로컬의 `pnpm dev:rust --league-test`에서만 `LEAGUE_TEST_ENTRY_COOLDOWN_MINUTES`로 1~480분을 지정할 수 있다. 입장 기록과 배지 수 제약을 그대로 사용하므로 스키마 변경은 필요 없다.
+
 프리리그에서 `POST /league/v1/guest`로 로그인 없이 시작할 수 있다. 열린 미정산 시즌이 `open_ended=true`일 때만 허용하며 정식 시즌·리그 비활성화에서는 거부한다. 게스트는 `poke_lounge_user.is_guest=true`이고 외부 제공자 연결이 없다. 기존 `pl_session`(30일, HttpOnly·SameSite=Lax, HTTPS 환경 Secure)을 사용하며 유효한 세션이 있으면 새 사용자를 만들지 않는다. 진행은 서버에 자동 저장되며, 이어하기 코드를 받아 두면 브라우저 데이터 삭제·로그아웃·만료 뒤나 다른 기기에서도 최신 진행으로 이어 할 수 있다. Discord 로그인은 별도 계정 진행으로 전환되며 게스트 진행 이전 기능은 없다. 게스트 기록은 순위에 포함하며 운영 테스트 계정의 제외 정책은 그대로다.
 
 생성은 신뢰 프록시 설정(`RUST_API_TRUSTED_PROXIES`)으로 판별한 IP당 최근 1시간 20개(통신사 공유 IP·학교망 고려), 전체 최근 1시간 500개로 제한한다. 한 DB 트랜잭션의 advisory lock으로 여러 API 인스턴스에서도 합산한다. `poke_lounge_guest_creation`에는 IP의 SHA-256과 생성 시각을 보관하고, 생성 시와 기존 시간별 정리 작업에서 1시간 지난 행을 지운다. 원시 IP는 저장·로그하지 않는다. 게스트 요청은 허용 Origin과 빈 JSON 객체가 필수다. `/auth/me`는 `user.isGuest`·`guestAllowed`, 리그 `status`는 `isGuest`·`guestAllowed`, 리그 `me`는 `user.isGuest`를 반환한다. 만료 세션은 기존 정리 작업의 대상이며 게스트 사용자 자체는 프리리그 중 자동 삭제하지 않는다.
@@ -182,7 +186,7 @@ SELECT season_id, count(*), min(entered_at) FROM poke_lounge_league_attempt
 WHERE season_id = :next_season GROUP BY season_id;
 ```
 
-이 구간 밖 긴급 배포는 T7에 의해 진행 중 도전이 접근 시 `void(engine_retired)`가 되고 배지 8개가 복구된다. 진행 중 배지전도 접근 시 `void`로 처리하며 새로 도전한다. 배포 후 `/league/v1/status`의 `engineVersion`을 확인한다(health 캐시 최대 60초). 멀티플레이 배포를 리그 때문에 막지 않는다.
+이 구간 밖 긴급 배포는 T7에 의해 진행 중 도전이 접근 시 `void(engine_retired)`가 된다. 배지와 성장은 유지되고 이 도전은 재입장 제한에서 제외된다. 이전 서버에서 입장할 때 배지를 소모한 상태로 진행 중이던 도전은 종료 시 입장에 필요했던 배지 수를 복구한다. 진행 중 배지전도 접근 시 `void`로 처리하며 새로 도전한다. 배포 후 `/league/v1/status`의 `engineVersion`을 확인한다(health 캐시 최대 60초). 멀티플레이 배포를 리그 때문에 막지 않는다.
 
 ## 6. 부정 의심 검토(읽기만)
 

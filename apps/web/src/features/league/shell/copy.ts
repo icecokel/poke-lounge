@@ -138,9 +138,9 @@ const messages = {
     "シーズン締切で挑戦が失効しました。記録なし、育成は維持されます。",
   ],
   retired: [
-    "서버 업데이트로 도전이 무효가 되었습니다. 배지가 복구되었습니다",
-    "A server update voided the challenge. Your badges were restored.",
-    "サーバー更新により挑戦が無効になりました。バッジは復元されました。",
+    "서버 업데이트로 도전이 무효가 되었습니다. 배지는 유지되며 이 도전은 재입장 제한에서 제외됩니다.",
+    "A server update voided the challenge. You keep your badges, and this attempt does not count toward the re-entry wait.",
+    "サーバー更新により挑戦が無効になりました。バッジは維持され、この挑戦は再入場制限の対象外です。",
   ],
   disclosure: [
     "브라우저에서 경기할 수 있도록 상대 파티와 경기의 우연을 정하는 값(시드)이 공개됩니다. 공정한 경기를 위해 경기마다 급소와 빗나감 횟수를 기록하고 특이한 기록을 확인합니다.",

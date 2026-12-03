@@ -18,10 +18,13 @@ use uuid::Uuid;
 pub struct TestConfig {
     pub starter_level: Option<i16>,
     pub badges_required: i16,
+    pub entry_cooldown_minutes: i32,
     pub opponent_level_drop: i16,
     pub accounts: i16,
     pub login_token: Option<String>,
 }
+
+const ENTRY_COOLDOWN_MINUTES: i16 = 480;
 
 impl TestConfig {
     pub fn from_env() -> Result<Option<Self>, &'static str> {
@@ -30,6 +33,7 @@ impl TestConfig {
         let accounts = optional("LEAGUE_TEST_ACCOUNTS")?;
         let starter = optional("LEAGUE_TEST_STARTER_LEVEL")?;
         let badges = optional("LEAGUE_TEST_BADGES_REQUIRED")?;
+        let cooldown = optional("LEAGUE_TEST_ENTRY_COOLDOWN_MINUTES")?;
         let drop = optional("LEAGUE_TEST_OPPONENT_LEVEL_DROP")?;
         if mode.is_none() {
             for (key, value) in [
@@ -37,6 +41,7 @@ impl TestConfig {
                 ("LEAGUE_TEST_ACCOUNTS", &accounts),
                 ("LEAGUE_TEST_STARTER_LEVEL", &starter),
                 ("LEAGUE_TEST_BADGES_REQUIRED", &badges),
+                ("LEAGUE_TEST_ENTRY_COOLDOWN_MINUTES", &cooldown),
                 ("LEAGUE_TEST_OPPONENT_LEVEL_DROP", &drop),
             ] {
                 if value.is_some() {
@@ -64,6 +69,17 @@ impl TestConfig {
             badges_required: badges
                 .as_deref()
                 .map_or(Ok(8), |v| number("LEAGUE_TEST_BADGES_REQUIRED", v, 0, 8))?,
+            entry_cooldown_minutes: i32::from(cooldown.as_deref().map_or(
+                Ok(ENTRY_COOLDOWN_MINUTES),
+                |v| {
+                    number(
+                        "LEAGUE_TEST_ENTRY_COOLDOWN_MINUTES",
+                        v,
+                        1,
+                        ENTRY_COOLDOWN_MINUTES,
+                    )
+                },
+            )?),
             opponent_level_drop: drop.as_deref().map_or(Ok(0), |v| {
                 number("LEAGUE_TEST_OPPONENT_LEVEL_DROP", v, 0, 49)
             })?,
@@ -91,6 +107,7 @@ impl TestConfig {
             "marker":self.marker(),
             "starterLevel":self.starter_level,
             "badgesRequired":self.badges_required,
+            "entryCooldownMinutes":self.entry_cooldown_minutes,
             "opponentLevelDrop":self.opponent_level_drop,
             "accounts":self.accounts,
             "login":self.login_token.is_some(),
@@ -101,6 +118,14 @@ impl TestConfig {
 impl Config {
     pub fn badges_required(&self) -> i16 {
         self.test.as_ref().map_or(8, |t| t.badges_required)
+    }
+
+    pub fn entry_cooldown_minutes(&self) -> i32 {
+        self.test
+            .as_ref()
+            .map_or(i32::from(ENTRY_COOLDOWN_MINUTES), |t| {
+                t.entry_cooldown_minutes
+            })
     }
 }
 

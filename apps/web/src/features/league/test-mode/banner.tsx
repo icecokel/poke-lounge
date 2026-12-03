@@ -23,6 +23,13 @@ export function LeagueTestModeBanner({
           {text.badges} {test.badgesRequired}
           {text.badgeUnit} · {text.opponents}{" "}
           {test.opponentLevelDrop === 0 ? "0" : `−${test.opponentLevelDrop}`} · {test.marker}
+          {test.entryCooldownMinutes !== undefined && (
+            <>
+              {" "}
+              · {text.entryCooldown} {test.entryCooldownMinutes}
+              {text.minuteUnit}
+            </>
+          )}
           {TEST_BUILD && <> · {text.gymRoamShort}</>}
         </p>
       )}
