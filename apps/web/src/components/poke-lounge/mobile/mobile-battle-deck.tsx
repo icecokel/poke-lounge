@@ -173,10 +173,10 @@ export function MobileBattleDeck({
         title={copy.game.moveReplacementTitle}
         name="battle-move-replacement"
         backLabel={copy.mobile.back}
-        context={<MobileBattleContext {...props} />}
       >
         <MoveLearningPanel
           copy={copy}
+          className="h-full"
           pending={state.moveReplacement}
           moves={state.moves}
           disabled={state.isInputLocked}

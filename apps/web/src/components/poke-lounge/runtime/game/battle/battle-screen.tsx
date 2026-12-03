@@ -722,6 +722,7 @@ export function BattleMoveReplacementPanel({
     >
       <MoveLearningPanel
         copy={copy}
+        className="rounded-xl border-[3px] border-[#28583c] bg-[#f4f7ec] p-[clamp(12px,2.5cqw,22px)] shadow-[0_5px_0_#17251c]"
         pending={controls.moveReplacement}
         moves={controls.moves}
         disabled={controls.isInputLocked}

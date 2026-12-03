@@ -30,7 +30,14 @@ export function getBattleMoveDetails(
     "id" | "power" | "accuracy" | "category" | "effectCode" | "effectChance"
   >,
   locale: PokeLoungeLocale,
-): { category: string; stats: string; effect: string; description: string } {
+): {
+  category: string;
+  power: string;
+  accuracy: string;
+  stats: string;
+  effect: string;
+  description: string;
+} {
   const language = locale === "en-US" ? 1 : locale === "ja-JP" ? 2 : 0;
   const labels = {
     power: ["위력", "Power", "威力"],
@@ -61,10 +68,13 @@ export function getBattleMoveDetails(
       ? ` ${move.effectChance}%`
       : "";
   // HGSS uses power 1 as a sentinel for fixed damage and other special calculations.
-  const power = move.power > 1 ? move.power : "—";
+  const power = move.power > 1 ? String(move.power) : "—";
+  const accuracy = move.accuracy > 0 ? String(move.accuracy) : "—";
 
   return {
     category: labels[move.category][language],
+    power,
+    accuracy,
     // Korean shows the game's own move text; other locales keep the short catalog effect.
     description:
       (language === 0
@@ -73,7 +83,7 @@ export function getBattleMoveDetails(
       localizedCatalogEffect ??
       knownEffect ??
       fallback,
-    stats: `${labels.power[language]} ${power} · ${labels.accuracy[language]} ${move.accuracy > 0 ? `${move.accuracy}%` : "—"}`,
+    stats: `${labels.power[language]} ${power} · ${labels.accuracy[language]} ${move.accuracy > 0 ? `${accuracy}%` : accuracy}`,
     effect: `${labels.effect[language]}: ${effect}${chance}`,
   };
 }

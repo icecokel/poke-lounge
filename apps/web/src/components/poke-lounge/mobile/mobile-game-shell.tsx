@@ -585,6 +585,7 @@ export function MobileInventoryMoveReplacement({
   return (
     <MoveLearningPanel
       copy={copy}
+      className="h-full"
       pending={state.moveReplacement}
       moves={state.moveReplacement.moves}
       onSelect={function chooseMove(index) {
