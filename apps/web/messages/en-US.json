@@ -169,7 +169,7 @@
     "levelTitle": "Level 50 cap",
     "levelBody": "Pokémon above level 50 are scaled down to level 50 for League battles.",
     "itemsTitle": "No bag items",
-    "itemsBody": "NPC Gym Leaders and the initial Elite Four and Champion can use their original held items. Challengers and registered defense parties battle without held items.",
+    "itemsBody": "In the League, challengers, the Elite Four, and the Champion all battle without held items. Gym Leaders can use their original held items in Badge battles.",
     "recoveryTitle": "Recovery between matches",
     "recoveryBody": "Conscious Pokémon recover half their missing HP and PP, rounded up, and clear any status conditions. Fainted Pokémon stay fainted for the rest of the attempt.",
     "rankingTitle": "Standings and defense parties",
