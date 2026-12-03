@@ -9,6 +9,7 @@ import {
   toBattleRectStyle,
   type BattleStageLayout,
 } from "./battle-stage-layout";
+import { PartyBallIcon } from "./party-ball-icon";
 
 export function OpponentPartyIndicator({
   summary,
@@ -48,53 +49,14 @@ export function OpponentPartyIndicator({
           <span
             key={slot.slotIndex}
             className={cn(
-              "relative block size-[clamp(8px,3.125cqw,32px)] [--ball-bottom:#fffced] [--ball-outline:#293b30] [--ball-top:#c94638] after:absolute after:right-[15%] after:bottom-[-0.55cqw] after:left-[15%] after:hidden after:h-[max(1px,0.3cqw)] after:rounded-px after:bg-[var(--pl-color-ink,#24392c)] after:content-[''] data-[active=true]:after:block",
-              slot.fainted &&
-                "[--ball-bottom:#d1d4cc] [--ball-outline:#555e55] [--ball-top:#a2a7a0]",
-              inline && "size-3.5 after:bottom-[-3px] after:h-px",
+              "relative block size-[1em] text-[clamp(8px,3.125cqw,32px)] after:absolute after:right-[15%] after:bottom-[-0.55cqw] after:left-[15%] after:hidden after:h-[max(1px,0.3cqw)] after:rounded-px after:bg-[var(--pl-color-ink,#24392c)] after:content-[''] data-[active=true]:after:block",
+              inline && "text-[14px] after:bottom-[-3px] after:h-px",
             )}
             data-slot-index={slot.slotIndex}
             data-fainted={slot.fainted || undefined}
             data-active={slot.active || undefined}
           >
-            <svg
-              className="block size-full"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <circle
-                cx="8"
-                cy="8"
-                r="7"
-                fill="var(--ball-bottom)"
-                stroke="var(--ball-outline)"
-                strokeWidth="1.5"
-              />
-              <path
-                d="M1 8a7 7 0 0 1 14 0Z"
-                fill="var(--ball-top)"
-                stroke="var(--ball-outline)"
-                strokeWidth="1.5"
-              />
-              <circle
-                cx="8"
-                cy="8"
-                r="2.3"
-                fill="var(--ball-bottom)"
-                stroke="var(--ball-outline)"
-                strokeWidth="1.5"
-              />
-              {slot.fainted ? (
-                <path
-                  d="m4 4 8 8m0-8-8 8"
-                  fill="none"
-                  stroke="var(--ball-outline)"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                />
-              ) : null}
-            </svg>
+            <PartyBallIcon status={slot.fainted ? "fainted" : "ready"} />
           </span>
         ))}
       </span>

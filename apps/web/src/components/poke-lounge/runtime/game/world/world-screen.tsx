@@ -558,6 +558,7 @@ function renderBattleTransition(
   startedAt: { current: number | null },
 ) {
   if (!overlay) return;
+  overlay.toggleAttribute("data-active", active);
   if (!active) {
     startedAt.current = null;
     overlay.style.opacity = "0";

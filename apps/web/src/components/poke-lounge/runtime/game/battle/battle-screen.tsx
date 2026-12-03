@@ -435,7 +435,7 @@ export function BattleHpPanel({
     : text.expToNextLevel(experience?.remaining ?? 0);
   return (
     <PixelPanel
-      className="absolute grid grid-cols-[1fr_auto] content-start gap-x-[0.4em] gap-y-[0.15em] overflow-hidden border-[max(1px,0.18cqw)] border-[var(--pl-color-ink)] bg-[var(--pl-color-surface-raised)] px-[5%] py-[1%] text-[0.8em] leading-none shadow-[0.7cqw_0.7cqw_0_rgb(138_149_139_/_86%),inset_0_0_0_max(1px,0.08cqw)_#fff] data-[healing=true]:shadow-[0_0_2cqw_#b7d897] [&_strong]:overflow-hidden [&_strong]:whitespace-nowrap [&_small]:text-[0.72em] [&_small]:font-bold"
+      className="absolute grid grid-cols-[1fr_auto] content-start gap-x-[0.4em] gap-y-[0.15em] overflow-hidden border-[max(1px,0.18cqw)] border-[var(--pl-color-ink)] bg-[var(--pl-color-surface-raised)] px-[min(5%,12px)] py-[1%] text-[0.8em] leading-none shadow-[0.7cqw_0.7cqw_0_rgb(138_149_139_/_86%),inset_0_0_0_max(1px,0.08cqw)_#fff] data-[healing=true]:shadow-[0_0_2cqw_#b7d897] [&_strong]:overflow-hidden [&_strong]:whitespace-nowrap [&_small]:text-[0.72em] [&_small]:font-bold"
       data-poke-lounge-battle-hp-panel={side}
       data-healing={combatant.healing || undefined}
       style={toBattleRectStyle(rect, layout)}

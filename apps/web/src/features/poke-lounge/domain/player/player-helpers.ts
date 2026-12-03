@@ -38,6 +38,15 @@ export function getPartySlot(
   });
 }
 
+export function isBattleReadyPartySlot(slot: LocalPlayerState["party"][number] | undefined) {
+  const pokemon = slot?.pokemon;
+  return Boolean(
+    pokemon &&
+    pokemon.status !== "fainted" &&
+    (typeof pokemon.currentHp !== "number" || pokemon.currentHp > 0),
+  );
+}
+
 export function compactPartySlots(
   party: Array<PlayerPokemonSlot<PlayerPokemon>>,
 ): Array<PlayerPokemonSlot<PlayerPokemon>> {

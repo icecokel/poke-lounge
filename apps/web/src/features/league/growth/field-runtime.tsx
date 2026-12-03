@@ -26,36 +26,36 @@ import type { GameStateStore } from "@/features/poke-lounge/contracts/game-state
 import { leagueWildExperiencePolicy } from "@poke-lounge/battle/league/growth/experience";
 import type { LeagueRuntime } from "../contract";
 import { createLeagueOfflineRoom } from "./offline-room";
-import type { FieldChallengerOption } from "@/components/poke-lounge/runtime/game/scenes/world-scene";
 import type { GymRoam } from "./gym-roam";
 import { GymRoamToast } from "./gym-roam-toast";
+import { GrowthGymHud } from "./growth-hud";
 import { MOBILE_GAME_VIEWPORT_SIZE } from "@/components/poke-lounge/runtime/game/game-viewport";
 import { createLeagueWorldUiView, LEAGUE_NURSE_MESSAGE_MS } from "./world-ui-view";
 import {
-  LeagueMobileFieldShell,
   MOBILE_FRAME,
-  LeagueMobileDock,
+  LeagueMobileBattleDock,
+  LeagueMobileExploreDock,
   LeagueMobileWorldTask,
 } from "./mobile-field-shell";
 export function LeagueFieldRuntime({
   runtime,
-  status,
+  gymName,
+  dialogue,
   store,
   battleStore,
   expMultiplierPermille,
   model: injectedModel,
-  challenger,
   roam,
   stopRef,
   onExit,
 }: {
   runtime: LeagueRuntime;
-  status?: ReactNode;
+  gymName?: string;
+  dialogue?: ReactNode;
   store: GameStateStore;
   battleStore: BattleUiStore;
   expMultiplierPermille: number;
   model?: WorldMapModel;
-  challenger?: FieldChallengerOption;
   roam?: GymRoam;
   stopRef: RefObject<(() => void) | null>;
   onExit(): void;
@@ -81,6 +81,18 @@ export function LeagueFieldRuntime({
     resources.battle.getSnapshot,
   );
   const battle = !!snapshot.presentation;
+  const talking = Boolean(dialogue);
+  const fieldClear = useSyncExternalStore(
+    resources.uiView.subscribe,
+    () => {
+      const { mobile, areaAnnouncement, nurseHealing, nurseMessage } =
+        resources.uiView.getSnapshot();
+      return (
+        mobile?.screen === "explore" && !areaAnnouncement && !nurseHealing.active && !nurseMessage
+      );
+    },
+    () => false,
+  );
   useEffect(() => {
     if (!mount.current) return;
     resetVirtualGamepad();
@@ -92,7 +104,15 @@ export function LeagueFieldRuntime({
       competitiveRoundsEnabled: false,
       persistResolvedWildBattles: true,
       battleExperiencePolicy: leagueWildExperiencePolicy(expMultiplierPermille),
-      fieldChallenger: challenger,
+      fieldChallenger: roam && {
+        ...roam.challenger,
+        onInteract() {
+          game.pause();
+          roam.setFieldActive(false);
+          resetVirtualGamepad();
+          roam.challenger.onInteract();
+        },
+      },
       worldModel: resources.model,
       worldFrameStore: resources.frame,
       worldRuntime: resources.world,
@@ -140,14 +160,18 @@ export function LeagueFieldRuntime({
     };
     stopRef.current = stop;
     return stop;
-  }, [runtime, store, resources, expMultiplierPermille, challenger, roam, stopRef]);
-  useEffect(() => roam?.setFieldActive(!battle), [roam, battle]);
+  }, [runtime, store, resources, expMultiplierPermille, roam, stopRef]);
+  useEffect(() => roam?.setFieldActive(!battle && !talking), [roam, battle, talking]);
   const copy = getPokeLoungeCopy(runtime.locale);
   return (
-    <LeagueMobileFieldShell>
-      {status}
-      <div ref={mount} tabIndex={0} className={MOBILE_FRAME} data-poke-lounge-league-field>
-        <div className={battle ? "hidden" : "absolute inset-0"}>
+    <>
+      <div
+        ref={mount}
+        tabIndex={talking ? -1 : 0}
+        className={`${MOBILE_FRAME} @container/league-field group/league-field`}
+        data-poke-lounge-league-field
+      >
+        <div className={battle ? "hidden" : "absolute inset-0"} inert={talking}>
           <WorldScreen
             atlas={resources.atlas}
             competitiveRoundsEnabled={false}
@@ -170,16 +194,26 @@ export function LeagueFieldRuntime({
             uiStore={resources.battle}
           />
         )}
+        {gymName && roam && (
+          <GrowthGymHud
+            locale={runtime.locale}
+            gymName={gymName}
+            roam={roam}
+            showArrow={fieldClear && !battle && !talking}
+          />
+        )}
+        {dialogue}
       </div>
-      <LeagueMobileDock
-        battle={battle}
-        battleStore={resources.battle}
-        copy={copy}
-        uiStore={resources.ui}
-      >
-        {!battle && roam && <GymRoamToast roam={roam} locale={runtime.locale} placement="dock" />}
-      </LeagueMobileDock>
-      <LeagueMobileWorldTask battle={battle} copy={copy} uiStore={resources.ui} store={store} />
-    </LeagueMobileFieldShell>
+      {battle ? (
+        <LeagueMobileBattleDock battleStore={resources.battle} copy={copy} inert={talking} />
+      ) : (
+        <LeagueMobileExploreDock copy={copy} inert={talking} uiStore={resources.ui}>
+          {roam && <GymRoamToast roam={roam} locale={runtime.locale} placement="dock" />}
+        </LeagueMobileExploreDock>
+      )}
+      {!talking && (
+        <LeagueMobileWorldTask battle={battle} copy={copy} uiStore={resources.ui} store={store} />
+      )}
+    </>
   );
 }
