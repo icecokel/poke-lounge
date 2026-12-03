@@ -500,6 +500,9 @@ export function BattleHpPanel({
   );
 }
 
+const MOVE_LEARNING_FRAME =
+  "rounded-xl border-[3px] border-[#28583c] bg-[#f4f7ec] p-[clamp(12px,2.5cqw,22px)] shadow-[0_5px_0_#17251c]";
+
 export function BattleSurfaceRouter({
   copy,
   controls,
@@ -522,6 +525,7 @@ export function BattleSurfaceRouter({
       <div className="absolute inset-0 z-35 flex items-center justify-center overflow-auto bg-[rgb(14_28_19_/_88%)] p-[clamp(10px,2.5cqw,22px)] [&>section]:max-w-[650px] [&>section]:shrink-0">
         <LearnedMoveNotice
           copy={copy}
+          className={MOVE_LEARNING_FRAME}
           move={controls.learnedMove}
           message={presentation.message}
           disabled={controls.isInputLocked}
@@ -722,7 +726,7 @@ export function BattleMoveReplacementPanel({
     >
       <MoveLearningPanel
         copy={copy}
-        className="rounded-xl border-[3px] border-[#28583c] bg-[#f4f7ec] p-[clamp(12px,2.5cqw,22px)] shadow-[0_5px_0_#17251c]"
+        className={MOVE_LEARNING_FRAME}
         pending={controls.moveReplacement}
         moves={controls.moves}
         disabled={controls.isInputLocked}

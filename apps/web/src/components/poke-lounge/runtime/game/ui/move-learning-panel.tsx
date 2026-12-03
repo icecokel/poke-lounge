@@ -8,13 +8,11 @@ import { useEffect, useId, useRef, type KeyboardEvent } from "react";
 import type { PokeLoungeCopy } from "../../../poke-lounge-copy";
 import { localizeTypeName } from "../i18n/runtime-game-localization";
 import { getMoveLearningCopy } from "./move-learning-copy";
+import { MoveTypeLabel } from "./move-type-label";
 import type { MoveLearningChoice, MoveLearningSummary } from "./move-learning-model";
 
 const PANEL_CLASS =
-  "flex w-full min-w-0 flex-col gap-3 rounded-xl border-[3px] border-[#28583c] bg-[#f8fbef] p-[clamp(12px,2.5cqw,22px)] text-[clamp(14px,2cqw,20px)] leading-6 text-[#17251c] shadow-[0_5px_0_#17251c] [overflow-wrap:anywhere]";
-
-const MOVE_CARD_CLASS =
-  "grid min-w-0 gap-1 rounded-lg border-2 border-[#ad8639] bg-[#fff0bd] px-3.5 py-2.5";
+  "flex w-full min-w-0 flex-col gap-3 font-sans text-base leading-normal break-keep text-[#17251c] [overflow-wrap:anywhere]";
 
 const ACTION_CLASS =
   "h-auto min-h-11 min-w-0 flex-1 rounded-[7px] border-2 border-[#28583c] bg-white px-3.5 py-[9px] font-bold whitespace-normal text-[#17251c] shadow-none hover:bg-[#edf4e8] hover:text-[#17251c] focus-visible:border-[#28583c] focus-visible:ring-0 focus-visible:outline-3 focus-visible:outline-[#bb7414] focus-visible:outline-offset-3 disabled:cursor-default disabled:opacity-55";
@@ -23,30 +21,10 @@ const PRIMARY_ACTION_CLASS = "bg-[#28583c] text-white hover:bg-[#214b33] hover:t
 
 /** The new move and every current move share these columns, so their numbers line up. */
 const MOVE_COLUMNS_CLASS =
-  "grid min-w-0 grid-cols-[44px_minmax(0,1fr)_34px_34px_26px] items-center gap-x-1.5 data-[wide-type=true]:grid-cols-[58px_minmax(0,1fr)_34px_34px_26px]";
+  "grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_34px_34px_26px] items-center gap-x-1.5 data-[wide-type=true]:grid-cols-[3.25rem_minmax(0,1fr)_34px_34px_26px]";
 
 const MOVE_DESCRIPTION_CLASS =
   "mt-1.5 block !text-sm leading-normal font-normal whitespace-normal text-[#33463b]";
-
-const TYPE_COLORS: Record<number, string> = {
-  0: "bg-[#dedfd2]",
-  1: "bg-[#e5b3a4]",
-  2: "bg-[#cfd8f0]",
-  3: "bg-[#dcbfe0]",
-  4: "bg-[#e6d3a3]",
-  5: "bg-[#d5c9a0]",
-  6: "bg-[#d3dc9c]",
-  7: "bg-[#c9bddd]",
-  8: "bg-[#cfd6dc]",
-  10: "bg-[#f2b582]",
-  11: "bg-[#b6d8e6]",
-  12: "bg-[#c4dbab]",
-  13: "bg-[#f3df86]",
-  14: "bg-[#f3bccb]",
-  15: "bg-[#c5e8e6]",
-  16: "bg-[#bfc0ee]",
-  17: "bg-[#4b4550] text-white",
-};
 
 interface MoveLineData {
   id?: number;
@@ -61,7 +39,7 @@ function getMoveLine(move: MoveLineData, locale: PokeLoungeCopy["locale"]) {
     details: data ? getBattleMoveDetails(data, locale) : null,
     maxPp: move.maxPp ?? data?.pp,
     type: move.type ?? (data ? localizeTypeName(data.typeName, locale) : null),
-    typeColor: TYPE_COLORS[data?.typeId ?? 0],
+    typeId: data?.typeId,
   };
 }
 
@@ -76,22 +54,13 @@ function MoveLine({
   summaryId?: string;
   expanded: boolean;
 }) {
-  const { details, maxPp, type, typeColor } = getMoveLine(move, copy.locale);
+  const { details, maxPp, type, typeId } = getMoveLine(move, copy.locale);
   const summary = [type, details?.category, details?.stats, maxPp == null ? null : `PP ${maxPp}`];
 
   return (
     <span className="block w-full min-w-0">
       <span className={MOVE_COLUMNS_CLASS} data-wide-type={copy.locale !== "ko-KR"}>
-        <span
-          className={cn(
-            "rounded px-0.5 py-0.5 text-center !text-[13px] leading-tight font-bold !whitespace-nowrap text-[#26342c]",
-            copy.locale !== "ko-KR" && "!text-xs",
-            typeColor,
-          )}
-          aria-hidden="true"
-        >
-          {type}
-        </span>
+        <MoveTypeLabel type={type} typeId={typeId} locale={copy.locale} hidden />
         <strong className="min-w-0 text-[17px] leading-snug font-bold">{move.name}</strong>
         {[details?.power, details?.accuracy, maxPp].map(function renderNumber(value, index) {
           return (
@@ -114,6 +83,46 @@ function MoveLine({
         </span>
       )}
     </span>
+  );
+}
+
+function NewMoveCard({
+  copy,
+  move,
+  titleId,
+}: {
+  copy: PokeLoungeCopy;
+  move: MoveLearningSummary;
+  titleId: string;
+}) {
+  const text = getMoveLearningCopy(copy.locale);
+
+  return (
+    <div>
+      <div
+        className={cn(MOVE_COLUMNS_CLASS, "px-3 pb-1 text-right text-[13px] text-[#4b5d58]")}
+        data-wide-type={copy.locale !== "ko-KR"}
+      >
+        <h2 id={titleId} className="col-span-2 m-0 text-left text-[15px] font-bold text-[#17251c]">
+          {text.newMoveOf(move.pokemonName)}
+        </h2>
+        <span aria-hidden="true">{text.power}</span>
+        <span aria-hidden="true">{text.accuracy}</span>
+        <span aria-hidden="true">PP</span>
+      </div>
+      <div className="rounded-lg border-2 border-[#ad8639] bg-[#fff0bd] p-2.5">
+        <MoveLine
+          copy={copy}
+          move={{
+            id: move.newMoveId,
+            name: move.newMoveName,
+            type: move.newMoveType,
+            maxPp: move.newMoveMaxPp,
+          }}
+          expanded
+        />
+      </div>
+    </div>
   );
 }
 
@@ -172,10 +181,7 @@ export function MoveLearningPanel({
 
   return (
     <section
-      className={cn(
-        "flex max-h-full min-h-0 w-full min-w-0 flex-col gap-3 font-sans text-base leading-normal break-keep text-[#17251c] [overflow-wrap:anywhere]",
-        className,
-      )}
+      className={cn(PANEL_CLASS, "max-h-full min-h-0", className)}
       aria-labelledby={titleId}
       data-poke-lounge-move-learning={selected ? "confirm" : "select"}
       onKeyDownCapture={stopButtonKeyPropagation}
@@ -192,32 +198,7 @@ export function MoveLearningPanel({
             {text.chooseTimer(pending.remainingSeconds)}
           </p>
         )}
-        <div
-          className={cn(MOVE_COLUMNS_CLASS, "px-3 pb-1 text-right text-[13px] text-[#4b5d58]")}
-          data-wide-type={copy.locale !== "ko-KR"}
-        >
-          <h2
-            id={titleId}
-            className="col-span-2 m-0 text-left text-[15px] font-bold text-[#17251c]"
-          >
-            {text.newMoveOf(pending.pokemonName)}
-          </h2>
-          <span aria-hidden="true">{text.power}</span>
-          <span aria-hidden="true">{text.accuracy}</span>
-          <span aria-hidden="true">PP</span>
-        </div>
-        <div className="rounded-lg border-2 border-[#ad8639] bg-[#fff0bd] p-2.5">
-          <MoveLine
-            copy={copy}
-            move={{
-              id: pending.newMoveId,
-              name: pending.newMoveName,
-              type: pending.newMoveType,
-              maxPp: pending.newMoveMaxPp,
-            }}
-            expanded
-          />
-        </div>
+        <NewMoveCard copy={copy} move={pending} titleId={titleId} />
         <h3
           ref={headingRef}
           className="mx-0.5 mt-4 mb-2 text-base font-bold focus:outline-none"
@@ -303,61 +284,45 @@ export function LearnedMoveNotice({
   copy,
   move,
   message,
+  className,
   disabled,
   onContinue,
 }: {
   copy: PokeLoungeCopy;
   move: MoveLearningSummary;
   message: string;
+  className?: string;
   disabled: boolean;
   onContinue(): void;
 }) {
   const text = getMoveLearningCopy(copy.locale);
-  const learned = getMoveLine(
-    {
-      id: move.newMoveId,
-      name: move.newMoveName,
-      type: move.newMoveType,
-      maxPp: move.newMoveMaxPp,
-    },
-    copy.locale,
-  );
+  const titleId = useId();
 
   return (
     <section
-      className={PANEL_CLASS}
+      className={cn(PANEL_CLASS, className)}
       data-poke-lounge-move-learned="true"
       aria-label={text.learned}
       onKeyDownCapture={stopButtonKeyPropagation}
       onKeyUpCapture={stopButtonKeyPropagation}
     >
-      <h2 className="m-0 text-[1.25em] font-bold">{move.pokemonName}</h2>
-      <div className={MOVE_CARD_CLASS}>
-        <strong className="text-[1.4em]">{move.newMoveName}</strong>
-        <span className="text-xs leading-snug text-[#43553f]">
-          {[learned.type, learned.maxPp == null ? null : `PP ${learned.maxPp}/${learned.maxPp}`]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-      </div>
+      <NewMoveCard copy={copy} move={move} titleId={titleId} />
       <p
-        className="m-0 text-[1.05em] font-bold whitespace-pre-line"
+        className="m-0 flex-1 text-[17px] font-bold whitespace-pre-line"
         role="status"
         data-poke-lounge-mobile-battle-message="true"
       >
         {message}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          className={cn(ACTION_CLASS, PRIMARY_ACTION_CLASS)}
-          data-primary="true"
-          disabled={disabled}
-          onClick={onContinue}
-        >
-          {text.next}
-        </Button>
-      </div>
+      <Button
+        type="button"
+        className={cn(ACTION_CLASS, PRIMARY_ACTION_CLASS, "w-full flex-none")}
+        data-primary="true"
+        disabled={disabled}
+        onClick={onContinue}
+      >
+        {text.next}
+      </Button>
     </section>
   );
 }
