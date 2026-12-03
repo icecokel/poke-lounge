@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { fetchAccountSession } from "@/components/poke-lounge/runtime/game/network/account-session";
+import { primePokeLoungeAudio } from "@/components/poke-lounge/runtime/game/audio/poke-lounge-audio";
 import {
   createDefaultLocalPlayer,
   createGameStateStore,
@@ -43,6 +44,7 @@ import { NicknameForm } from "./nickname-form";
 import { StarterSelect } from "./starter-select";
 import { LeagueFieldRuntime } from "./field-runtime";
 import { GrowthMobileStatus } from "./growth-hud";
+import { LeagueMobileFieldShell } from "./mobile-field-shell";
 import {
   createBattleUiStore,
   type BattleUiStore,
@@ -51,15 +53,12 @@ import { createWorldMapModel } from "@/components/poke-lounge/runtime/game/world
 import { localizeGymName } from "./gym-name";
 import { BadgeFlow, BadgeMoveLearning } from "./badge-flow";
 import { nextGym, withGymNpc, gymFrameUrl } from "./gym-npc";
-import { createGymRoam, gymRoamTiming, type GymRoamSnapshot } from "./gym-roam";
-import { LeagueMobileFieldShell } from "./mobile-field-shell";
-import { GymChallengePanel } from "./gym-challenge-panel";
+import { createGymRoam, gymRoamTiming } from "./gym-roam";
+import { GymDialogue } from "./gym-dialogue";
 import { growthCopy } from "./copy";
 
 let preloadedGymFrames: HTMLImageElement[] = [];
-const absentGym: GymRoamSnapshot = { visible: false, appearance: 0, region: null, bearing: null };
 const subscribeAbsentStore = () => () => {};
-const getAbsentGym = () => absentGym;
 
 export interface GrowthSession {
   storage: LeagueSaveStorage;
@@ -145,7 +144,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     local: LeagueSaveEnvelope;
     remote: LeagueSaveEnvelope;
   } | null>(null);
-  const [stage, setStage] = useState<"field" | "gym" | "badge">("field");
+  const [stage, setStage] = useState<"field" | "dialogue" | "badge">("field");
   const [created, setCreated] = useState<GrowthStart | null>(null);
   const run = created?.run ?? me.run;
   const subscribeSave = useCallback(
@@ -166,10 +165,11 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const badges = envelope?.league.badges ?? run?.badges ?? 0;
   const gym = useMemo(() => nextGym(badges), [badges]);
   const timing = gymRoamTiming(status);
-  const hint = gym ? `${copy.gym} ${localizeGymName(gym.displayName, runtime.locale)}` : "";
+  const gymName = gym ? localizeGymName(gym.displayName, runtime.locale) : undefined;
+  const talking = stage === "dialogue" && gym !== null;
+  const hint = gymName ? `${copy.gym} ${gymName}` : "";
   const onInteract = useCallback(() => {
-    setStage("gym");
-    queueMicrotask(() => stopFieldRef.current?.());
+    setStage("dialogue");
   }, []);
   const { model, roam } = useMemo(() => {
     const base = createWorldMapModel(runtime.runtimeAssets.tilemap);
@@ -177,11 +177,6 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     const roam = createGymRoam({ model: base, gym, timing, hint, onInteract });
     return { model: withGymNpc(base, roam.npc), roam };
   }, [runtime, gym, timing, hint, onInteract]);
-  const gymSnapshot = useSyncExternalStore(
-    roam?.subscribe ?? subscribeAbsentStore,
-    roam?.getSnapshot ?? getAbsentGym,
-    roam?.getSnapshot ?? getAbsentGym,
-  );
   useEffect(() => {
     preloadedGymFrames = gym
       ? Array.from({ length: 16 }, (_, index) => {
@@ -406,9 +401,21 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
         <BadgeMoveLearning session={session} copy={copy} runtime={runtime} />
       </div>
     );
-  if (stage === "badge")
-    return (
-      <div className="px-[14px] pt-[14px]" data-league-wide>
+  return (
+    <LeagueMobileFieldShell>
+      <GrowthMobileStatus
+        storage={session.storage}
+        copy={copy}
+        status={saving}
+        nextGym={gymName}
+        onExit={() => onExit("home")}
+        locale={runtime.locale}
+        test={status.test}
+        notice={notice}
+        inert={talking}
+        onDismissNotice={() => setNotice("")}
+      />
+      {stage === "badge" ? (
         <BadgeFlow
           session={session}
           runtime={runtime}
@@ -422,48 +429,38 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
             setStage("field");
           }}
         />
-      </div>
-    );
-  if (stage === "gym" && gym)
-    return (
-      <LeagueMobileFieldShell playing={false}>
-        <GymChallengePanel
-          gym={gym}
-          badges={badges}
-          copy={copy}
-          locale={runtime.locale}
-          onChallenge={() => setStage("badge")}
-          onBack={() => setStage("field")}
-        />
-      </LeagueMobileFieldShell>
-    );
-  return (
-    <LeagueFieldRuntime
-      runtime={runtime}
-      model={model}
-      challenger={roam?.challenger}
-      roam={roam ?? undefined}
-      stopRef={stopFieldRef}
-      store={session.store}
-      battleStore={session.battle}
-      expMultiplierPermille={session.storage.getEnvelope().league.growth.expMultiplierPermille}
-      onExit={() => onExit("home")}
-      status={
-        <GrowthMobileStatus
-          storage={session.storage}
-          copy={copy}
-          status={saving}
-          nextGym={gym ? localizeGymName(gym.displayName, runtime.locale) : undefined}
-          gymPresent={gymSnapshot.visible}
-          gymRegion={gymSnapshot.region}
-          gymBearing={gymSnapshot.bearing}
+      ) : (
+        <LeagueFieldRuntime
+          runtime={runtime}
+          gymName={gymName}
+          model={model}
+          roam={roam ?? undefined}
+          stopRef={stopFieldRef}
+          store={session.store}
+          battleStore={session.battle}
+          expMultiplierPermille={session.storage.getEnvelope().league.growth.expMultiplierPermille}
           onExit={() => onExit("home")}
-          locale={runtime.locale}
-          test={status.test}
-          notice={notice}
-          onDismissNotice={() => setNotice("")}
+          dialogue={
+            talking && gym && gymName ? (
+              <GymDialogue
+                npcKey={gym.npcKey}
+                speaker={gymName}
+                line={
+                  (Object.hasOwn(copy.gymBattleLines, gym.npcKey)
+                    ? copy.gymBattleLines[gym.npcKey]
+                    : undefined) ?? copy.gymBattleFallback
+                }
+                confirmLabel={copy.confirm}
+                onConfirm={() => {
+                  void primePokeLoungeAudio();
+                  stopFieldRef.current?.();
+                  setStage("badge");
+                }}
+              />
+            ) : null
+          }
         />
-      }
-    />
+      )}
+    </LeagueMobileFieldShell>
   );
 }

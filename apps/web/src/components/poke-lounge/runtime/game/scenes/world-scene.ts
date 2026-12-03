@@ -3,6 +3,7 @@ import type { StarterSelection } from "@poke-lounge/battle/starter-selection";
 import { PLAYER_POSITION_PERSIST_INTERVAL_MS } from "@poke-lounge/battle/timing";
 import type { TournamentMatch } from "@poke-lounge/battle/tournament-bracket";
 import { getTournamentGatherPosition } from "@poke-lounge/battle/tournament-gathering";
+import { isBattleReadyPartySlot } from "@/features/poke-lounge/domain/player/player-helpers";
 import { getPokeLoungeCopyForUrl } from "../../../poke-lounge-copy";
 import type { PokeLoungeRuntimeAssets } from "../assets/poke-lounge-runtime-assets";
 import { playPokeLoungeBgm, stopPokeLoungeBgm } from "../audio/poke-lounge-audio";
@@ -1362,16 +1363,6 @@ function createWorldObjectLayerLookup(model: WorldMapModel): ObjectLayerLookup {
     },
   };
 }
-
-const isBattleReadyPartySlot = (slot: LocalPlayerState["party"][number] | undefined): boolean => {
-  const pokemon = slot?.pokemon;
-
-  return Boolean(
-    pokemon &&
-    pokemon.status !== "fainted" &&
-    (typeof pokemon.currentHp !== "number" || pokemon.currentHp > 0),
-  );
-};
 
 export function createLocalPlayerSnapshot(
   sessionId: string,

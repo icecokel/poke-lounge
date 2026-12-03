@@ -23,6 +23,7 @@ import { useLocalizedBattleUi } from "../runtime/game/battle/use-localized-battl
 import { primePokeLoungeAudio } from "../runtime/game/audio/poke-lounge-audio";
 import { getInventoryItemById } from "../runtime/game/state/game-state-store";
 import { OpponentPartyIndicator } from "../runtime/game/battle/opponent-party-indicator";
+import { PartyBallIcon } from "../runtime/game/battle/party-ball-icon";
 import { MobileTaskScreen } from "./mobile-task-screen";
 import { MobileItemRow, MobilePokemonCard, MobilePokemonThumbnail } from "./mobile-selection-cards";
 import {
@@ -294,7 +295,7 @@ export function MobileBattleCommandDeck({ copy, onAction, state }: DeckProps) {
         {getBattlePadParty(state.party).map(({ slotIndex, pokemon, status }) => (
           <span
             key={slotIndex}
-            className="relative size-[19px] shrink-0 rounded-full border-2 border-[#394139] bg-[linear-gradient(#e7514d_0_42%,#394139_42%_59%,#fffbea_59%)] shadow-[0_1px_0_#fffbea] after:absolute after:inset-1 after:rounded-full after:border-2 after:border-[#394139] after:bg-[#fffbea] after:content-[''] data-[active=true]:outline-2 data-[active=true]:outline-[#fff6aa] data-[active=true]:outline-offset-2 data-[state=empty]:border-dashed data-[state=empty]:border-[#4e7750] data-[state=empty]:bg-[#acdba0] data-[state=empty]:shadow-none data-[state=empty]:after:hidden data-[state=fainted]:bg-[#c6c9b9] data-[state=fainted]:after:-inset-[3px] data-[state=fainted]:after:grid data-[state=fainted]:after:place-items-center data-[state=fainted]:after:rounded-none data-[state=fainted]:after:border-0 data-[state=fainted]:after:bg-transparent data-[state=fainted]:after:text-[21px] data-[state=fainted]:after:leading-[19px] data-[state=fainted]:after:font-black data-[state=fainted]:after:text-[#394139] data-[state=fainted]:after:content-['×']"
+            className="size-[19px] shrink-0 rounded-full text-[19px] data-[active=true]:outline-2 data-[active=true]:outline-[#fff6aa] data-[active=true]:outline-offset-2"
             role="img"
             aria-label={`${slotIndex + 1}. ${
               pokemon
@@ -308,7 +309,9 @@ export function MobileBattleCommandDeck({ copy, onAction, state }: DeckProps) {
             data-poke-lounge-party-ball={slotIndex}
             data-state={status}
             data-active={pokemon?.isCurrent || undefined}
-          />
+          >
+            <PartyBallIcon status={status} />
+          </span>
         ))}
       </div>
       <div className="grid min-w-0 grid-cols-3 grid-rows-[minmax(96px,1.8fr)_minmax(64px,1fr)] gap-x-2 gap-y-2.5 px-2 pt-2 pb-2.5">

@@ -23,7 +23,10 @@ import {
   type RomPersonalRecordCollection,
   type RomRefinedMoveCollection,
 } from "@poke-lounge/battle/adventure/battle/wild-battle-factory";
-import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/player-helpers";
+import {
+  getPokemonIdentityKey,
+  isBattleReadyPartySlot,
+} from "@/features/poke-lounge/domain/player/player-helpers";
 import { getRuntimePokemonData } from "@poke-lounge/battle/adventure/data/game-data-json";
 import { LeagueApiError, withLeagueRetry } from "../api/core";
 import { localizeGymName } from "./gym-name";
@@ -37,6 +40,7 @@ import type { LeagueGrowthScreenProps, LeagueJudgedBattleProps } from "../contra
 import { buildLeaguePartyClaim } from "./claim";
 import type { GrowthSession } from "./league-growth-screen";
 import type { GrowthCopy } from "./copy";
+import { LeagueMobileFieldNotice } from "./mobile-field-shell";
 
 function applyBadgeGrowth(
   session: GrowthSession,
@@ -184,13 +188,25 @@ export function BadgeFlow({
   const submitting = useRef(false);
   useEffect(() => {
     let cancelled = false;
-    const claim = buildLeaguePartyClaim(session.storage.getEnvelope());
+    const save = session.storage.getEnvelope();
+    const claim = buildLeaguePartyClaim(save);
     if (!claim.ok) {
       setError(copy.mintError);
       return;
     }
+    // The server materializes every member at full HP, so choose from the field save first.
+    const party = save.game.playersById[save.game.currentPlayerId]?.party ?? [];
+    const lead = [...party].sort((a, b) => a.slotIndex - b.slotIndex).find(isBattleReadyPartySlot);
+    if (!lead) {
+      setError(copy.noBattleReadyPokemon);
+      return;
+    }
     void withLeagueRetry(() =>
-      startLeagueBadge(session.storage.getEnvelope().runId, claim.claim, requestKey.current),
+      startLeagueBadge(
+        save.runId,
+        { ...claim.claim, leadSlot: lead.slotIndex },
+        requestKey.current,
+      ),
     )
       .then(result => {
         if (!cancelled) setBattle(result);
@@ -261,40 +277,49 @@ export function BadgeFlow({
   }
   if (finished)
     return (
-      <div className="space-y-4" aria-live="polite">
-        {busy ? (
-          <p>{copy.saving}</p>
-        ) : (
-          <>
-            <p role="alert">{error}</p>
-            {!retired && (
-              <button className="rounded border px-4 py-2" onClick={() => void submit(finished)}>
-                {copy.submitLater}
+      <LeagueMobileFieldNotice>
+        <div className="space-y-4" aria-live="polite">
+          {busy ? (
+            <p>{copy.saving}</p>
+          ) : (
+            <>
+              <p role="alert">{error}</p>
+              {!retired && (
+                <button className="rounded border px-4 py-2" onClick={() => void submit(finished)}>
+                  {copy.submitLater}
+                </button>
+              )}
+              <button className="ml-3 rounded border px-4 py-2" onClick={onBack}>
+                {copy.back}
               </button>
-            )}
-            <button className="ml-3 rounded border px-4 py-2" onClick={onBack}>
-              {copy.back}
-            </button>
-          </>
-        )}
-      </div>
+            </>
+          )}
+        </div>
+      </LeagueMobileFieldNotice>
     );
   if (error)
     return (
-      <div role="alert">
-        {error}
-        <button
-          onClick={() => {
-            setError("");
-            setAttempt(n => n + 1);
-          }}
-        >
-          {copy.retry}
-        </button>
-        <button onClick={onBack}>{copy.back}</button>
-      </div>
+      <LeagueMobileFieldNotice>
+        <div role="alert">
+          {error}
+          <button
+            onClick={() => {
+              setError("");
+              setAttempt(n => n + 1);
+            }}
+          >
+            {copy.retry}
+          </button>
+          <button onClick={onBack}>{copy.back}</button>
+        </div>
+      </LeagueMobileFieldNotice>
     );
-  if (!battle) return <p role="status">{copy.loading}</p>;
+  if (!battle)
+    return (
+      <LeagueMobileFieldNotice>
+        <p role="status">{copy.loading}</p>
+      </LeagueMobileFieldNotice>
+    );
   return (
     <JudgedBattle
       mode="badge"
@@ -309,6 +334,7 @@ export function BadgeFlow({
         displayName: localizeGymName(battle.npc.displayName, runtime.locale),
         npcKey: battle.npc.npcKey,
       }}
+      growthPlayer={session.store.getCurrentLocalPlayer()}
       // Not "badge N/8": the badge is only earned by winning this battle.
       matchLabel={copy.gymTitle(battle.badgeIndex)}
       onFinished={result => {

@@ -1,5 +1,11 @@
 "use client";
-import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+  type KeyboardEventHandler,
+  type ReactNode,
+} from "react";
 import {
   MobileExploreDeck,
   MobileWorldScreen,
@@ -33,13 +39,17 @@ import {
 export const MOBILE_FRAME =
   "relative col-start-1 row-start-2 h-[var(--poke-lounge-layout-frame-height,100%)] w-[var(--poke-lounge-layout-frame-width,100%)] max-h-full max-w-full aspect-[4/3] self-center justify-self-center overflow-hidden bg-[var(--rom-screen-background)] outline-none";
 
-export function LeagueMobileFieldShell({
-  children,
-  playing = true,
-}: {
-  children: ReactNode;
-  playing?: boolean;
-}) {
+export function LeagueMobileFieldNotice({ children }: { children: ReactNode }) {
+  return (
+    <div className={MOBILE_FRAME}>
+      <div className="absolute inset-0 overflow-auto bg-[#fffdf0] p-3 text-[#17231c]">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function LeagueMobileFieldShell({ children }: { children: ReactNode }) {
   const shell = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!shell.current) return;
@@ -72,7 +82,7 @@ export function LeagueMobileFieldShell({
         )}
         data-testid="poke-lounge-page"
         data-poke-lounge-mobile-shell="true"
-        data-poke-lounge-play-layout={playing ? "true" : undefined}
+        data-poke-lounge-play-layout="true"
         data-poke-lounge-league-mobile-field="true"
         data-poke-lounge-controller-fill="true"
       >
@@ -98,15 +108,66 @@ function useMobileWorld({ copy, uiStore }: MobileWorldProps) {
   return { state, dispatch };
 }
 
-export function LeagueMobileDock({
-  battle,
-  battleStore,
+function LeagueMobileDock({
+  label,
   children,
+  inert,
+  onKeyDownCapture,
+}: {
+  label: string;
+  children: ReactNode;
+  inert?: boolean;
+  onKeyDownCapture?: KeyboardEventHandler<HTMLElement>;
+}) {
+  return (
+    <section
+      className="relative z-40 grid min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden border-t-2 border-[rgb(23_35_28_/_66%)] bg-[radial-gradient(circle_at_12%_20%,rgb(255_255_255_/_54%)_0_1px,transparent_1.5px),linear-gradient(180deg,#e9f1df_0%,#d6e5d1_100%)] bg-[length:12px_12px,auto] text-[#17201a] [&_[data-selected=true]]:outline-3 [&_[data-selected=true]]:outline-[#18364d] [&_[data-selected=true]]:outline-offset-[-5px] [container-name:poke-controller] [container-type:inline-size]"
+      data-poke-lounge-mobile-control-dock="true"
+      inert={inert}
+      onKeyDownCapture={onKeyDownCapture}
+      aria-label={label}
+    >
+      {children}
+    </section>
+  );
+}
+
+export function LeagueMobileBattleDock({
+  copy,
+  battleStore,
+  inert,
+}: {
+  copy: PokeLoungeCopy;
+  battleStore: BattleUiStore;
+  inert?: boolean;
+}) {
+  return (
+    <LeagueMobileDock
+      label={copy.mobile.battleDeckLabel}
+      inert={inert}
+      onKeyDownCapture={event => {
+        if (
+          !battleStore.getSnapshot().controls?.isHelpOpen ||
+          !["KeyH", "Enter", "Space", "KeyZ", "Escape", "Backspace", "KeyX"].includes(event.code)
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) battleStore.dispatch({ type: "toggle-help" });
+      }}
+    >
+      <MobileBattleDeck copy={copy} uiStore={battleStore} moveDescriptions="compact" />
+    </LeagueMobileDock>
+  );
+}
+
+export function LeagueMobileExploreDock({
+  children,
+  inert,
   ...props
 }: MobileWorldProps & {
-  battle: boolean;
-  battleStore: BattleUiStore;
   children?: ReactNode;
+  inert?: boolean;
 }) {
   const { state, dispatch } = useMobileWorld(props);
   const activePokemon = state?.party.find(pokemon => pokemon.isActive && !pokemon.isEmpty);
@@ -125,35 +186,16 @@ export function LeagueMobileDock({
       }
     : { ready: false, label: growth.talkNone };
   return (
-    <section
-      className="relative z-40 grid min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden border-t-2 border-[rgb(23_35_28_/_66%)] bg-[radial-gradient(circle_at_12%_20%,rgb(255_255_255_/_54%)_0_1px,transparent_1.5px),linear-gradient(180deg,#e9f1df_0%,#d6e5d1_100%)] bg-[length:12px_12px,auto] text-[#17201a] [&_[data-selected=true]]:outline-3 [&_[data-selected=true]]:outline-[#18364d] [&_[data-selected=true]]:outline-offset-[-5px] [container-name:poke-controller] [container-type:inline-size]"
-      data-poke-lounge-mobile-control-dock="true"
-      onKeyDownCapture={event => {
-        if (
-          !battle ||
-          !battleStore.getSnapshot().controls?.isHelpOpen ||
-          !["KeyH", "Enter", "Space", "KeyZ", "Escape", "Backspace", "KeyX"].includes(event.code)
-        )
-          return;
-        event.preventDefault();
-        event.stopPropagation();
-        if (!event.repeat) battleStore.dispatch({ type: "toggle-help" });
-      }}
-      aria-label={battle ? props.copy.mobile.battleDeckLabel : props.copy.mobile.exploreDeckLabel}
-    >
-      {battle ? (
-        <MobileBattleDeck copy={props.copy} uiStore={battleStore} moveDescriptions="compact" />
-      ) : (
-        <MobileExploreDeck
-          copy={props.copy}
-          input={virtualGamepadController}
-          onAction={dispatch}
-          activePokemon={activePokemon}
-          interactStatus={interactStatus}
-        />
-      )}
+    <LeagueMobileDock inert={inert} label={props.copy.mobile.exploreDeckLabel}>
+      <MobileExploreDeck
+        copy={props.copy}
+        input={virtualGamepadController}
+        onAction={dispatch}
+        activePokemon={activePokemon}
+        interactStatus={interactStatus}
+      />
       {children}
-    </section>
+    </LeagueMobileDock>
   );
 }
 

@@ -65,6 +65,7 @@ export interface PokeLoungeGameOptions {
 
 export interface PokeLoungeGameRuntime {
   destroy(): void;
+  pause(): void;
   resize(viewportSize: GameViewportDisplaySize): void;
 }
 
@@ -79,6 +80,7 @@ export function createPokeLoungeGame(
   let activeScene: InitialGameScene = options.initialScene ?? "world";
   let viewportSize = normalizeViewportSize(options.viewportSize);
   let destroyed = false;
+  let paused = false;
   let animationFrame = 0;
   let previousFrameTime = performance.now();
   let pendingPartyAcceptance: RoomEvent["PARTY_ACCEPTED"] | null = null;
@@ -182,7 +184,7 @@ export function createPokeLoungeGame(
     previousFrameTime = now;
     if (activeScene === "battle") battleController.update();
     else worldController.update(now, elapsedMs);
-    animationFrame = ownerWindow.requestAnimationFrame(update);
+    if (!paused) animationFrame = ownerWindow.requestAnimationFrame(update);
   };
   animationFrame = ownerWindow.requestAnimationFrame(update);
 
@@ -200,6 +202,10 @@ export function createPokeLoungeGame(
       unsubscribePartyAcceptance();
       multiplayerRoom.dispose();
       delete parent.dataset.pokeLoungeResourceStatus;
+    },
+    pause() {
+      paused = true;
+      ownerWindow.cancelAnimationFrame(animationFrame);
     },
     resize(nextViewportSize) {
       viewportSize = normalizeViewportSize(nextViewportSize);
