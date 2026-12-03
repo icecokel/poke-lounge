@@ -13,6 +13,7 @@ import type {
   MobileBattleUiState,
 } from "../runtime/game/ui/mobile-battle-ui";
 import { MoveLearningPanel, LearnedMoveNotice } from "../runtime/game/ui/move-learning-panel";
+import { MoveTypeLabel } from "../runtime/game/ui/move-type-label";
 import { getMoveLearningCopy } from "../runtime/game/ui/move-learning-copy";
 import {
   localizeMobileBattleUiState,
@@ -37,6 +38,8 @@ import {
   type BattleCandidate,
 } from "./mobile-selection-model";
 import { getMobileUiCopy } from "./mobile-ui-copy";
+import { cn } from "@/lib/utils";
+import { getRuntimePokemonMoveDetails } from "@poke-lounge/battle/adventure/data/game-data-json";
 import { getBattleMoveDetails } from "@/features/poke-lounge/presentation/battle/move-details";
 
 interface DeckProps {
@@ -156,10 +159,10 @@ export function MobileBattleDeck({
         title={getMoveLearningCopy(copy.locale).learned}
         name="battle-learned"
         backLabel={copy.mobile.back}
-        context={<MobileBattleContext {...props} />}
       >
         <LearnedMoveNotice
           copy={copy}
+          className="min-h-full"
           move={state.learnedMove}
           message={state.message}
           disabled={state.isInputLocked}
@@ -358,72 +361,96 @@ export function MobileBattleMoveDeck({
     return () => window.removeEventListener("keydown", handleBack, true);
   }, [state.canGoBack, onAction]);
   const text = getMobileUiCopy(copy.locale);
+  const labels = getMoveLearningCopy(copy.locale);
   return (
     <div
-      className="mx-auto flex h-full min-h-0 w-full max-w-[560px] flex-col gap-2 rounded-lg border-[3px] border-[#3c4038] bg-[repeating-linear-gradient(0deg,#edf6db_0_24px,#e6f0d1_24px_48px)] p-2"
+      className={cn(
+        "mx-auto flex h-full min-h-0 w-full max-w-[560px] flex-col gap-0.5 font-sans text-[#17251c]",
+        // The league match page has no fixed dock height to measure; its deck grows instead.
+        descriptions !== true && "[container:battle-moves/size]",
+      )}
       data-poke-lounge-mobile-deck="battle-moves"
     >
-      <header className="flex shrink-0 items-center justify-between gap-2 [&_strong]:text-base">
-        <strong>{copy.mobile.chooseMove}</strong>
+      <header className="flex shrink-0 items-center justify-between gap-2 pl-2">
+        <strong className="text-base">{copy.mobile.chooseMove}</strong>
         <button
           type="button"
-          className="inline-grid size-12 shrink-0 touch-manipulation place-items-center rounded-[7px] border-2 border-[#304550] bg-[linear-gradient(#fffdf0_50%,#dce7db_50%)] text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#304550] enabled:hover:bg-[linear-gradient(#fffef6_50%,#e6eee3_50%)] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 enabled:active:translate-y-px enabled:active:shadow-[inset_0_0_0_2px_#fffdf0,0_1px_0_#304550] disabled:opacity-60"
+          className="inline-grid size-11 shrink-0 touch-manipulation place-items-center rounded-lg border-2 border-[#304550] bg-[#fffdf0] text-[#304550] enabled:hover:bg-white focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-[-3px] enabled:active:bg-[#dce7db] disabled:opacity-60"
           onClick={() => onAction({ type: "go-back" })}
           disabled={!state.canGoBack}
           aria-label={copy.mobile.back}
         >
-          <X size={28} strokeWidth={2.75} aria-hidden="true" />
+          <X size={24} strokeWidth={2.75} aria-hidden="true" />
         </button>
       </header>
       <div
-        className="grid min-h-0 flex-1 grid-cols-2 auto-rows-max content-start gap-2 overflow-y-auto overscroll-contain p-1 [scroll-padding-block:4px]"
+        className="grid min-h-0 flex-1 auto-rows-[minmax(max-content,1fr)] grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain [@container_battle-moves_(max-height:250px)]:gap-1"
         data-poke-lounge-mobile-option-grid="moves"
       >
-        {state.moves.map(move => (
-          <button
-            key={move.index}
-            type="button"
-            className="grid min-h-[72px] min-w-0 touch-manipulation content-center break-keep gap-0.5 rounded-xl border-[3px] border-[#52594b] bg-[linear-gradient(#fffdf2_0_49%,#e9e5d3_49%_100%)] p-1.5 text-left text-[#17231c] shadow-[inset_0_0_0_2px_#fffef5,0_2px_0_#52594b] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 active:translate-y-px active:shadow-[inset_0_0_0_2px_#fffef5] disabled:cursor-default disabled:border-dashed disabled:bg-[#e7eddf] [&_strong]:text-sm [&_strong]:leading-[1.25] [&_strong]:[overflow-wrap:anywhere] [&_small]:text-xs [&_small]:leading-[1.25] [&_small]:[overflow-wrap:anywhere]"
-            disabled={move.disabled || !canChooseBattleAction(state)}
-            data-selected={move.selected}
-            onClick={() => onAction({ type: "select-move", index: move.index })}
-          >
-            <strong>{move.name}</strong>
-            <small>
-              {move.type} ·{" "}
-              <span className="whitespace-nowrap">
-                PP {move.pp}/{move.maxPp}
-              </span>
-            </small>
-            <small
-              className={`flex flex-wrap gap-x-2 ${copy.locale === "en-US" ? "text-[clamp(10px,2.8cqw,12px)]!" : ""}`}
+        {state.moves.map(move => {
+          const details = getBattleMoveDetails(move, copy.locale);
+          const notice = move.pp <= 0 ? text.ppEmpty : move.effectNotice;
+          return (
+            <button
+              key={move.index}
+              type="button"
+              className={cn(
+                "flex min-h-[72px] min-w-0 touch-manipulation flex-col justify-center gap-2 rounded-lg border-2 border-[#8fa697] bg-white px-2 py-1 text-left break-keep hover:bg-[#f4f9f0] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-[-3px] enabled:active:border-[#28583c] enabled:active:bg-[#dff0d6] disabled:cursor-default disabled:border-dashed disabled:bg-[#e7eddf] disabled:text-[#53634e] pointer-coarse:not-focus-visible:outline-none! [@container_battle-moves_(max-height:250px)]:gap-[3px] [@container_battle-moves_(min-height:380px)]:justify-start [@container_battle-moves_(min-height:380px)]:pt-3",
+                descriptions === true && "[@media(min-height:860px)]:justify-start",
+              )}
+              disabled={move.disabled || !canChooseBattleAction(state)}
+              data-selected={move.selected}
+              onClick={() => onAction({ type: "select-move", index: move.index })}
             >
-              {getBattleMoveDetails(move, copy.locale)
-                .stats.split(" · ")
-                .map(stat => (
-                  <span key={stat} className="whitespace-nowrap">
-                    {stat}
+              <span className="flex w-full min-w-0 items-center gap-1.5">
+                <MoveTypeLabel
+                  type={move.type}
+                  typeId={getRuntimePokemonMoveDetails(move.id)?.typeId}
+                  locale={copy.locale}
+                />
+                <strong className="min-w-0 text-lg leading-[1.15] font-bold [overflow-wrap:anywhere] [@container_battle-moves_(max-height:250px)]:text-base [@container_battle-moves_(max-width:340px)]:text-base">
+                  {move.name}
+                </strong>
+              </span>
+              <span className="grid w-full grid-cols-[1fr_1fr_auto] gap-1">
+                {[
+                  [labels.power, details.power],
+                  [labels.accuracy, details.accuracy],
+                  ["PP", `${move.pp}/${move.maxPp}`],
+                ].map(([label, value]) => (
+                  <span
+                    key={label}
+                    className="text-base leading-tight whitespace-nowrap tabular-nums [@container_battle-moves_(max-width:340px)]:text-[15px]"
+                  >
+                    <small className="block text-xs leading-tight text-[#4b5d52]">{label}</small>
+                    {value}
                   </span>
                 ))}
-            </small>
-            {descriptions ? (
-              <small
-                data-poke-lounge-move-description="true"
-                className={`${descriptions === "compact" ? "line-clamp-1" : "line-clamp-2"} text-[#3f4d42]`}
-                title={getBattleMoveDetails(move, copy.locale).description}
-              >
-                {getBattleMoveDetails(move, copy.locale).description}
-              </small>
-            ) : null}
-            {move.pp <= 0 || move.effectNotice ? (
-              <small>{move.pp <= 0 ? text.ppEmpty : move.effectNotice}</small>
-            ) : null}
-          </button>
-        ))}
+              </span>
+              {notice ? (
+                <small className="text-xs leading-tight font-bold text-[#8f3a20]">{notice}</small>
+              ) : null}
+              {descriptions ? (
+                <span
+                  data-poke-lounge-move-description="true"
+                  className={cn(
+                    "text-sm leading-[1.4] text-[#3b4d42]",
+                    // Only where the whole text fits without pushing a move off the screen.
+                    descriptions === "compact"
+                      ? "hidden [@container_battle-moves_(min-height:380px)]:line-clamp-4"
+                      : "hidden [@media(min-height:860px)]:line-clamp-4",
+                  )}
+                >
+                  {details.description}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
         {Array.from({ length: Math.max(0, 4 - state.moves.length) }, (_, index) => (
           <span
             key={`empty-${index}`}
-            className="grid min-h-[72px] place-items-center rounded-[10px] border border-dashed border-[#87967e] p-2 text-sm text-[#53634e]"
+            className="grid min-h-[72px] place-items-center rounded-lg border border-dashed border-[#87967e] p-2 text-sm text-[#53634e]"
             data-poke-lounge-mobile-empty-slot="true"
           >
             {text.emptyMove}
