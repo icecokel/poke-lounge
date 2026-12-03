@@ -53,6 +53,7 @@ import {
   getPreviousCombatantPokemon,
 } from "../battle/authoritative-hp-feedback";
 import {
+  createBattleCryTracker,
   playBattleCancelSound,
   playBattleConfirmSound,
   playBattleHitSound,
@@ -80,6 +81,7 @@ import {
 } from "../battle/battle-layout";
 import {
   BATTLE_END_CONFIRM_MESSAGE,
+  canPokemonBattle,
   chooseBattleCommand,
   isForcedPartySwitch,
   popBattleMessage,
@@ -431,6 +433,7 @@ export class BattleController {
   private savedWildProgression: PostBattleProgression | null = null;
   private displayedHp: BattleDisplayedHp = { player: 0, opponent: 0 };
   private displayedStatus: BattleDisplayedStatus = { player: "normal", opponent: "normal" };
+  private readonly cryTracker = createBattleCryTracker();
   private readonly hpTweens: Partial<Record<BattleHpSide, RuntimeAnimation>> = {};
   private readonly statusCommitTweens: Partial<Record<BattleHpSide, RuntimeAnimation>> = {};
   private hitEffects: BattleHitEffects = createBattleHitEffects();
@@ -608,6 +611,7 @@ export class BattleController {
         return this.handleBattleUiAction(action);
       }.bind(this),
     );
+    this.cryTracker.reset();
     this.render();
     playWildBattleBgm();
     if (this.authoritativeProjection?.status === "completed") {
@@ -2016,6 +2020,7 @@ export class BattleController {
   }
 
   private cleanupSceneLifecycle(): void {
+    this.cryTracker.reset();
     this.moveLearningEndsAtMs = null;
     this.moveLearningRemainingSeconds = null;
     this.multiplayerRoom?.setMoveLearningPending?.(false);
@@ -3432,6 +3437,14 @@ export class BattleController {
     }
 
     this.fullRenderCount += 1;
+    for (const side of ["opponent", "player"] as const) {
+      const pokemon = this.state[side].pokemon;
+      this.cryTracker.update(
+        side,
+        `${this.state[side].activePartySlotIndex}:${pokemon.speciesId}`,
+        canPokemonBattle(pokemon) ? pokemon.speciesId : null,
+      );
+    }
     this.publishBattleUiState();
     this.publishAccessibleStatus();
   }

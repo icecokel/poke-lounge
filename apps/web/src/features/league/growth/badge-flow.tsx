@@ -305,7 +305,10 @@ export function BadgeFlow({
         opponent: battle.npc.party,
         rules: LEAGUE_MATCH_RULES,
       }}
-      opponent={{ displayName: localizeGymName(battle.npc.displayName, runtime.locale) }}
+      opponent={{
+        displayName: localizeGymName(battle.npc.displayName, runtime.locale),
+        npcKey: battle.npc.npcKey,
+      }}
       // Not "badge N/8": the badge is only earned by winning this battle.
       matchLabel={copy.gymTitle(battle.badgeIndex)}
       onFinished={result => {

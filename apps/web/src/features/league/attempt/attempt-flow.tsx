@@ -313,6 +313,7 @@ export function AttemptFlow({
           opponent={{
             displayName: leagueOpponentName(opponent.meta, locale),
             className: leagueRoleLabel(opponent.meta.position, opponent.meta.kind, locale),
+            npcKey: opponent.meta.kind === "npc" ? opponent.meta.npcKey : undefined,
           }}
           matchLabel={`${current!.index + 1} / 5`}
           onFinished={finished}

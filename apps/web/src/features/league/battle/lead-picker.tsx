@@ -11,6 +11,7 @@ import {
   localizePokemonName,
   localizeMoveName,
 } from "@/components/poke-lounge/runtime/game/i18n/runtime-game-localization";
+import { getAbilityDetails } from "@/features/poke-lounge/presentation/battle/move-details";
 import type { LeagueBattleParty, LeagueLocale } from "../contract";
 import { getLeagueCopy, leagueText } from "../shell/copy";
 
@@ -36,12 +37,52 @@ export function PokemonIcon({ speciesId }: { speciesId: number }) {
     />
   );
 }
+const TRAINER_PORTRAIT_KEYS = new Set([
+  "falkner",
+  "bugsy",
+  "whitney",
+  "morty",
+  "chuck",
+  "jasmine",
+  "pryce",
+  "clair",
+  "will",
+  "koga",
+  "bruno",
+  "karen",
+  "lance",
+]);
+/** League NPC portrait; registered players and unknown keys render nothing. */
+export function TrainerPortrait({ npcKey, className }: { npcKey?: string; className?: string }) {
+  if (!npcKey || !TRAINER_PORTRAIT_KEYS.has(npcKey)) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- 80px pixel art must not be resampled
+    <img
+      src={`/assets/poke-lounge/trainers/${npcKey}.png`}
+      alt=""
+      width={80}
+      height={80}
+      data-league-trainer-portrait={npcKey}
+      className={`shrink-0 [image-rendering:pixelated] ${className ?? "size-20"}`}
+    />
+  );
+}
+function AbilityLine({ abilityId, locale }: { abilityId: number; locale: LeagueLocale }) {
+  const ability = getAbilityDetails(abilityId, locale);
+  if (!ability) return null;
+  return (
+    <small className="block" data-league-ability={abilityId}>
+      <strong>{ability.name}</strong> · {ability.description}
+    </small>
+  );
+}
 export function LeadPicker({
   locale,
   party,
   opponent,
   opponentName,
   opponentClassName,
+  opponentNpcKey,
   matchLabel,
   onChoose,
   onAbort,
@@ -52,6 +93,7 @@ export function LeadPicker({
   opponent: LeagueBattleParty;
   opponentName: string;
   opponentClassName?: string;
+  opponentNpcKey?: string;
   matchLabel?: string;
   onChoose(slot: number): void;
   onAbort(): void;
@@ -62,10 +104,13 @@ export function LeadPicker({
   const valid = party.members.some(m => m.slotIndex === selected && m.currentHp > 0);
   return (
     <div className="grid gap-5">
-      <h2 className="text-xl font-bold">
-        {matchLabel} · {opponentClassName && `${opponentClassName} `}
-        {opponentName}
-      </h2>
+      <div className="flex items-end gap-3">
+        <TrainerPortrait npcKey={opponentNpcKey} />
+        <h2 className="text-xl font-bold">
+          {matchLabel} · {opponentClassName && `${opponentClassName} `}
+          {opponentName}
+        </h2>
+      </div>
       <details className="rounded-lg border p-3" open>
         <summary>{leagueText(locale, "상대 파티", "Opponent party", "相手のパーティ")}</summary>
         <ul className="grid gap-2 sm:grid-cols-2">
@@ -77,6 +122,7 @@ export function LeadPicker({
                 <p className="text-sm">
                   {m.moves.map(move => moveName(move.moveId, locale)).join(" · ")}
                 </p>
+                <AbilityLine abilityId={m.abilityId} locale={locale} />
               </div>
             </li>
           ))}
@@ -101,6 +147,7 @@ export function LeadPicker({
               <small className="block">
                 HP {m.currentHp}/{m.maxHp}
               </small>
+              <AbilityLine abilityId={m.abilityId} locale={locale} />
             </span>
           </PixelButton>
         ))}

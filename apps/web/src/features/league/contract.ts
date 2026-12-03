@@ -87,7 +87,8 @@ export interface LeagueJudgedBattleProps {
   mode: "badge" | "league";
   runtime: LeagueRuntime;
   init: Omit<LeagueMatchInit, "leadSlot">;
-  opponent: { displayName: string; className?: string };
+  /** `npcKey` selects the trainer portrait; registered players have none. */
+  opponent: { displayName: string; className?: string; npcKey?: string };
   matchLabel?: string;
   onFinished(result: {
     progress: LeagueMatchProgress;

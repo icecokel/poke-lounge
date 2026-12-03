@@ -3,6 +3,8 @@ import type { MobileBattleMoveOption } from "../../contracts/battle-controls";
 import moveEffects from "./gen4-move-effects.json";
 import koreanMoveEffects from "./gen4-move-effects.ko.json";
 import japaneseMoveEffects from "./gen4-move-effects.ja.json";
+import koreanMoveDescriptions from "./gen4-move-descriptions.ko.json";
+import koreanAbilities from "./gen4-abilities.ko.json";
 
 // Gen4 short descriptions are sourced from the installed @pkmn/sim move catalog.
 
@@ -63,8 +65,27 @@ export function getBattleMoveDetails(
 
   return {
     category: labels[move.category][language],
-    description: localizedCatalogEffect ?? knownEffect ?? fallback,
+    // Korean shows the game's own move text; other locales keep the short catalog effect.
+    description:
+      (language === 0
+        ? (koreanMoveDescriptions as Record<string, string>)[String(move.id)]
+        : undefined) ??
+      localizedCatalogEffect ??
+      knownEffect ??
+      fallback,
     stats: `${labels.power[language]} ${power} · ${labels.accuracy[language]} ${move.accuracy > 0 ? `${move.accuracy}%` : "—"}`,
     effect: `${labels.effect[language]}: ${effect}${chance}`,
   };
+}
+
+/** Ability name and text from the Korean game data; other locales have no ability text yet. */
+export function getAbilityDetails(
+  abilityId: number | undefined,
+  locale: PokeLoungeLocale,
+): { name: string; description: string } | null {
+  if (locale !== "ko-KR" || !abilityId) return null;
+  return (
+    (koreanAbilities as Record<string, { name: string; description: string }>)[String(abilityId)] ??
+    null
+  );
 }
