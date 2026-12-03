@@ -91,7 +91,7 @@ export function WorldNoticeLayer({
           </div>
         ) : null}
         {ui.interactionPrompt ? (
-          <div className="w-full text-center text-xs leading-[1.25] font-black whitespace-pre-line text-[#fff9dd] [text-shadow:-2px_-2px_#263238,2px_-2px_#263238,-2px_2px_#263238,2px_2px_#263238]">
+          <div className="max-w-full rounded-[7px] border-2 border-[#304550] bg-[#fffdf0] px-2 py-1 text-center text-xs leading-[1.25] font-bold whitespace-pre-line text-[#304550]">
             {ui.interactionPrompt}
           </div>
         ) : null}
