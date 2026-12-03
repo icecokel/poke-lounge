@@ -1,8 +1,7 @@
 "use client";
 import { POKE_LOUNGE_CLOCK_REFRESH_INTERVAL_MS } from "@poke-lounge/battle/timing";
 
-import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { PokeLoungeCopy } from "../poke-lounge-copy";
 import type {
   BattlePresentationState,
@@ -13,7 +12,7 @@ import type {
   MobileBattleUiState,
 } from "../runtime/game/ui/mobile-battle-ui";
 import { MoveLearningPanel, LearnedMoveNotice } from "../runtime/game/ui/move-learning-panel";
-import { MoveTypeLabel } from "../runtime/game/ui/move-type-label";
+import { getMoveTypeColor, MoveTypeLabel } from "../runtime/game/ui/move-type-label";
 import { getMoveLearningCopy } from "../runtime/game/ui/move-learning-copy";
 import {
   localizeMobileBattleUiState,
@@ -272,6 +271,42 @@ export function MobileBattleDeck({
   );
 }
 
+function BattlePartyBalls({
+  copy,
+  state,
+  className,
+}: Pick<DeckProps, "copy" | "state"> & { className?: string }) {
+  return (
+    <div
+      className={cn("flex items-center gap-[9px] bg-[#83ce7b] px-3 py-1", className)}
+      role="group"
+      aria-label={copy.mobile.party}
+    >
+      {getBattlePadParty(state.party).map(({ slotIndex, pokemon, status }) => (
+        <span
+          key={slotIndex}
+          className="size-[19px] shrink-0 rounded-full text-[19px] data-[active=true]:outline-2 data-[active=true]:outline-[#fff6aa] data-[active=true]:outline-offset-2"
+          role="img"
+          aria-label={`${slotIndex + 1}. ${
+            pokemon
+              ? `${pokemon.name} · ${
+                  status === "fainted"
+                    ? copy.game.statusLabel.fainted
+                    : `HP ${pokemon.currentHp}/${pokemon.maxHp}`
+                }${pokemon.isCurrent ? ` · ${copy.game.currentBattler}` : ""}`
+              : copy.game.emptySlot
+          }`}
+          data-poke-lounge-party-ball={slotIndex}
+          data-state={status}
+          data-active={pokemon?.isCurrent || undefined}
+        >
+          <PartyBallIcon status={status} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function MobileBattleCommandDeck({ copy, onAction, state }: DeckProps) {
   const text = getMobileUiCopy(copy.locale);
   const labels = {
@@ -287,33 +322,11 @@ export function MobileBattleCommandDeck({ copy, onAction, state }: DeckProps) {
       data-poke-lounge-mobile-deck="battle-command"
       data-poke-lounge-command-layout="heartgold"
     >
-      <div
-        className="flex items-center gap-[9px] rounded-t px-3 py-1 border-b-2 border-[#c1d8aa] bg-[#83ce7b]"
-        role="group"
-        aria-label={copy.mobile.party}
-      >
-        {getBattlePadParty(state.party).map(({ slotIndex, pokemon, status }) => (
-          <span
-            key={slotIndex}
-            className="size-[19px] shrink-0 rounded-full text-[19px] data-[active=true]:outline-2 data-[active=true]:outline-[#fff6aa] data-[active=true]:outline-offset-2"
-            role="img"
-            aria-label={`${slotIndex + 1}. ${
-              pokemon
-                ? `${pokemon.name} · ${
-                    status === "fainted"
-                      ? copy.game.statusLabel.fainted
-                      : `HP ${pokemon.currentHp}/${pokemon.maxHp}`
-                  }${pokemon.isCurrent ? ` · ${copy.game.currentBattler}` : ""}`
-                : copy.game.emptySlot
-            }`}
-            data-poke-lounge-party-ball={slotIndex}
-            data-state={status}
-            data-active={pokemon?.isCurrent || undefined}
-          >
-            <PartyBallIcon status={status} />
-          </span>
-        ))}
-      </div>
+      <BattlePartyBalls
+        copy={copy}
+        state={state}
+        className="rounded-t border-b-2 border-[#c1d8aa]"
+      />
       <div className="grid min-w-0 grid-cols-3 grid-rows-[minmax(96px,1.8fr)_minmax(64px,1fr)] gap-x-2 gap-y-2.5 px-2 pt-2 pb-2.5">
         {getBattlePadCommands(state.commands).map(command => (
           <button
@@ -368,24 +381,13 @@ export function MobileBattleMoveDeck({
   return (
     <div
       className={cn(
-        "mx-auto flex h-full min-h-0 w-full max-w-[560px] flex-col gap-0.5 font-sans text-[#17251c]",
+        "mx-auto flex h-full min-h-0 w-full max-w-[560px] flex-col gap-1 font-sans text-[#17251c]",
         // The league match page has no fixed dock height to measure; its deck grows instead.
         descriptions !== true && "[container:battle-moves/size]",
       )}
       data-poke-lounge-mobile-deck="battle-moves"
     >
-      <header className="flex shrink-0 items-center justify-between gap-2 pl-2">
-        <strong className="text-base">{copy.mobile.chooseMove}</strong>
-        <button
-          type="button"
-          className="inline-grid size-11 shrink-0 touch-manipulation place-items-center rounded-lg border-2 border-[#304550] bg-[#fffdf0] text-[#304550] enabled:hover:bg-white focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-[-3px] enabled:active:bg-[#dce7db] disabled:opacity-60"
-          onClick={() => onAction({ type: "go-back" })}
-          disabled={!state.canGoBack}
-          aria-label={copy.mobile.back}
-        >
-          <X size={24} strokeWidth={2.75} aria-hidden="true" />
-        </button>
-      </header>
+      <BattlePartyBalls copy={copy} state={state} className="shrink-0 rounded-md py-0.5" />
       <div
         className="grid min-h-0 flex-1 auto-rows-[minmax(max-content,1fr)] grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain [@container_battle-moves_(max-height:250px)]:gap-1"
         data-poke-lounge-mobile-option-grid="moves"
@@ -393,60 +395,60 @@ export function MobileBattleMoveDeck({
         {state.moves.map(move => {
           const details = getBattleMoveDetails(move, copy.locale);
           const notice = move.pp <= 0 ? text.ppEmpty : move.effectNotice;
+          const typeId = getRuntimePokemonMoveDetails(move.id)?.typeId;
           return (
             <button
               key={move.index}
               type="button"
-              className={cn(
-                "flex min-h-[72px] min-w-0 touch-manipulation flex-col justify-center gap-2 rounded-lg border-2 border-[#8fa697] bg-white px-2 py-1 text-left break-keep hover:bg-[#f4f9f0] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-[-3px] enabled:active:border-[#28583c] enabled:active:bg-[#dff0d6] disabled:cursor-default disabled:border-dashed disabled:bg-[#e7eddf] disabled:text-[#53634e] pointer-coarse:not-focus-visible:outline-none! [@container_battle-moves_(max-height:250px)]:gap-[3px] [@container_battle-moves_(min-height:380px)]:justify-start [@container_battle-moves_(min-height:380px)]:pt-3",
-                descriptions === true && "[@media(min-height:860px)]:justify-start",
-              )}
+              className="flex min-h-[76px] min-w-0 touch-manipulation rounded-[10px] border-2 border-[#343a36] bg-[linear-gradient(var(--move-type)_50%,color-mix(in_srgb,var(--move-type)_72%,black)_50%)] px-[7px] py-1 text-center break-keep hover:brightness-105 focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-[-3px] enabled:active:brightness-90 disabled:cursor-default disabled:opacity-60 disabled:grayscale pointer-coarse:not-focus-visible:outline-none!"
+              style={{ "--move-type": getMoveTypeColor(typeId) } as CSSProperties}
               disabled={move.disabled || !canChooseBattleAction(state)}
               data-selected={move.selected}
               onClick={() => onAction({ type: "select-move", index: move.index })}
             >
-              <span className="flex w-full min-w-0 items-center gap-1.5">
-                <MoveTypeLabel
-                  type={move.type}
-                  typeId={getRuntimePokemonMoveDetails(move.id)?.typeId}
-                  locale={copy.locale}
-                />
-                <strong className="min-w-0 text-lg leading-[1.15] font-bold [overflow-wrap:anywhere] [@container_battle-moves_(max-height:250px)]:text-base [@container_battle-moves_(max-width:340px)]:text-base">
-                  {move.name}
-                </strong>
-              </span>
-              <span className="grid w-full grid-cols-[1fr_1fr_auto] gap-1">
-                {[
-                  [labels.power, details.power],
-                  [labels.accuracy, details.accuracy],
-                  ["PP", `${move.pp}/${move.maxPp}`],
-                ].map(([label, value]) => (
-                  <span
-                    key={label}
-                    className="text-base leading-tight whitespace-nowrap tabular-nums [@container_battle-moves_(max-width:340px)]:text-[15px]"
-                  >
-                    <small className="block text-xs leading-tight text-[#4b5d52]">{label}</small>
-                    {value}
-                  </span>
-                ))}
-              </span>
-              {notice ? (
-                <small className="text-xs leading-tight font-bold text-[#8f3a20]">{notice}</small>
-              ) : null}
-              {descriptions ? (
-                <span
-                  data-poke-lounge-move-description="true"
+              <span className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[3px] bg-[#e3d8c3]">
+                <strong
                   className={cn(
-                    "text-sm leading-[1.4] text-[#3b4d42]",
-                    // Only where the whole text fits without pushing a move off the screen.
-                    descriptions === "compact"
-                      ? "hidden [@container_battle-moves_(min-height:380px)]:line-clamp-4"
-                      : "hidden [@media(min-height:860px)]:line-clamp-4",
+                    "flex min-h-[25px] flex-1 items-center justify-center bg-white px-1 text-lg leading-[1.1] font-bold [overflow-wrap:anywhere] [@container_battle-moves_(max-width:340px)]:text-base",
+                    // With a description below, the names keep one height across the cards.
+                    descriptions === "compact" &&
+                      "[@container_battle-moves_(min-height:380px)]:min-h-11 [@container_battle-moves_(min-height:380px)]:flex-none",
+                    descriptions === true &&
+                      "[@media(min-height:860px)]:min-h-11 [@media(min-height:860px)]:flex-none",
                   )}
                 >
-                  {details.description}
+                  {move.name}
+                </strong>
+                <span className="flex flex-1 flex-col items-center justify-center gap-0.5 px-1 py-0.5">
+                  <span className="flex w-full items-center justify-center gap-2">
+                    <MoveTypeLabel type={move.type} typeId={typeId} locale={copy.locale} />
+                    <span className="text-[15px] leading-tight font-bold whitespace-nowrap tabular-nums">
+                      PP {move.pp}/{move.maxPp}
+                    </span>
+                  </span>
+                  <span className="text-[13px] leading-tight whitespace-nowrap tabular-nums">
+                    {notice ?? (
+                      <>
+                        {labels.power} {details.power} · {labels.accuracy} {details.accuracy}
+                      </>
+                    )}
+                  </span>
+                  {descriptions ? (
+                    <span
+                      data-poke-lounge-move-description="true"
+                      className={cn(
+                        "text-[13px] leading-[1.35]",
+                        // Only where the whole text fits without pushing a move off the screen.
+                        descriptions === "compact"
+                          ? "hidden [@container_battle-moves_(min-height:380px)]:line-clamp-4"
+                          : "hidden [@media(min-height:860px)]:line-clamp-4",
+                      )}
+                    >
+                      {details.description}
+                    </span>
+                  ) : null}
                 </span>
-              ) : null}
+              </span>
             </button>
           );
         })}
@@ -460,6 +462,14 @@ export function MobileBattleMoveDeck({
           </span>
         ))}
       </div>
+      <button
+        type="button"
+        className="min-h-11 shrink-0 touch-manipulation rounded-[10px] border-2 border-[#343a36] bg-[linear-gradient(#2f77b0_50%,#285f90_50%)] text-lg font-bold text-white hover:brightness-105 focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-[-3px] enabled:active:brightness-90 disabled:opacity-60"
+        onClick={() => onAction({ type: "go-back" })}
+        disabled={!state.canGoBack}
+      >
+        {text.returnCommand}
+      </button>
     </div>
   );
 }
