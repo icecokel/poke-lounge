@@ -8,6 +8,7 @@ import { toHpSnapshot } from "@poke-lounge/battle/gen4/adventure";
 import type { Gen4Party } from "@poke-lounge/battle/gen4/types";
 import { BATTLE_MESSAGE_AUTO_ADVANCE_MS } from "@poke-lounge/battle/timing";
 import { getRuntimePokemonMoveDetails } from "@/components/poke-lounge/runtime/game/data/game-data-json";
+import { createBattleCryTracker } from "@/components/poke-lounge/runtime/game/battle/battle-audio";
 import { getBattlePokemonAssets } from "@/components/poke-lounge/runtime/game/battle/battle-pokemon-assets";
 import { localizePokemonName } from "@/components/poke-lounge/runtime/game/i18n/runtime-game-localization";
 import { BATTLE_LAYOUT } from "@/components/poke-lounge/runtime/game/battle/battle-layout";
@@ -53,6 +54,7 @@ export function createJudgedBattleController({
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
   let finished = false;
+  const cries = createBattleCryTracker();
   const participants = new Set<number>();
   const rememberParticipants = () => {
     participants.add(progress.frame.parties[0].activeSlotIndex);
@@ -81,6 +83,15 @@ export function createJudgedBattleController({
   }
   function publish() {
     if (disposed) return;
+    for (const side of [1, 0] as const) {
+      const party = visible[side];
+      const member = party.members.find(m => m.slotIndex === party.activeSlotIndex)!;
+      cries.update(
+        side === 0 ? "player" : "opponent",
+        `${member.slotIndex}:${member.speciesId}`,
+        member.currentHp! > 0 ? member.speciesId : null,
+      );
+    }
     const choices = getPlayerChoices(progress);
     const controls: MobileBattleUiState = {
       selectionKey: `${progress.inputs.length}:${phase}`,
@@ -314,6 +325,7 @@ export function createJudgedBattleController({
     dispose() {
       disposed = true;
       clearTimeout(timer);
+      cries.reset();
       store.clear();
     },
   };

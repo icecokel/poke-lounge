@@ -17,6 +17,9 @@ export const POKE_LOUNGE_AUDIO_MANIFEST_PATH = "/assets/poke-lounge/audio/audio-
 const MAX_PRELOADED_BYTES = 750_000;
 const AUDIO_LOAD_RETRY_COOLDOWN_MS = 5_000;
 const POKE_LOUNGE_AUDIO_MANIFEST_VERSION = 2;
+const POKE_LOUNGE_CRY_BASE_PATH = "/assets/poke-lounge/audio/cries";
+const POKE_LOUNGE_CRY_SPECIES_COUNT = 493;
+const POKE_LOUNGE_CRY_DEFAULT_VOLUME = 0.45;
 
 const POKE_LOUNGE_SFX_IDS = [
   "button-confirm",
@@ -66,6 +69,7 @@ const htmlAudioGains = new WeakMap<HTMLAudioElement, GainNode>();
 const htmlAudioSourceNodes = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
 const audioLoadFailedAtMs = new Map<PokeLoungeAudioItemId, number>();
 const audioObjectUrls = new Map<PokeLoungeAudioItemId, string>();
+const cryBufferPromises = new Map<number, Promise<AudioBuffer | null>>();
 const activeBufferSources = new Set<AudioBufferSourceNode>();
 const activeHtmlAudioElements = new Set<HTMLAudioElement>();
 let appleMobileBgmAudio: HTMLAudioElement | null = null;
@@ -167,6 +171,29 @@ export function playPokeLoungeSfx(id: PokeLoungeSfxId, options: { volume?: numbe
     return;
   }
   void playPokeLoungeSfxAsync(id, options, playbackGeneration);
+}
+
+/**
+ * Cries are fetched one species at a time: 493 files are too many for the preloaded manifest,
+ * and a battle only ever needs the few species that actually appear.
+ */
+export function playPokeLoungeCry(speciesId: number, options: { volume?: number } = {}): void {
+  if (
+    muted ||
+    typeof window === "undefined" ||
+    !Number.isInteger(speciesId) ||
+    speciesId < 1 ||
+    speciesId > POKE_LOUNGE_CRY_SPECIES_COUNT
+  ) {
+    return;
+  }
+  void playPokeLoungeCryAsync(
+    speciesId,
+    options.volume ?? POKE_LOUNGE_CRY_DEFAULT_VOLUME,
+    playbackGeneration,
+  ).catch(function handleRejected() {
+    return undefined;
+  });
 }
 
 export function playPokeLoungeBgm(id: PokeLoungeBgmId, options: { volume?: number } = {}): void {
@@ -354,6 +381,81 @@ async function playPokeLoungeSfxAsync(
       return undefined;
     });
   }
+}
+
+async function playPokeLoungeCryAsync(
+  speciesId: number,
+  volume: number,
+  generation: number,
+): Promise<void> {
+  const src = `${POKE_LOUNGE_CRY_BASE_PATH}/${speciesId}.mp3`;
+  const context = getAudioContext();
+  if (context?.state === "suspended") {
+    await context.resume().catch(function handleRejected() {
+      return undefined;
+    });
+  }
+
+  if (context?.state === "running") {
+    const buffer = await loadCryBuffer(speciesId, src);
+    if (generation !== playbackGeneration) {
+      return;
+    }
+    if (buffer) {
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      gain.gain.value = clampVolume(volume);
+      source.buffer = buffer;
+      source.connect(gain);
+      gain.connect(getMasterGain(context) ?? context.destination);
+      activeBufferSources.add(source);
+      source.onended = function callback() {
+        activeBufferSources.delete(source);
+        source.disconnect();
+      };
+      source.start();
+      return;
+    }
+  }
+
+  if (generation !== playbackGeneration) {
+    return;
+  }
+  const audio = new Audio(src);
+  audio.setAttribute("playsinline", "");
+  setHtmlAudioElementVolume(audio, volume);
+  activeHtmlAudioElements.add(audio);
+  const release = function handleEvent() {
+    activeHtmlAudioElements.delete(audio);
+    releaseHtmlAudioNodes(audio);
+  };
+  audio.addEventListener("ended", release, { once: true });
+  audio.addEventListener("error", release, { once: true });
+  await audio.play().catch(release);
+}
+
+function loadCryBuffer(speciesId: number, src: string): Promise<AudioBuffer | null> {
+  const cached = cryBufferPromises.get(speciesId);
+  if (cached) {
+    return cached;
+  }
+
+  const promise = fetch(src)
+    .then(function handleResolved(response) {
+      if (!response.ok) {
+        throw new Error(`Failed to load Poke Lounge cry: ${src}`);
+      }
+      return response.arrayBuffer();
+    })
+    .then(decodeAudioData)
+    .catch(function handleRejected() {
+      // 실패는 캐시하지 않아 다음 등장 때 다시 받는다.
+      cryBufferPromises.delete(speciesId);
+      return null;
+    });
+  cryBufferPromises.set(speciesId, promise);
+
+  return promise;
 }
 
 async function playPokeLoungeBgmAsync(

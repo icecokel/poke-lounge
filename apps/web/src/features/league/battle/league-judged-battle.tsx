@@ -8,7 +8,7 @@ import { MobileBattleDeck } from "@/components/poke-lounge/mobile/mobile-battle-
 import { getPokeLoungeCopy } from "@/components/poke-lounge/poke-lounge-copy";
 import { Button } from "@/components/ui/button";
 import type { LeagueJudgedBattleProps } from "../contract";
-import { LeadPicker } from "./lead-picker";
+import { LeadPicker, TrainerPortrait } from "./lead-picker";
 import { createJudgedBattleController } from "./judged-battle-controller";
 import { getLeagueCopy, leagueText } from "../shell/copy";
 import styles from "../shell/league-frame.module.css";
@@ -106,6 +106,7 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
         opponent={init.opponent}
         opponentName={opponent.displayName}
         opponentClassName={opponent.className}
+        opponentNpcKey={opponent.npcKey}
         matchLabel={matchLabel}
         onChoose={leadSlot => setSelection({ leadSlot, init, opponentName: opponent.displayName })}
         onAbort={() => callbacks.current.onAbort()}
@@ -118,9 +119,12 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
       tabIndex={-1}
       className={`poke-lounge-runtime grid gap-3 ${styles.judgedBattle}`}
     >
-      <h2 className="font-bold">
-        {matchLabel} · {opponent.className && `${opponent.className} `}
-        {opponent.displayName}
+      <h2 className="flex items-center gap-2 font-bold">
+        <TrainerPortrait npcKey={opponent.npcKey} className="size-8 object-cover object-top" />
+        <span>
+          {matchLabel} · {opponent.className && `${opponent.className} `}
+          {opponent.displayName}
+        </span>
       </h2>
       {/* The battle scrolls to the top when it starts; the 4:3 frame is capped by the height left
           under its title, so a short landscape screen sees the whole battle and its panel. */}
