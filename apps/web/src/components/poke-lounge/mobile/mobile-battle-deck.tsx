@@ -1,6 +1,7 @@
 "use client";
 import { POKE_LOUNGE_CLOCK_REFRESH_INTERVAL_MS } from "@poke-lounge/battle/timing";
 
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { PokeLoungeCopy } from "../poke-lounge-copy";
 import type {
@@ -366,12 +367,12 @@ export function MobileBattleMoveDeck({
         <strong>{copy.mobile.chooseMove}</strong>
         <button
           type="button"
-          className="inline-flex min-h-12 min-w-12 touch-manipulation items-center justify-center gap-1.5 rounded-[7px] border-2 border-[#304550] bg-[linear-gradient(#fffdf0_50%,#dce7db_50%)] px-3 py-2 font-bold text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#304550] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 disabled:opacity-60"
+          className="inline-grid size-12 shrink-0 touch-manipulation place-items-center rounded-[7px] border-2 border-[#304550] bg-[linear-gradient(#fffdf0_50%,#dce7db_50%)] text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#304550] enabled:hover:bg-[linear-gradient(#fffef6_50%,#e6eee3_50%)] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 enabled:active:translate-y-px enabled:active:shadow-[inset_0_0_0_2px_#fffdf0,0_1px_0_#304550] disabled:opacity-60"
           onClick={() => onAction({ type: "go-back" })}
           disabled={!state.canGoBack}
           aria-label={copy.mobile.back}
         >
-          ‹ {copy.mobile.back}
+          <X size={28} strokeWidth={2.75} aria-hidden="true" />
         </button>
       </header>
       <div

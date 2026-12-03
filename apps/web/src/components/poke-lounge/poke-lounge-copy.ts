@@ -115,33 +115,20 @@ export interface PokeLoungeCopy {
   };
   mobile: {
     exploreDeckLabel: string;
-    exploreHint: string;
     battleDeckLabel: string;
-    moveUp: string;
-    moveLeft: string;
-    moveRight: string;
-    moveDown: string;
     interact: string;
-    bag: string;
-    menu: string;
-    next: string;
     back: string;
     fight: string;
     party: string;
     run: string;
     chooseMove: string;
     chooseParty: string;
-    chooseItem: string;
-    replaceMove: string;
-    moveReplacementPrompt(pokemonName: string, newMoveName: string): string;
     forgetMove: string;
     doNotLearnMove: string;
-    confirmMoveReplacement: string;
     help: string;
     battleHelpChoose: string;
     battleHelpAdvance: string;
     battleHelpBack: string;
-    use: string;
     deposit: string;
     withdraw: string;
     pcSwap: string;
@@ -411,35 +398,21 @@ const KOREAN_COPY: PokeLoungeCopy = {
   },
   mobile: {
     exploreDeckLabel: "필드 조작",
-    exploreHint: "방향 이동 · A 상호작용",
     battleDeckLabel: "전투 조작",
-    moveUp: "위로 이동",
-    moveLeft: "왼쪽으로 이동",
-    moveRight: "오른쪽으로 이동",
-    moveDown: "아래로 이동",
     interact: "대화",
-    bag: "가방",
-    menu: "메뉴",
-    next: "다음",
     back: "뒤로",
     fight: "싸운다",
     party: "포켓몬",
     run: "도망",
     chooseMove: "기술 선택",
     chooseParty: "포켓몬 교체",
-    chooseItem: "아이템 선택",
-    replaceMove: "잊을 기술 선택",
-    moveReplacementPrompt: (pokemonName, newMoveName) =>
-      `${pokemonName}의 새 기술 ${newMoveName}. 잊을 기술을 선택하세요.`,
     forgetMove: "이 기술을 잊기",
     doNotLearnMove: "배우지 않기",
-    confirmMoveReplacement: "선택한 기술 잊기",
     help: "조작 안내",
     battleHelpChoose:
       "화면의 싸운다·몬스터볼·포켓몬·도망 버튼으로 행동을 선택합니다. 몬스터볼은 야생전에서 무한히 사용할 수 있습니다.",
     battleHelpAdvance: "전투 문구는 자동으로 진행됩니다. 결과 화면에서만 확인을 누릅니다.",
-    battleHelpBack: "기술·포켓몬 선택에서 이전 화면으로 돌아갑니다.",
-    use: "사용",
+    battleHelpBack: "기술 선택에서는 ×, 포켓몬 선택에서는 뒤로 버튼을 누릅니다.",
     deposit: "보관",
     withdraw: "데려오기",
     pcSwap: "교체하기",
@@ -730,35 +703,21 @@ const ENGLISH_COPY: PokeLoungeCopy = {
   },
   mobile: {
     exploreDeckLabel: "Field controls",
-    exploreHint: "Move · A to interact",
     battleDeckLabel: "Battle controls",
-    moveUp: "Move up",
-    moveLeft: "Move left",
-    moveRight: "Move right",
-    moveDown: "Move down",
     interact: "Talk",
-    bag: "Bag",
-    menu: "Menu",
-    next: "Next",
     back: "Back",
     fight: "Fight",
     party: "Pokémon",
     run: "Run",
     chooseMove: "Choose a move",
     chooseParty: "Choose Pokémon",
-    chooseItem: "Choose an item",
-    replaceMove: "Choose a move to forget",
-    moveReplacementPrompt: (pokemonName, newMoveName) =>
-      `${pokemonName} can learn ${newMoveName}. Choose a move to forget.`,
     forgetMove: "Forget this move",
     doNotLearnMove: "Do not learn",
-    confirmMoveReplacement: "Forget selected move",
     help: "Controls",
     battleHelpChoose:
       "Choose Fight, Poké Ball, Pokémon, or Run. Poké Balls are unlimited in wild battles.",
     battleHelpAdvance: "Battle messages advance automatically. Confirm only the final result.",
-    battleHelpBack: "Return from move or Pokémon selection with Back.",
-    use: "Use",
+    battleHelpBack: "Tap × in move selection or Back in Pokémon selection.",
     deposit: "Store",
     withdraw: "Take out",
     pcSwap: "Swap",
@@ -1051,35 +1010,21 @@ const JAPANESE_COPY: PokeLoungeCopy = {
   },
   mobile: {
     exploreDeckLabel: "フィールド操作",
-    exploreHint: "方向で移動 · Aで話す",
     battleDeckLabel: "バトル操作",
-    moveUp: "上へ移動",
-    moveLeft: "左へ移動",
-    moveRight: "右へ移動",
-    moveDown: "下へ移動",
     interact: "話す",
-    bag: "バッグ",
-    menu: "メニュー",
-    next: "次へ",
     back: "戻る",
     fight: "たたかう",
     party: "ポケモン",
     run: "にげる",
     chooseMove: "わざを選ぶ",
     chooseParty: "ポケモンを交代",
-    chooseItem: "どうぐを選ぶ",
-    replaceMove: "忘れるわざを選ぶ",
-    moveReplacementPrompt: (pokemonName, newMoveName) =>
-      `${pokemonName}は${newMoveName}を覚えられます。忘れるわざを選んでください。`,
     forgetMove: "このわざを忘れる",
     doNotLearnMove: "覚えない",
-    confirmMoveReplacement: "選んだわざを忘れる",
     help: "操作ガイド",
     battleHelpChoose:
       "「たたかう」「モンスターボール」「ポケモン」「にげる」のボタンで行動を選びます。野生戦ではモンスターボールを無制限に使えます。",
     battleHelpAdvance: "バトルメッセージは自動で進みます。結果画面でのみ確認を押します。",
-    battleHelpBack: "わざ・ポケモン選択から「戻る」で前の画面に戻ります。",
-    use: "使う",
+    battleHelpBack: "わざ選択では「×」、ポケモン選択では「戻る」を押します。",
     deposit: "預ける",
     withdraw: "連れ出す",
     pcSwap: "入れ替える",
