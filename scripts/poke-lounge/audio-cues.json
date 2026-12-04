@@ -73,7 +73,7 @@
       "sequenceIndex": 1028,
       "gain": 0.34,
       "defaultVolume": 0.1,
-      "bitrate": "64k",
+      "bitrate": "56k",
       "loop": true
     },
     {
@@ -82,7 +82,7 @@
       "sequenceIndex": 1116,
       "gain": 0.38,
       "defaultVolume": 0.2,
-      "bitrate": "64k",
+      "bitrate": "56k",
       "loop": true
     }
   ]

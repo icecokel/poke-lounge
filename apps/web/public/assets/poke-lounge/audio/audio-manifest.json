@@ -6,7 +6,7 @@
       "id": "field-day",
       "loopEndMs": 58592.472,
       "loopStartMs": 8051.791,
-      "sizeBytes": 478816,
+      "sizeBytes": 418995,
       "source": {
         "sdatPath": "data/sound/gs_sound_data.sdat",
         "sequenceIndex": 1028,
@@ -20,7 +20,7 @@
       "id": "wild-battle",
       "loopEndMs": 52752.2,
       "loopStartMs": 16037.71,
-      "sizeBytes": 432213,
+      "sizeBytes": 378218,
       "source": {
         "sdatPath": "data/sound/gs_sound_data.sdat",
         "sequenceIndex": 1116,
