@@ -397,9 +397,9 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     session.store.getCurrentLocalPlayer().deferredMoveLearnings?.length
   )
     return (
-      <div className="px-[14px] pt-[14px]" data-league-wide>
-        <BadgeMoveLearning session={session} copy={copy} runtime={runtime} />
-      </div>
+      <LeagueMobileFieldShell>
+        <BadgeMoveLearning session={session} locale={runtime.locale} />
+      </LeagueMobileFieldShell>
     );
   return (
     <LeagueMobileFieldShell>

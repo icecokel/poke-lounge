@@ -57,8 +57,8 @@ export function createAuthoritativeEffectSequence(
 }
 
 export function createLocalEffectSequence(
-  previous: BattleScreenState,
-  next: BattleScreenState,
+  previous: Pick<BattleScreenState, "messageHpSnapshots">,
+  next: Pick<BattleScreenState, "messageHpSnapshots">,
   statuses: Record<"player" | "opponent", BattlePokemonStatus>,
 ): QueuedBattleEffect[] {
   const snapshot = next.messageHpSnapshots?.[0];

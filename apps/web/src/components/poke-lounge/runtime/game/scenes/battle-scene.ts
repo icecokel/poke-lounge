@@ -105,8 +105,10 @@ import type {
   BattlePokemon,
   BattlePokemonStatus,
   BattleScreenState,
+  BattleSpriteRef,
 } from "../battle/battle-types";
 import type {
+  BattleEvolutionPresentation,
   BattlePresentationState,
   BattleSpritePresentation,
   BattleUiStore,
@@ -382,6 +384,66 @@ export function getVisibleBoundsContainedBattleSpriteRenderBox(
     y: Math.round(container.y + container.height + (sourceCenterY - visibleBottomY) * scale),
     width: Math.max(1, Math.round(BATTLE_SPRITE_SOURCE_SIZE.width * scale)),
     height: Math.max(1, Math.round(BATTLE_SPRITE_SOURCE_SIZE.height * scale)),
+  };
+}
+
+/** Moves both battlers with the running move or status effect. */
+export function applyBattleEffectMotion(
+  presentation: Pick<BattlePresentationState, "player" | "opponent">,
+  effect: ActiveBattleEffect | null,
+  reducedMotion: boolean,
+): void {
+  const neutral = { player: presentation.player.sprite, opponent: presentation.opponent.sprite };
+  for (const side of BATTLE_HP_SIDES) {
+    const sprite = neutral[side];
+    const motion = getEffectActorMotion(
+      effect,
+      side,
+      sprite,
+      neutral[side === "player" ? "opponent" : "player"],
+      reducedMotion,
+    );
+    presentation[side].sprite = {
+      ...sprite,
+      effectOriginX: sprite.x,
+      effectOriginY: sprite.y,
+      x: sprite.x + motion.x,
+      y: sprite.y + motion.y,
+      width: sprite.width * motion.scale,
+      height: sprite.height * motion.scale,
+      alpha: sprite.alpha * motion.alpha,
+      effectRotation: motion.rotation,
+      effectTint: motion.tint,
+    };
+  }
+}
+
+export function createEvolutionPresentation(
+  from: BattleSpriteRef,
+  to: BattleSpriteRef,
+  animationProgress: number,
+): BattleEvolutionPresentation {
+  const progress = clampUnit(animationProgress);
+  const frame = resolveRomEvolutionAnimationFrame(progress);
+  const sprite = frame.pokemon === "from" ? from : to;
+  const renderBox = getVisibleBoundsContainedBattleSpriteRenderBox(
+    { x: 88, y: 40, width: 80, height: 80 },
+    getBattlePokemonAlphaBounds(sprite),
+  );
+
+  return {
+    flashAlpha: frame.flashAlpha,
+    progress,
+    silhouetteAlpha: frame.silhouetteAlpha,
+    sprite: {
+      alpha: 1,
+      height: renderBox.height * frame.scale,
+      sprite,
+      tint: null,
+      width: renderBox.width * frame.scale,
+      x: renderBox.x,
+      y: renderBox.y,
+    },
   };
 }
 
@@ -1159,30 +1221,7 @@ export class BattleController {
         status: this.displayedStatus.player,
       },
     };
-    const neutral = { player: presentation.player.sprite, opponent: presentation.opponent.sprite };
-    const reduced = this.prefersReducedMotion();
-    for (const side of BATTLE_HP_SIDES) {
-      const sprite = neutral[side];
-      const motion = getEffectActorMotion(
-        this.activeBattleEffect,
-        side,
-        sprite,
-        neutral[side === "player" ? "opponent" : "player"],
-        reduced,
-      );
-      presentation[side].sprite = {
-        ...sprite,
-        effectOriginX: sprite.x,
-        effectOriginY: sprite.y,
-        x: sprite.x + motion.x,
-        y: sprite.y + motion.y,
-        width: sprite.width * motion.scale,
-        height: sprite.height * motion.scale,
-        alpha: sprite.alpha * motion.alpha,
-        effectRotation: motion.rotation,
-        effectTint: motion.tint,
-      };
-    }
+    applyBattleEffectMotion(presentation, this.activeBattleEffect, this.prefersReducedMotion());
     return presentation;
   }
 
@@ -1253,28 +1292,11 @@ export class BattleController {
       return null;
     }
 
-    const progress = clampUnit(this.evolutionAnimationProgress);
-    const frame = resolveRomEvolutionAnimationFrame(progress);
-    const pokemon = frame.pokemon === "from" ? transition.fromPokemon : transition.toPokemon;
-    const sprite = pokemon.frontSprite;
-    const renderBox = getVisibleBoundsContainedBattleSpriteRenderBox(
-      { x: 88, y: 40, width: 80, height: 80 },
-      getBattlePokemonAlphaBounds(sprite),
+    return createEvolutionPresentation(
+      transition.fromPokemon.frontSprite,
+      transition.toPokemon.frontSprite,
+      this.evolutionAnimationProgress,
     );
-
-    return {
-      flashAlpha: frame.flashAlpha,
-      progress,
-      silhouetteAlpha: frame.silhouetteAlpha,
-      sprite: this.createBattleSpritePresentation({
-        alpha: 1,
-        height: renderBox.height * frame.scale,
-        sprite,
-        width: renderBox.width * frame.scale,
-        x: renderBox.x,
-        y: renderBox.y,
-      }),
-    };
   }
 
   private getShortcutGuideInputMode(): ShortcutGuideInputMode {

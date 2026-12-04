@@ -25,6 +25,13 @@ import {
 } from "@poke-lounge/battle/adventure/battle/wild-battle-factory";
 import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/player-helpers";
 import { getRuntimePokemonData } from "@poke-lounge/battle/adventure/data/game-data-json";
+import { formatWildVictoryRewardMessage } from "@poke-lounge/battle/adventure/battle/battle-logic";
+import { formatRomEvolutionStartMessage } from "@poke-lounge/battle/adventure/battle/evolution-presentation";
+import { formatLearnedMoveMessage } from "@poke-lounge/battle/adventure/battle/level-up-moves";
+import { withSubjectParticle, withTopicParticle } from "@poke-lounge/battle/battle-message-text";
+import { getPokeLoungeCopy } from "@/components/poke-lounge/poke-lounge-copy";
+import { MobileTaskScreen } from "@/components/poke-lounge/mobile/mobile-task-screen";
+import { MoveLearningPanel } from "@/components/poke-lounge/runtime/game/ui/move-learning-panel";
 import { LeagueApiError, withLeagueRetry } from "../api/core";
 import { localizeGymName } from "./gym-name";
 import {
@@ -33,7 +40,13 @@ import {
   type BadgeBattleView,
   type BadgeSubmission,
 } from "../api/growth";
-import type { LeagueGrowthScreenProps, LeagueJudgedBattleProps } from "../contract";
+import type {
+  LeagueBattleVictory,
+  LeagueBattleVictoryStep,
+  LeagueGrowthScreenProps,
+  LeagueJudgedBattleProps,
+  LeagueLocale,
+} from "../contract";
 import { buildLeaguePartyClaim } from "./claim";
 import type { GrowthSession } from "./league-growth-screen";
 import type { GrowthCopy } from "./copy";
@@ -46,12 +59,14 @@ function applyBadgeGrowth(
   participants: number[],
   won: boolean,
   runtime: LeagueGrowthScreenProps["runtime"],
-) {
+): LeagueBattleVictoryStep[] {
   const player = session.store.getCurrentLocalPlayer();
   if (!won) {
     session.store.healCurrentParty();
-    return;
+    return [];
   }
+  const rewards: LeagueBattleVictoryStep[] = [];
+  const progressions: LeagueBattleVictoryStep[] = [];
   const perOpponent = new Map<number, Set<number>>();
   function seen(opponent: number, slot: number) {
     let set = perOpponent.get(opponent);
@@ -92,11 +107,12 @@ function applyBadgeGrowth(
     if (!pokemon || !final) return slot;
     const growthRate =
       pokemon.growthRate ?? getRuntimePokemonSpeciesGrowthRate(pokemon.speciesId) ?? 0;
+    const gainedExperience = gainBySlot.get(slot.slotIndex) ?? 0;
     const gain = applyExperienceGain({
       currentExperience: pokemon.experience ?? 0,
       currentLevel: pokemon.level,
       growthRate,
-      gainedExperience: gainBySlot.get(slot.slotIndex) ?? 0,
+      gainedExperience,
     });
     if (gain.level === 100)
       gain.experience = getRuntimeGrowthExperienceTable(growthRate)[100] ?? gain.experience;
@@ -116,6 +132,39 @@ function applyBadgeGrowth(
       pokemonData: getRuntimePokemonData(),
       previousLevel: pokemon.level,
     });
+    if (gainedExperience > 0)
+      rewards.push({ text: formatWildVictoryRewardMessage(pokemon.name, gainedExperience) });
+    if (gain.levelsGained > 0)
+      rewards.push({
+        text: `${withTopicParticle(pokemon.name)} Lv.${withSubjectParticle(gain.level)} 되었다!`,
+      });
+    const evolved = result.pokemon.speciesId !== pokemon.speciesId;
+    const learned = result.pokemon.moves?.filter(
+      move => !pokemon.moves?.some(known => known.id === move.id),
+    );
+    for (const text of result.messages) {
+      const pokemonNames = [pokemon.name, result.pokemon.name];
+      const move = learned?.find(move =>
+        pokemonNames.some(name => text === formatLearnedMoveMessage(name, move.name)),
+      );
+      progressions.push({
+        text,
+        learnedMove: move && {
+          pokemonName: text.startsWith(pokemon.name) ? pokemon.name : result.pokemon.name,
+          newMoveId: move.id,
+          newMoveName: move.name,
+          newMoveMaxPp: move.maxPp,
+        },
+        evolution:
+          evolved && text === formatRomEvolutionStartMessage(pokemon.name)
+            ? {
+                slotIndex: slot.slotIndex,
+                fromSpeciesId: pokemon.speciesId,
+                toSpeciesId: result.pokemon.speciesId,
+              }
+            : undefined,
+      });
+    }
     const stats = createStoredBattlePokemon({
       pokemon: result.pokemon,
       personalRecords: runtime.runtimeAssets.json.get(
@@ -155,6 +204,7 @@ function applyBadgeGrowth(
     activePartySlotIndex: end.activeSlotIndex,
     deferredMoveLearnings: pending,
   });
+  return [...rewards, { text: "승리했다!" }, ...progressions];
 }
 export function BadgeFlow({
   session,
@@ -182,6 +232,9 @@ export function BadgeFlow({
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [retired, setRetired] = useState(false);
+  const [victory, setVictory] = useState<LeagueBattleVictory>();
+  // The battle stays on screen until a failed submission replaces it with the retry notice.
+  const [battleClosed, setBattleClosed] = useState(false);
   const applied = useRef(false);
   const submitting = useRef(false);
   useEffect(() => {
@@ -245,7 +298,7 @@ export function BadgeFlow({
       const response = await withLeagueRetry(() => submitLeagueBadge(battle.battleId, body));
       if (applied.current) return;
       applied.current = true;
-      applyBadgeGrowth(
+      const steps = applyBadgeGrowth(
         session,
         result.progress,
         result.participants,
@@ -255,10 +308,16 @@ export function BadgeFlow({
       session.storage.updateLeague(l => {
         l.badges = response.run.badges;
       });
-      onDone(
-        `${response.status !== local.status || response.measure.endHash !== local.endHash ? copy.serverResult + " · " : ""}${response.status === "won" ? copy.victory : copy.defeat}`,
-      );
+      // Keeps this render's onDone: it compares the badge count from before the battle.
+      const done = () =>
+        onDone(
+          `${response.status !== local.status || response.measure.endHash !== local.endHash ? copy.serverResult + " · " : ""}${response.status === "won" ? copy.victory : copy.defeat}`,
+        );
+      if (steps.length > 0 && !battleClosed)
+        setVictory({ player: session.store.getCurrentLocalPlayer(), steps, onDone: done });
+      else done();
     } catch (error) {
+      setBattleClosed(true);
       if (error instanceof LeagueApiError && error.code === "LEAGUE_RUN_NOT_ACTIVE") onRunClosed();
       else if (
         error instanceof LeagueApiError &&
@@ -272,7 +331,7 @@ export function BadgeFlow({
       setBusy(false);
     }
   }
-  if (finished)
+  if (finished && battleClosed)
     return (
       <LeagueMobileFieldNotice>
         <div className="space-y-4" aria-live="polite">
@@ -334,6 +393,7 @@ export function BadgeFlow({
       growthPlayer={session.store.getCurrentLocalPlayer()}
       // Not "badge N/8": the badge is only earned by winning this battle.
       matchLabel={copy.gymTitle(battle.badgeIndex)}
+      victory={victory}
       onFinished={result => {
         setFinished(result);
         void submit(result);
@@ -343,15 +403,15 @@ export function BadgeFlow({
   );
 }
 
+/** Offers a move left unchosen by a badge or interrupted wild battle, on the wild battle's screen. */
 export function BadgeMoveLearning({
   session,
-  copy,
-  runtime,
+  locale,
 }: {
   session: GrowthSession;
-  copy: GrowthCopy;
-  runtime: LeagueGrowthScreenProps["runtime"];
+  locale: LeagueLocale;
 }) {
+  const [chosen, setChosen] = useState<number | null>(null);
   const player = session.store.getCurrentLocalPlayer();
   const learning = player.deferredMoveLearnings?.[0];
   if (!learning) return null;
@@ -359,28 +419,38 @@ export function BadgeMoveLearning({
     ...player.party.flatMap(s => (s.pokemon ? [s.pokemon] : [])),
     ...player.pokemonBox,
   ].find(p => getPokemonIdentityKey(p) === learning.pokemonKey);
+  const copy = getPokeLoungeCopy(locale);
+  const resolve = (index: number | null) => {
+    setChosen(null);
+    session.store.resolveDeferredMoveLearning(learning, index);
+  };
   return (
-    <section className="space-y-4 rounded border p-5">
-      <h2>
-        {pokemon ? localizePokemonName(pokemon.name, runtime.locale) : copy.party} · {copy.moves}
-      </h2>
-      <p>{localizeMoveName(learning.move.name, runtime.locale)}</p>
-      {pokemon?.moves?.map((move, index) => (
-        <button
-          className="mr-3 rounded border px-4 py-2"
-          key={move.id}
-          onClick={() => session.store.resolveDeferredMoveLearning(learning, index)}
-        >
-          {localizeMoveName(move.name, runtime.locale)} →{" "}
-          {localizeMoveName(learning.move.name, runtime.locale)}
-        </button>
-      ))}
-      <button
-        className="rounded border px-4 py-2"
-        onClick={() => session.store.resolveDeferredMoveLearning(learning, null)}
-      >
-        {copy.skip}
-      </button>
-    </section>
+    <MobileTaskScreen
+      title={copy.game.moveReplacementTitle}
+      name="battle-move-replacement"
+      backLabel={copy.mobile.back}
+    >
+      <MoveLearningPanel
+        key={`${learning.pokemonKey}:${learning.move.id}`}
+        copy={copy}
+        className="h-full"
+        pending={{
+          pokemonName: localizePokemonName(pokemon?.name ?? "", locale),
+          newMoveId: learning.move.id,
+          newMoveName: localizeMoveName(learning.move.name, locale),
+          newMoveMaxPp: learning.move.maxPp,
+          confirmationIndex: chosen,
+        }}
+        moves={(pokemon?.moves ?? []).map((move, index) => ({
+          ...move,
+          index,
+          name: localizeMoveName(move.name, locale),
+        }))}
+        onSelect={setChosen}
+        onConfirm={() => resolve(chosen)}
+        onCancel={() => setChosen(null)}
+        onSkip={() => resolve(null)}
+      />
+    </MobileTaskScreen>
   );
 }

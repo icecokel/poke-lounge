@@ -5,7 +5,6 @@ export function subjectParticle(name: string): string {
   return code >= 0xac00 && code <= 0xd7a3 ? ((code - 0xac00) % 28 !== 0 ? "이" : "가") : "이(가)";
 }
 const ko = {
-  skip: "배우지 않기",
   nickname: "리그 닉네임",
   nicknameHelp: "2~12자 · 한글, 영문, 숫자, 일본어, _",
   confirm: "확인",
@@ -94,10 +93,8 @@ const ko = {
   maxMints: "더 잡을 수 없습니다.",
   choose: "선택",
   hp: "HP",
-  moves: "기술",
 };
 const en: typeof ko = {
-  skip: "Skip learning",
   nickname: "League nickname",
   nicknameHelp: "2–12 characters · Korean, Latin, digits, Japanese, _",
   confirm: "Confirm",
@@ -185,10 +182,8 @@ const en: typeof ko = {
   maxMints: "You cannot catch any more Pokémon.",
   choose: "Choose",
   hp: "HP",
-  moves: "Moves",
 };
 const ja: typeof ko = {
-  skip: "覚えない",
   nickname: "リーグのニックネーム",
   nicknameHelp: "2〜12文字 · 韓国語、英字、数字、日本語、_",
   confirm: "決定",
@@ -275,7 +270,6 @@ const ja: typeof ko = {
   maxMints: "これ以上捕まえられません。",
   choose: "選ぶ",
   hp: "HP",
-  moves: "わざ",
 };
 export function growthCopy(locale: LeagueLocale) {
   return locale === "ja-JP" ? ja : locale === "en-US" ? en : ko;

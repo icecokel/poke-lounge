@@ -11,6 +11,7 @@ import type { LeagueMatchInit, LeagueMatchProgress } from "@poke-lounge/battle/l
 import type { LeagueGrowthView } from "@poke-lounge/battle/league/growth/contract";
 import type { AccountProvider } from "@/components/poke-lounge/runtime/game/network/account-session";
 import type { LocalPlayerState } from "@/features/poke-lounge/contracts/game-state";
+import type { MoveLearningSummary } from "@/features/poke-lounge/contracts/move-learning";
 
 export type LeagueLocale = "ko-KR" | "en-US" | "ja-JP";
 export interface LeagueRuntime {
@@ -84,6 +85,18 @@ export interface MeView {
 }
 export type MintedMon = LeagueMintedMon;
 
+/** Growth shown in the battle after the server confirms a badge win. */
+export interface LeagueBattleVictory {
+  player: Pick<LocalPlayerState, "displayName" | "party">;
+  steps: LeagueBattleVictoryStep[];
+  onDone(): void;
+}
+export interface LeagueBattleVictoryStep {
+  text: string;
+  learnedMove?: MoveLearningSummary;
+  evolution?: { slotIndex: number; fromSpeciesId: number; toSpeciesId: number };
+}
+
 export interface LeagueJudgedBattleProps {
   mode: "badge" | "league";
   runtime: LeagueRuntime;
@@ -93,6 +106,7 @@ export interface LeagueJudgedBattleProps {
   /** Growth save data for the badge battle HUD. */
   growthPlayer?: Pick<LocalPlayerState, "displayName" | "party">;
   matchLabel?: string;
+  victory?: LeagueBattleVictory;
   onFinished(result: {
     progress: LeagueMatchProgress;
     leadSlot: number;

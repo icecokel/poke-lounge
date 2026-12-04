@@ -32,7 +32,21 @@ import {
   getRomHitFrame,
   ROM_HIT_DURATION_MS,
 } from "@/components/poke-lounge/runtime/game/battle/rom-hit-animation";
-import { getVisibleBoundsAlignedBattleSpriteRenderBox } from "@/components/poke-lounge/runtime/game/scenes/battle-scene";
+import {
+  createLocalEffectSequence,
+  type QueuedBattleEffect,
+} from "@/components/poke-lounge/runtime/game/battle/battle-effect-sequence";
+import { ROM_EVOLUTION_ANIMATION_DURATION_MS } from "@/components/poke-lounge/runtime/game/battle/evolution-presentation";
+import {
+  getBattleEffectTiming,
+  type ActiveBattleEffect,
+} from "@/components/poke-lounge/runtime/game/battle/move-animation-model";
+import {
+  applyBattleEffectMotion,
+  createEvolutionPresentation,
+  getVisibleBoundsAlignedBattleSpriteRenderBox,
+} from "@/components/poke-lounge/runtime/game/scenes/battle-scene";
+import { hasPokeLoungeMobileFullscreenScene } from "@/components/poke-lounge/runtime/game/ui/mobile-ui-capability";
 import {
   animateRuntimeValue,
   clampUnit,
@@ -47,13 +61,14 @@ import { moveBattlePadCommandSelection } from "@/features/poke-lounge/presentati
 import type { RuntimeKeyboard } from "@/components/poke-lounge/runtime/game/runtime-input";
 import type {
   BattleCombatantPresentation,
+  BattleEvolutionPresentation,
   BattleUiStore,
 } from "@/components/poke-lounge/runtime/game/battle/battle-ui-store";
 import type {
   MobileBattleUiAction,
   MobileBattleUiState,
 } from "@/components/poke-lounge/runtime/game/ui/mobile-battle-ui";
-import type { LeagueJudgedBattleProps, LeagueLocale } from "../contract";
+import type { LeagueBattleVictory, LeagueJudgedBattleProps, LeagueLocale } from "../contract";
 
 type Phase = "command" | "move-select" | "party-select" | "resolving" | "ended";
 const SIDES = [0, 1] as const;
@@ -90,6 +105,12 @@ export function createJudgedBattleController({
   let transitionTimer: RuntimeAnimation | undefined;
   let entranceTween: RuntimeAnimation | undefined;
   let hpTween: RuntimeAnimation | undefined;
+  let effectTween: RuntimeAnimation | undefined;
+  let effect: ActiveBattleEffect | null = null;
+  let effectCount = 0;
+  let evolutionTween: RuntimeAnimation | undefined;
+  let evolution: BattleEvolutionPresentation | null = null;
+  let victory: LeagueBattleVictory | undefined;
   let entranceProgress = 0;
   let hitSide: Side | undefined;
   let hitElapsed = ROM_HIT_DURATION_MS;
@@ -109,16 +130,14 @@ export function createJudgedBattleController({
     return party.members.find(m => m.slotIndex === party.activeSlotIndex)!;
   }
   function isAnimating() {
-    return Boolean(transitionTimer || entranceTween || hpTween);
+    return Boolean(transitionTimer || entranceTween || hpTween || effectTween || evolutionTween);
   }
   function combatant(side: Side): BattleCombatantPresentation {
     const member = activeMember(side);
     const localPokemon =
       side === 0
-        ? growthPlayer?.party.find(
-            slot =>
-              slot.slotIndex === member.slotIndex && slot.pokemon?.speciesId === member.speciesId,
-          )?.pokemon
+        ? (victory?.player ?? growthPlayer)?.party.find(slot => slot.slotIndex === member.slotIndex)
+            ?.pokemon
         : undefined;
     const rect = side === 0 ? BATTLE_LAYOUT.playerSprite : BATTLE_LAYOUT.opponentSprite;
     const sprite = getBattlePokemonAssets(member.speciesId)[side === 0 ? "back" : "front"];
@@ -155,11 +174,16 @@ export function createJudgedBattleController({
     };
   }
   function combatants() {
-    return {
+    const presentation = {
       entrance: { active: Boolean(entranceTween), progress: entranceProgress },
       player: combatant(0),
       opponent: combatant(1),
+      effect,
+      effectStartedCount: effectCount,
+      evolution,
     };
+    applyBattleEffectMotion(presentation, effect, reducedMotion.matches);
+    return presentation;
   }
   function publishAnimationFrame() {
     const { presentation } = store.getSnapshot();
@@ -192,6 +216,7 @@ export function createJudgedBattleController({
         (phase === "move-select" || phase === "party-select"),
       isForcedPartySwitch: choices.kind === "switch",
       moveReplacement: null,
+      learnedMove: victory && message ? victory.steps[stepIndex - 1]?.learnedMove : null,
       items: [],
       commands: COMMANDS.map((id, i) => ({
         id,
@@ -244,12 +269,12 @@ export function createJudgedBattleController({
       presentation: {
         phase,
         message,
-        battleKind: "trainer",
+        // A trainer's Pokémon would be sent out again when the stage returns from an evolution.
+        battleKind: victory ? "wild" : "trainer",
         authoritative: { connectionStatus: "connected", inputPending: false, spectating: false },
         help: { open: helpOpen, inputMode: "keyboard" },
         ...combatants(),
         capture: null,
-        evolution: null,
         opponentParty: {
           slots,
           total: slots.length,
@@ -296,19 +321,48 @@ export function createJudgedBattleController({
       },
     });
   }
+  function playEffects([next, ...rest]: QueuedBattleEffect[], onImpact?: () => void) {
+    if (!next) {
+      effect = null;
+      effectTween = undefined;
+      publish();
+      return;
+    }
+    const { durationMs, impact } = getBattleEffectTiming(next.cue);
+    const key = ++effectCount;
+    let impacted = false;
+    effect = { key, cue: next.cue, progress: 0 };
+    effectTween = animateRuntimeValue({
+      duration: durationMs,
+      onUpdate(progress) {
+        effect = { key, cue: next.cue, progress };
+        if (!impacted && progress >= impact) {
+          impacted = true;
+          onImpact?.();
+        }
+        publishAnimationFrame();
+      },
+      onComplete: () => playEffects(rest),
+    });
+  }
   function scheduleNextMessage() {
     timer = setTimeout(() => {
-      if (isAnimating()) scheduleNextMessage();
+      if (isAnimating() || hasPokeLoungeMobileFullscreenScene(document)) scheduleNextMessage();
       else nextMessage();
     }, BATTLE_MESSAGE_AUTO_ADVANCE_MS);
   }
   function nextMessage() {
     if (disposed) return;
     clearTimeout(timer);
+    if (victory) {
+      nextVictoryMessage(victory);
+      return;
+    }
     const step = progress.steps[stepIndex++];
     if (step) {
       const hp = toHpSnapshot(step);
       const changes: HpChange[] = [];
+      const statuses: Side[] = [];
       for (const side of SIDES) {
         const previousSlot = visible[side].activeSlotIndex;
         const slot = side === 0 ? hp.playerPartySlotIndex : hp.opponentPartySlotIndex;
@@ -317,8 +371,10 @@ export function createJudgedBattleController({
         if (member) {
           const targetHp = side === 0 ? hp.playerCurrentHp : hp.opponentCurrentHp;
           member.status = side === 0 ? hp.playerStatus : hp.opponentStatus;
-          if (previousSlot === slot && targetHp !== displayedHp[side]) {
-            changes.push({ side, from: displayedHp[side], to: targetHp });
+          if (previousSlot === slot) {
+            if (targetHp !== displayedHp[side])
+              changes.push({ side, from: displayedHp[side], to: targetHp });
+            else statuses.push(side);
           } else {
             displayedHp[side] = targetHp;
             displayedStatus[side] = member.status;
@@ -328,7 +384,17 @@ export function createJudgedBattleController({
       }
       message = step.text;
       phase = "resolving";
-      animateHp(changes, hp.attackHitTarget);
+      const effects = createLocalEffectSequence(
+        {},
+        { messageHpSnapshots: [hp] },
+        { player: displayedStatus[0], opponent: displayedStatus[1] },
+      );
+      const applyResult = () => {
+        for (const side of statuses) displayedStatus[side] = activeMember(side).status ?? "normal";
+        animateHp(changes, hp.attackHitTarget);
+      };
+      if (effects.length) playEffects(effects, applyResult);
+      else applyResult();
       publish();
       scheduleNextMessage();
       return;
@@ -355,6 +421,57 @@ export function createJudgedBattleController({
     }
     phase = getPlayerChoices(progress).kind === "switch" ? "party-select" : "command";
     publish();
+  }
+  /** The active Pokémon changes form only after its evolution has played. */
+  function showGrownPokemon(slotIndex: number) {
+    const member = activeMember(0);
+    const pokemon = victory?.player.party.find(slot => slot.slotIndex === slotIndex)?.pokemon;
+    if (!pokemon || member.slotIndex !== slotIndex) return;
+    member.speciesId = pokemon.speciesId;
+    member.name = pokemon.name;
+    member.maxHp = pokemon.maxHp ?? member.maxHp;
+    member.currentHp = pokemon.currentHp ?? member.currentHp;
+    displayedHp[0] = member.currentHp!;
+  }
+  function nextVictoryMessage({ player, steps, onDone }: LeagueBattleVictory) {
+    const step = steps[stepIndex++];
+    if (!step) {
+      finished = true;
+      phase = "ended";
+      message = null;
+      publish();
+      onDone();
+      return;
+    }
+    if (stepIndex === 1) {
+      const member = activeMember(0);
+      const pokemon = player.party.find(slot => slot.slotIndex === member.slotIndex)?.pokemon;
+      member.level = pokemon?.level ?? member.level;
+      if (pokemon?.speciesId === member.speciesId) showGrownPokemon(member.slotIndex);
+    }
+    message = step.text;
+    phase = "resolving";
+    if (step.evolution) {
+      const { slotIndex, fromSpeciesId, toSpeciesId } = step.evolution;
+      const from = getBattlePokemonAssets(fromSpeciesId).front;
+      const to = getBattlePokemonAssets(toSpeciesId).front;
+      evolution = createEvolutionPresentation(from, to, 0);
+      evolutionTween = animateRuntimeValue({
+        duration: ROM_EVOLUTION_ANIMATION_DURATION_MS,
+        onUpdate(progress) {
+          evolution = createEvolutionPresentation(from, to, progress);
+          publishAnimationFrame();
+        },
+        onComplete() {
+          evolution = null;
+          evolutionTween = undefined;
+          showGrownPokemon(slotIndex);
+          publish();
+        },
+      });
+    }
+    publish();
+    scheduleNextMessage();
   }
   function handle(action: MobileBattleUiAction) {
     if (disposed || finished || isAnimating()) return;
@@ -440,6 +557,14 @@ export function createJudgedBattleController({
     }
   });
   return {
+    /** Shows the growth the server's judgement earned, the way a wild battle ends. */
+    playVictory(next: LeagueBattleVictory) {
+      if (disposed || victory) return;
+      victory = next;
+      finished = false;
+      stepIndex = 0;
+      nextMessage();
+    },
     updateKeyboard(keyboard: RuntimeKeyboard, usesCommandPad: boolean) {
       if (disposed || finished || isAnimating()) return;
       const confirm = () => keyboard.consume("Enter", "Space", "KeyZ");
@@ -499,6 +624,8 @@ export function createJudgedBattleController({
       transitionTimer?.stop();
       entranceTween?.stop();
       hpTween?.stop();
+      effectTween?.stop();
+      evolutionTween?.stop();
       stopWildBattleBgm();
       cries.reset();
       store.clear();

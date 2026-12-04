@@ -378,10 +378,6 @@
   }
 }
 
-.frame:has([data-league-wide]) {
-  max-width: 896px;
-  min-height: 0;
-}
 .content:has([role="tablist"]) {
   flex: 1;
   display: flex;
