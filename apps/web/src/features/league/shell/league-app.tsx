@@ -267,7 +267,11 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
         {screen === "login" && (
           <>
             <LeagueGuide
-              lead={guideText.welcome}
+              lead={
+                window.location.pathname.endsWith("/challenge")
+                  ? guideText.challenged
+                  : guideText.welcome
+              }
               line={status?.guestAllowed ? text.guestRegister : guideText.register}
             />
             <div className={frame.content}>
