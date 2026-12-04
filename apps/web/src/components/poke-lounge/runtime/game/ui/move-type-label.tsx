@@ -1,25 +1,30 @@
 import { cn } from "@/lib/utils";
 import type { PokeLoungeLocale } from "../../../poke-lounge-copy";
 
+/** Every colour is dark enough to carry white text. */
 const TYPE_COLORS: Record<number, string> = {
-  0: "bg-[#dedfd2]",
-  1: "bg-[#e5b3a4]",
-  2: "bg-[#cfd8f0]",
-  3: "bg-[#dcbfe0]",
-  4: "bg-[#e6d3a3]",
-  5: "bg-[#d5c9a0]",
-  6: "bg-[#d3dc9c]",
-  7: "bg-[#c9bddd]",
-  8: "bg-[#cfd6dc]",
-  10: "bg-[#f2b582]",
-  11: "bg-[#b6d8e6]",
-  12: "bg-[#c4dbab]",
-  13: "bg-[#f3df86]",
-  14: "bg-[#f3bccb]",
-  15: "bg-[#c5e8e6]",
-  16: "bg-[#bfc0ee]",
-  17: "bg-[#4b4550] text-white",
+  0: "#6b6480",
+  1: "#a83a2a",
+  2: "#5568ac",
+  3: "#7d2fa8",
+  4: "#8a6424",
+  5: "#75642c",
+  6: "#5f7314",
+  7: "#5b4a8c",
+  8: "#566878",
+  10: "#bd4712",
+  11: "#2368b8",
+  12: "#2f7d24",
+  13: "#8a6600",
+  14: "#c02d70",
+  15: "#1f7588",
+  16: "#4a3fc0",
+  17: "#4b4550",
 };
+
+export function getMoveTypeColor(typeId?: number): string {
+  return TYPE_COLORS[typeId ?? 0] ?? TYPE_COLORS[0];
+}
 
 /** One width for every type name, so the move names beside the labels line up. */
 export function MoveTypeLabel({
@@ -36,10 +41,10 @@ export function MoveTypeLabel({
   return (
     <span
       className={cn(
-        "shrink-0 rounded py-0.5 text-center !text-xs leading-tight font-bold !whitespace-nowrap text-[#26342c]",
+        "shrink-0 rounded py-0.5 text-center !text-xs leading-tight font-bold !whitespace-nowrap text-white",
         locale === "ko-KR" ? "w-[2.25rem]" : "w-[3.25rem]",
-        TYPE_COLORS[typeId ?? 0],
       )}
+      style={{ backgroundColor: getMoveTypeColor(typeId) }}
       aria-hidden={hidden || undefined}
       data-poke-lounge-move-type
     >
