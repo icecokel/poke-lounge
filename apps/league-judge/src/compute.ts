@@ -1,6 +1,10 @@
 import { getLeagueGrowthData } from "@poke-lounge/battle/league/growth/data";
 import { checkLeagueParty } from "@poke-lounge/battle/league/growth/plausibility";
 import { mintLeagueMon } from "@poke-lounge/battle/league/growth/mint";
+import {
+  drawLeagueTutorOffer,
+  type LeagueLessonData,
+} from "@poke-lounge/battle/league/growth/lessons";
 import { prepareBadge, judgeBadge } from "@poke-lounge/battle/league/badge";
 import { loadGrowthData } from "./growth-data";
 import { parentPort } from "node:worker_threads";
@@ -13,7 +17,10 @@ import { JUDGE_ENGINE_VERSION, weakenOpponents } from "./test-mode";
 import { seasonRoster } from "@poke-lounge/battle/league/roster/index";
 import { prepareEntry } from "@poke-lounge/battle/league/entry";
 import { LeaguePartyError } from "@poke-lounge/battle/league/party";
-import { LeaguePlausibilityError } from "@poke-lounge/battle/league/plausibility";
+import {
+  assertLeaguePartyPlausible,
+  LeaguePlausibilityError,
+} from "@poke-lounge/battle/league/plausibility";
 import {
   LEAGUE_MATCH_RULES,
   LeagueInputError,
@@ -32,6 +39,7 @@ import {
 } from "./protocol";
 
 if (!parentPort) throw new Error("league-judge compute requires a worker thread");
+let lessonData: LeagueLessonData | null = null;
 parentPort.on("message", (input: JudgeRequest) => {
   const envelope = {
     protocol: LEAGUE_JUDGE_PROTOCOL,
@@ -58,9 +66,15 @@ parentPort.on("message", (input: JudgeRequest) => {
           ok: true,
           data: op.kind === "mint" ? mintLeagueMon(op, data) : checkLeagueParty(op, data),
         };
-      } else if (op.kind === "prepare-badge")
+      } else if (op.kind === "tutor-offer") {
+        const data = getLeagueGrowthData();
+        if (!data || !lessonData) throw new LeaguePlausibilityError(["DATA_UNAVAILABLE"]);
+        result = { ...envelope, ok: true, data: drawLeagueTutorOffer(op, data, lessonData) };
+      } else if (op.kind === "prepare-badge") {
+        assertLeaguePartyPlausible(op.claim, op.mons);
         result = { ...envelope, ok: true, data: prepareBadge(op) };
-      else if (op.kind === "judge-badge") result = { ...envelope, ok: true, data: judgeBadge(op) };
+      } else if (op.kind === "judge-badge")
+        result = { ...envelope, ok: true, data: judgeBadge(op) };
       else if (op.kind === "season-roster")
         result = { ...envelope, ok: true, data: seasonRoster() };
       else if (op.kind === "prepare-entry")
@@ -133,9 +147,10 @@ parentPort.on("message", (input: JudgeRequest) => {
   }
   parentPort!.postMessage({ result, advances, outcome, errorClass } satisfies WorkerMessage);
 });
-void loadGrowthData().then(() =>
+void loadGrowthData().then(data => {
+  lessonData = data;
   parentPort!.postMessage({
     ready: true,
     engineVersion: JUDGE_ENGINE_VERSION,
-  } satisfies WorkerMessage),
-);
+  } satisfies WorkerMessage);
+});

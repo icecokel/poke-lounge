@@ -4,6 +4,7 @@ import type {
   LeagueCheckPartyResult,
   LeaguePrepareBadgeResult,
   LeagueJudgeBadgeResult,
+  LeagueTutorOfferResult,
 } from "@poke-lounge/battle/league/growth/contract";
 import { z } from "zod";
 import {
@@ -128,6 +129,7 @@ const mon = z.strictObject({
   natureId: integer(0, 24),
   abilityId: integer(1, 123),
   gender,
+  lessonMoveIds: z.array(moveId).max(8).optional(),
 });
 const meta = z.strictObject({
   kind: z.enum(["npc", "player"]),
@@ -191,6 +193,7 @@ const seed = z.tuple([integer(0, 65535), integer(0, 65535), integer(0, 65535), i
 const inputs = z
   .array(z.union([z.tuple([z.literal("m"), moveId]), z.tuple([z.literal("s"), slot])]))
   .max(LEAGUE_MAX_INPUTS_PER_MATCH);
+const random = z.string().regex(/^[0-9a-f]{64}$/i);
 export const requestSchema = z.strictObject({
   protocol: z.literal(LEAGUE_JUDGE_PROTOCOL),
   requestId: z.uuid(),
@@ -202,10 +205,21 @@ export const requestSchema = z.strictObject({
       origin: z.enum(["starter", "capture"]),
       speciesId: species,
       level,
-      random: z.string().regex(/^[0-9a-f]{64}$/i),
+      random,
       run: runContext,
       checkpoint,
       nowMs: integer(0, Number.MAX_SAFE_INTEGER),
+    }),
+    z.strictObject({
+      kind: z.literal("tutor-offer"),
+      runId: z.uuid(),
+      monId: z.uuid(),
+      lessonNumber: integer(1, 8),
+      random,
+      mon: mintRecord,
+      speciesId: species,
+      level,
+      moveIds: z.array(moveId).min(1).max(4),
     }),
     z.strictObject({
       kind: z.literal("check-party"),
@@ -281,7 +295,8 @@ export type JudgeResponse = {
         | LeagueMintResult
         | LeagueCheckPartyResult
         | LeaguePrepareBadgeResult
-        | LeagueJudgeBadgeResult;
+        | LeagueJudgeBadgeResult
+        | LeagueTutorOfferResult;
     }
   | { ok: false; code: LeagueJudgeErrorCode; detail: unknown }
 );

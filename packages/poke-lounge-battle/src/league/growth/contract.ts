@@ -22,7 +22,10 @@ export interface LeagueGrowthView {
   rulesVersion: 1;
   expMultiplierPermille: number;
 }
-export interface LeagueMintRecord extends LeagueMintedMon {
+export interface LeagueLessonMonRecord extends LeagueMintedMon {
+  lessonMoveIds?: number[];
+}
+export interface LeagueMintRecord extends LeagueLessonMonRecord {
   origin: "starter" | "capture";
   mintedAtMs: number;
 }
@@ -55,6 +58,17 @@ export type LeagueGrowthJudgeOp =
       nowMs: number;
     }
   | {
+      kind: "tutor-offer";
+      runId: string;
+      monId: string;
+      lessonNumber: number;
+      random: string /* 64 hex */;
+      mon: LeagueMintRecord;
+      speciesId: number;
+      level: number;
+      moveIds: number[];
+    }
+  | {
       kind: "check-party";
       purpose: "badge" | "entry";
       claim: LeaguePartyClaim;
@@ -80,6 +94,10 @@ export type LeagueGrowthJudgeOp =
     };
 
 export type LeagueMintResult = Omit<LeagueMintedMon, "monId">;
+export interface LeagueTutorOfferResult {
+  generalMoveIds: number[];
+  hmMoveId: number | null;
+}
 export interface LeagueCheckPartyResult {
   checkpoint: LeagueGrowthCheckpoint;
 } // 실패는 PARTY_IMPLAUSIBLE { reasons }

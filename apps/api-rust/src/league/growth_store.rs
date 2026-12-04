@@ -1,3 +1,6 @@
+#[path = "tutor_store.rs"]
+mod tutor_store;
+
 use super::super::{
     League, db,
     error::{LeagueError, Result},
@@ -56,8 +59,23 @@ fn growth(r: &Value) -> Value {
 fn context(r: &Value, s: &Value) -> Value {
     json!({"starterLevel":s["starter_level"],"createdAtMs":r["created_ms"]})
 }
-async fn mons<C: GenericClient + Sync>(c: &C, id: Uuid) -> Result<Vec<Value>> {
-    let rows=c.query("SELECT jsonb_build_object('monId',id,'speciesId',species_id,'level',level,'individualValues',individual_values,'natureId',nature_id,'abilityId',ability_id,'gender',gender,'origin',origin,'mintedAtMs',(extract(epoch from minted_at)*1000)::bigint) AS value FROM poke_lounge_league_mon WHERE run_id=$1 ORDER BY minted_at,id", &[&id]).await?;
+pub(in crate::league) async fn mons<C: GenericClient + Sync>(
+    c: &C,
+    id: Uuid,
+    ids: Option<&[Uuid]>,
+) -> Result<Vec<Value>> {
+    let rows = c.query(
+        "SELECT jsonb_build_object('monId',m.id,'speciesId',m.species_id,'level',m.level,
+            'individualValues',m.individual_values,'natureId',m.nature_id,'abilityId',m.ability_id,
+            'gender',m.gender,'origin',m.origin,'mintedAtMs',(extract(epoch from m.minted_at)*1000)::bigint)
+          || jsonb_strip_nulls(jsonb_build_object('lessonMoveIds', (
+            SELECT jsonb_agg(o.learned_move_id ORDER BY o.lesson_number)
+            FROM poke_lounge_league_tutor_offer o
+            WHERE o.run_id=m.run_id AND o.mon_id=m.id AND o.learned_move_id IS NOT NULL))) AS value
+          FROM poke_lounge_league_mon m WHERE m.run_id=$1 AND ($2::uuid[] IS NULL OR m.id=ANY($2))
+          ORDER BY m.minted_at,m.id",
+        &[&id, &ids],
+    ).await?;
     rows.into_iter()
         .map(|r| r.try_get("value").map_err(LeagueError::from))
         .collect()
@@ -67,6 +85,7 @@ fn public_mon(mon: &Value) -> Value {
     if let Some(o) = value.as_object_mut() {
         o.remove("origin");
         o.remove("mintedAtMs");
+        o.remove("lessonMoveIds");
     }
     value
 }
@@ -81,7 +100,7 @@ async fn insert_mon<C: GenericClient + Sync>(
     Ok(())
 }
 async fn run_started<C: GenericClient + Sync>(c: &C, r: &Value) -> Result<Value> {
-    let starter = mons(c, views::uuid(&r["id"])?)
+    let starter = mons(c, views::uuid(&r["id"])?, None)
         .await?
         .into_iter()
         .find(|m| m["origin"] == "starter")
@@ -95,6 +114,10 @@ fn badge_start_error(error: LeagueError) -> LeagueError {
         error
     }
 }
+fn judge_random() -> String {
+    let random: [u8; 32] = rand::random();
+    random.iter().map(|b| format!("{b:02x}")).collect()
+}
 
 impl League {
     async fn mint_values(
@@ -106,11 +129,7 @@ impl League {
         s: &Value,
     ) -> Result<Value> {
         let health = self.judge.health().await?;
-        let random: [u8; 32] = rand::random();
-        let random = random
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect::<String>();
+        let random = judge_random();
         self.judge.call(&health.engine,json!({"kind":"mint","origin":origin,"speciesId":species,"level":level,"random":random,"run":context(r,s),"checkpoint":r["checkpoint"],"nowMs":r["now_ms"]})).await.map_err(|mut e| { if e.code=="LEAGUE_PARTY_IMPLAUSIBLE" { e.code="LEAGUE_MINT_REJECTED"; tracing::warn!(event="league.mint_rejected",run=?r["id"],reasons=?e.detail); } e })
     }
     pub async fn growth_start(&self, user: Uuid, species: i16, key: Uuid) -> Result<Value> {
@@ -202,13 +221,17 @@ impl League {
             ),
             None => (Value::Null, 0, 0),
         };
-        let starter = mons(c, id)
+        let starter = mons(c, id, None)
             .await?
             .into_iter()
             .find(|m| m["origin"] == "starter")
             .map(|m| public_mon(&m));
         tracing::info!(event="league.save_load",run=%id,rev,size);
-        Ok(json!({"run":views::run(&r),"growth":growth(&r),"starter":starter,"save":save}))
+        let tutor_lessons = tutor_store::learned_lessons(c, id).await?;
+        Ok(json!({
+            "run":views::run(&r),"growth":growth(&r),"starter":starter,
+            "save":save,"tutorLessons":tutor_lessons
+        }))
     }
     pub async fn growth_save_put(
         &self,
@@ -349,11 +372,7 @@ async fn mint_by_key<C: GenericClient + Sync>(c: &C, id: Uuid, key: Uuid) -> Res
         return Ok(None);
     };
     let mon_id: Uuid = row.try_get(0)?;
-    Ok(mons(c, id)
-        .await?
-        .iter()
-        .find(|m| m["monId"] == mon_id.to_string())
-        .map(public_mon))
+    Ok(mons(c, id, Some(&[mon_id])).await?.first().map(public_mon))
 }
 
 const BATTLE: &str = "SELECT to_jsonb(b) AS value FROM poke_lounge_league_badge_battle b";
@@ -480,8 +499,9 @@ impl League {
         id: Uuid,
         key: Uuid,
         claim: &Value,
+        records: &[Value],
     ) -> Result<Option<Value>> {
-        let (r, s, records) = {
+        let (r, s) = {
             let slot = self.db.client().await?;
             let c = slot.as_ref().ok_or_else(LeagueError::unavailable)?;
             if c.query_opt(
@@ -508,10 +528,10 @@ impl League {
                 return Ok(Some(r));
             }
             let s = season(c, views::integer(&r["season_id"])? as i32, "").await?;
-            (r, s, mons(c, id).await?)
+            (r, s)
         };
         views::validate_claim(claim)?;
-        self.check_growth_party(&r, &s, claim, "entry", &records)
+        self.check_growth_party(&r, &s, claim, "entry", records)
             .await?;
         Ok(Some(r))
     }
@@ -542,7 +562,7 @@ impl League {
             if views::integer(&r["badges"])? >= 8 {
                 return Err(LeagueError::new(409, "LEAGUE_BADGE_BATTLE_CLOSED"));
             }
-            (r, s, mons(c, id).await?)
+            (r, s, mons(c, id, None).await?)
         };
         validate_badge_claim(claim)?;
         let checked = self
