@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import type { AccountSession } from "@/components/poke-lounge/runtime/game/network/account-session";
 import { startGuest, resumeGuest } from "../api/league";
 import { LeagueApiError } from "../api/core";
 import type { LeagueLocale } from "../contract";
@@ -23,10 +24,12 @@ import styles from "../shell/league-frame.module.css";
 export function LeagueGuestLoginPanel({
   locale,
   guestAllowed,
+  account,
   onLogin,
 }: {
   locale: LeagueLocale;
   guestAllowed: boolean;
+  account: AccountSession | null;
   onLogin(): Promise<void>;
 }) {
   const text = getLeagueCopy(locale);
@@ -151,7 +154,7 @@ export function LeagueGuestLoginPanel({
           </Dialog>
         </>
       )}
-      <DiscordAccountButton locale={locale} compact />
+      <DiscordAccountButton locale={locale} compact initialSession={account} />
       <div className={styles.loginSummary}>
         {guestAllowed && <p className={styles.meta}>{text.guestSummary}</p>}
         <Dialog>

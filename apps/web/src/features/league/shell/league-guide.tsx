@@ -12,7 +12,7 @@ export function LeagueGuideScene({ locale }: { locale: LeagueLocale }) {
       <div className={entry.horizon} aria-hidden="true" />
       <div className={styles.portrait}>
         <Image
-          src="/assets/poke-lounge/lounge-guide.png"
+          src="/assets/poke-lounge/lounge-guide.webp"
           alt={label}
           width={256}
           height={256}

@@ -7,6 +7,7 @@ import {
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { cn } from "@/lib/utils";
 import type { PokeLoungeCopy } from "../../../poke-lounge-copy";
 import { PageReloadButton } from "../../../ui/page-reload-button";
 import { PixelButton, PixelPanel } from "../../../ui/poke-lounge-ui-primitives";
@@ -70,7 +71,8 @@ export function TrainerNameEntry({
   };
   // Local test mode shows no form, so it keeps the plain greeting without the purpose question.
   const step = !showForm || (chosen === "purpose" && league === false) ? "friends" : chosen;
-  const probing = step === "purpose" && league === null;
+  // The choices keep their place while the probe runs and while the league opens.
+  const choicesReady = step === "purpose" && league !== null;
   useEffect(() => {
     if (step !== "league") return;
     const href = `/${copy.locale}/league`;
@@ -88,7 +90,7 @@ export function TrainerNameEntry({
   }, [step, copy.locale, router]);
 
   return (
-    <div className={styles.introduction}>
+    <div className={styles.introduction} data-entry-step={step}>
       <header className={styles.brand}>
         <span>POKE LOUNGE</span>
         <div className="flex items-center gap-2">
@@ -107,7 +109,7 @@ export function TrainerNameEntry({
       <div className={styles.scene}>
         <div className={styles.horizon} aria-hidden="true" />
         <Image
-          src="/assets/poke-lounge/lounge-guide.png"
+          src="/assets/poke-lounge/lounge-guide.webp"
           alt={text.guideTitle}
           width={256}
           height={256}
@@ -120,9 +122,10 @@ export function TrainerNameEntry({
       </div>
       <div className={styles.dialogue} aria-live="polite">
         {step === "league" ? (
-          <h1>{text.guideLeagueReply}</h1>
-        ) : probing ? (
-          <h1>{text.guideGreeting}</h1>
+          <>
+            <p>{text.guideLeagueGreeting}</p>
+            <h1>{text.guideLeagueReply}</h1>
+          </>
         ) : (
           <>
             <p>
@@ -138,8 +141,8 @@ export function TrainerNameEntry({
         </span>
       </div>
 
-      {showForm && step === "purpose" && !probing ? (
-        <div className={styles.form}>
+      {showForm && step !== "friends" ? (
+        <div className={cn(styles.form, !choicesReady && "invisible")} inert={!choicesReady}>
           <div className={styles.names} role="group" aria-label={text.purposeLabel}>
             {[
               ["friends", text.purposeFriends],

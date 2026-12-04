@@ -187,11 +187,11 @@
 .noticeToast {
   position: fixed;
   z-index: 900;
-  top: 50%;
+  top: max(12px, env(safe-area-inset-top));
   left: 50%;
   width: min(360px, calc(100vw - 32px));
   padding: 16px;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   pointer-events: none;
   font-family: var(--pl-font-game);
 }
@@ -254,7 +254,7 @@
   font-size: 13px;
 }
 
-/* When no choices follow (probing, league reply), keep the box inside the panel. */
+/* Local test mode shows no choices; keep the box inside the panel. */
 .dialogue:last-child {
   margin-bottom: 12px;
 }
@@ -281,6 +281,44 @@
   }
   .nameArea {
     gap: 8px;
+  }
+}
+
+/* Choosing the league settles the guide where the league front desk draws it. */
+@media not ((orientation: landscape) and (max-height: 500px)) {
+  .scene {
+    transition:
+      flex-grow 320ms ease-out,
+      padding-top 320ms ease-out;
+  }
+  .guide {
+    transition:
+      width 320ms ease-out,
+      height 320ms ease-out;
+  }
+  .introduction[data-entry-step="league"] .scene {
+    flex-grow: 0;
+    /* The league header is one brand row taller than this one. */
+    min-height: calc(clamp(180px, 30dvh, 270px) + 62px);
+    padding-top: 62px;
+  }
+  .introduction[data-entry-step="league"] .guide {
+    width: calc(clamp(180px, 30dvh, 270px) - 76px);
+    height: calc(clamp(180px, 30dvh, 270px) - 76px);
+  }
+}
+
+@media (orientation: portrait) and (max-height: 700px) {
+  .introduction[data-entry-step="league"] .scene {
+    min-height: clamp(180px, 30dvh, 270px);
+    padding-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene,
+  .guide {
+    transition: none;
   }
 }
 
