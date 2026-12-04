@@ -26,6 +26,7 @@ import { resetVirtualGamepad } from "@/components/poke-lounge/runtime/game/input
 import type { GameStateStore } from "@/features/poke-lounge/contracts/game-state";
 import { leagueWildExperiencePolicy } from "@poke-lounge/battle/league/growth/experience";
 import type { LeagueRuntime } from "../contract";
+import { watchFieldFreezes } from "./field-freeze";
 import { createLeagueOfflineRoom } from "./offline-room";
 import type { GymRoam } from "./gym-roam";
 import { createLeagueFieldChallenger, mountTutorNpc, withTutorNpc } from "./tutor-npc";
@@ -177,6 +178,7 @@ export function LeagueFieldRuntime({
     return stop;
   }, [runtime, store, resources, expMultiplierPermille, roam, stopRef, onTutorInteract]);
   useEffect(() => roam?.setFieldActive(!battle && !talking), [roam, battle, talking]);
+  useEffect(watchFieldFreezes, []);
   const followerActive = !battle && !talking;
   useLayoutEffect(() => {
     if (!mount.current || !followerActive) return;

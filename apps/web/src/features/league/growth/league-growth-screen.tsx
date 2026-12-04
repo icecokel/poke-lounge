@@ -459,6 +459,8 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
           onDone={message => {
             if (session.storage.getEnvelope().league.badges === badges) roam?.endAppearance();
             setNotice(message);
+            // The result covers the top of the field, so it leaves by itself.
+            setTimeout(() => setNotice(now => (now === message ? "" : now)), 5_000);
             setStage("field");
           }}
         />
