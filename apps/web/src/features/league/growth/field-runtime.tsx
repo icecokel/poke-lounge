@@ -1,6 +1,7 @@
 "use client";
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useSyncExternalStore,
@@ -27,6 +28,7 @@ import { leagueWildExperiencePolicy } from "@poke-lounge/battle/league/growth/ex
 import type { LeagueRuntime } from "../contract";
 import { createLeagueOfflineRoom } from "./offline-room";
 import type { GymRoam } from "./gym-roam";
+import { mountLeadFollower } from "./lead-follower";
 import { GymRoamToast } from "./gym-roam-toast";
 import { GrowthGymHud } from "./growth-hud";
 import { MOBILE_GAME_VIEWPORT_SIZE } from "@/components/poke-lounge/runtime/game/game-viewport";
@@ -162,6 +164,17 @@ export function LeagueFieldRuntime({
     return stop;
   }, [runtime, store, resources, expMultiplierPermille, roam, stopRef]);
   useEffect(() => roam?.setFieldActive(!battle && !talking), [roam, battle, talking]);
+  const followerActive = !battle && !talking;
+  useLayoutEffect(() => {
+    if (!mount.current || !followerActive) return;
+    return mountLeadFollower({
+      mount: mount.current,
+      frame: resources.frame,
+      model: resources.model,
+      store,
+      ui: resources.ui,
+    });
+  }, [resources, store, followerActive]);
   const copy = getPokeLoungeCopy(runtime.locale);
   return (
     <>

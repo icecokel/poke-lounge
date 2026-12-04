@@ -23,10 +23,7 @@ import {
   type RomPersonalRecordCollection,
   type RomRefinedMoveCollection,
 } from "@poke-lounge/battle/adventure/battle/wild-battle-factory";
-import {
-  getPokemonIdentityKey,
-  isBattleReadyPartySlot,
-} from "@/features/poke-lounge/domain/player/player-helpers";
+import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/player-helpers";
 import { getRuntimePokemonData } from "@poke-lounge/battle/adventure/data/game-data-json";
 import { LeagueApiError, withLeagueRetry } from "../api/core";
 import { localizeGymName } from "./gym-name";
@@ -41,6 +38,7 @@ import { buildLeaguePartyClaim } from "./claim";
 import type { GrowthSession } from "./league-growth-screen";
 import type { GrowthCopy } from "./copy";
 import { LeagueMobileFieldNotice } from "./mobile-field-shell";
+import { resolveLeadPartySlot } from "./lead-slot";
 
 function applyBadgeGrowth(
   session: GrowthSession,
@@ -195,8 +193,7 @@ export function BadgeFlow({
       return;
     }
     // The server materializes every member at full HP, so choose from the field save first.
-    const party = save.game.playersById[save.game.currentPlayerId]?.party ?? [];
-    const lead = [...party].sort((a, b) => a.slotIndex - b.slotIndex).find(isBattleReadyPartySlot);
+    const lead = resolveLeadPartySlot(save.game.playersById[save.game.currentPlayerId]);
     if (!lead) {
       setError(copy.noBattleReadyPokemon);
       return;
