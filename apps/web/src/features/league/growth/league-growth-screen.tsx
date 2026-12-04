@@ -305,6 +305,8 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     const choice = save === conflict.local ? "local" : "server";
     recordClientBreadcrumb(`league.save.conflict.choose.${choice}`, { revision: selected.rev });
     setConflict(null);
+    // The conflict screen closed any gym battle, so its end can no longer bring the field back.
+    setStage("field");
     activate(selected, true);
   }
   if (conflict)

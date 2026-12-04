@@ -25,7 +25,11 @@ import {
 } from "@poke-lounge/battle/adventure/battle/wild-battle-factory";
 import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/player-helpers";
 import { getRuntimePokemonData } from "@poke-lounge/battle/adventure/data/game-data-json";
-import { formatWildVictoryRewardMessage } from "@poke-lounge/battle/adventure/battle/battle-logic";
+import {
+  BATTLE_END_CONFIRM_MESSAGE,
+  formatWildVictoryRewardMessage,
+} from "@poke-lounge/battle/adventure/battle/battle-logic";
+import { applyPlayerLevelUpEvolution } from "@poke-lounge/battle/adventure/battle/pokemon-evolution";
 import { formatRomEvolutionStartMessage } from "@poke-lounge/battle/adventure/battle/evolution-presentation";
 import { formatLearnedMoveMessage } from "@poke-lounge/battle/adventure/battle/level-up-moves";
 import { withSubjectParticle, withTopicParticle } from "@poke-lounge/battle/battle-message-text";
@@ -138,31 +142,45 @@ function applyBadgeGrowth(
       rewards.push({
         text: `${withTopicParticle(pokemon.name)} Lv.${withSubjectParticle(gain.level)} 되었다!`,
       });
-    const evolved = result.pokemon.speciesId !== pokemon.speciesId;
+    // One win can pass several evolution levels; each form gets its own scene.
+    const forms = [pokemon];
+    for (let level = pokemon.level + 1; level <= gain.level; level++) {
+      for (;;) {
+        const next = applyPlayerLevelUpEvolution({
+          pokemon: forms.at(-1)!,
+          previousLevel: level - 1,
+          currentLevel: level,
+          pokemonData: getRuntimePokemonData(),
+        });
+        if (!next.evolved) break;
+        forms.push(next.pokemon);
+      }
+    }
     const learned = result.pokemon.moves?.filter(
       move => !pokemon.moves?.some(known => known.id === move.id),
     );
     for (const text of result.messages) {
-      const pokemonNames = [pokemon.name, result.pokemon.name];
-      const move = learned?.find(move =>
-        pokemonNames.some(name => text === formatLearnedMoveMessage(name, move.name)),
+      const learner = forms.find(form =>
+        learned?.some(move => text === formatLearnedMoveMessage(form.name, move.name)),
       );
+      const move =
+        learner &&
+        learned?.find(move => text === formatLearnedMoveMessage(learner.name, move.name));
+      const form = forms.findIndex(form => text === formatRomEvolutionStartMessage(form.name));
+      const evolved = form < 0 ? undefined : forms[form + 1];
       progressions.push({
         text,
         learnedMove: move && {
-          pokemonName: text.startsWith(pokemon.name) ? pokemon.name : result.pokemon.name,
+          pokemonName: learner.name,
           newMoveId: move.id,
           newMoveName: move.name,
           newMoveMaxPp: move.maxPp,
         },
-        evolution:
-          evolved && text === formatRomEvolutionStartMessage(pokemon.name)
-            ? {
-                slotIndex: slot.slotIndex,
-                fromSpeciesId: pokemon.speciesId,
-                toSpeciesId: result.pokemon.speciesId,
-              }
-            : undefined,
+        evolution: evolved && {
+          slotIndex: slot.slotIndex,
+          fromSpeciesId: forms[form]!.speciesId,
+          toSpeciesId: evolved.speciesId,
+        },
       });
     }
     const stats = createStoredBattlePokemon({
@@ -204,7 +222,9 @@ function applyBadgeGrowth(
     activePartySlotIndex: end.activeSlotIndex,
     deferredMoveLearnings: pending,
   });
-  return [...rewards, { text: "승리했다!" }, ...progressions];
+  // As in a wild battle, a move to replace opens its own screen instead of the closing message.
+  const closing = pending.length > 0 ? [] : [{ text: BATTLE_END_CONFIRM_MESSAGE }];
+  return [...rewards, { text: "승리했다!" }, ...progressions, ...closing];
 }
 export function BadgeFlow({
   session,
@@ -229,12 +249,9 @@ export function BadgeFlow({
   const [finished, setFinished] = useState<
     Parameters<LeagueJudgedBattleProps["onFinished"]>[0] | null
   >(null);
-  const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [retired, setRetired] = useState(false);
   const [victory, setVictory] = useState<LeagueBattleVictory>();
-  // The battle stays on screen until a failed submission replaces it with the retry notice.
-  const [battleClosed, setBattleClosed] = useState(false);
   const applied = useRef(false);
   const submitting = useRef(false);
   useEffect(() => {
@@ -279,7 +296,6 @@ export function BadgeFlow({
   async function submit(result: NonNullable<typeof finished>) {
     if (!battle || submitting.current || applied.current) return;
     submitting.current = true;
-    setBusy(true);
     setError("");
     const local = measureLeagueMatch(result.progress);
     const body: BadgeSubmission = {
@@ -313,11 +329,10 @@ export function BadgeFlow({
         onDone(
           `${response.status !== local.status || response.measure.endHash !== local.endHash ? copy.serverResult + " · " : ""}${response.status === "won" ? copy.victory : copy.defeat}`,
         );
-      if (steps.length > 0 && !battleClosed)
+      if (steps.length > 0)
         setVictory({ player: session.store.getCurrentLocalPlayer(), steps, onDone: done });
       else done();
     } catch (error) {
-      setBattleClosed(true);
       if (error instanceof LeagueApiError && error.code === "LEAGUE_RUN_NOT_ACTIVE") onRunClosed();
       else if (
         error instanceof LeagueApiError &&
@@ -328,32 +343,9 @@ export function BadgeFlow({
       } else setError(copy.error);
     } finally {
       submitting.current = false;
-      setBusy(false);
     }
   }
-  if (finished && battleClosed)
-    return (
-      <LeagueMobileFieldNotice>
-        <div className="space-y-4" aria-live="polite">
-          {busy ? (
-            <p>{copy.saving}</p>
-          ) : (
-            <>
-              <p role="alert">{error}</p>
-              {!retired && (
-                <button className="rounded border px-4 py-2" onClick={() => void submit(finished)}>
-                  {copy.submitLater}
-                </button>
-              )}
-              <button className="ml-3 rounded border px-4 py-2" onClick={onBack}>
-                {copy.back}
-              </button>
-            </>
-          )}
-        </div>
-      </LeagueMobileFieldNotice>
-    );
-  if (error)
+  if (error && !finished)
     return (
       <LeagueMobileFieldNotice>
         <div role="alert">
@@ -377,29 +369,47 @@ export function BadgeFlow({
       </LeagueMobileFieldNotice>
     );
   return (
-    <JudgedBattle
-      mode="badge"
-      runtime={runtime}
-      init={{
-        seed: battle.seed,
-        challenger: battle.challengerParty,
-        opponent: battle.npc.party,
-        rules: LEAGUE_MATCH_RULES,
-      }}
-      opponent={{
-        displayName: localizeGymName(battle.npc.displayName, runtime.locale),
-        npcKey: battle.npc.npcKey,
-      }}
-      growthPlayer={session.store.getCurrentLocalPlayer()}
-      // Not "badge N/8": the badge is only earned by winning this battle.
-      matchLabel={copy.gymTitle(battle.badgeIndex)}
-      victory={victory}
-      onFinished={result => {
-        setFinished(result);
-        void submit(result);
-      }}
-      onAbort={onBack}
-    />
+    <>
+      <JudgedBattle
+        mode="badge"
+        runtime={runtime}
+        init={{
+          seed: battle.seed,
+          challenger: battle.challengerParty,
+          opponent: battle.npc.party,
+          rules: LEAGUE_MATCH_RULES,
+        }}
+        opponent={{
+          displayName: localizeGymName(battle.npc.displayName, runtime.locale),
+          npcKey: battle.npc.npcKey,
+        }}
+        growthPlayer={session.store.getCurrentLocalPlayer()}
+        // Not "badge N/8": the badge is only earned by winning this battle.
+        matchLabel={copy.gymTitle(battle.badgeIndex)}
+        victory={victory}
+        onFinished={result => {
+          setFinished(result);
+          void submit(result);
+        }}
+        onAbort={onBack}
+      />
+      {/* Covers the finished battle, which goes on to its victory scene once a retry succeeds. */}
+      {finished && error && (
+        <LeagueMobileFieldNotice>
+          <div className="space-y-4">
+            <p role="alert">{error}</p>
+            {!retired && (
+              <button className="rounded border px-4 py-2" onClick={() => void submit(finished)}>
+                {copy.submitLater}
+              </button>
+            )}
+            <button className="ml-3 rounded border px-4 py-2" onClick={onBack}>
+              {copy.back}
+            </button>
+          </div>
+        </LeagueMobileFieldNotice>
+      )}
+    </>
   );
 }
 

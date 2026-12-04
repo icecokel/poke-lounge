@@ -4,6 +4,7 @@ import {
   startLeagueMatch,
   type LeagueMatchInit,
 } from "@poke-lounge/battle/league/match";
+import { BATTLE_END_CONFIRM_MESSAGE } from "@poke-lounge/battle/adventure/battle/battle-logic";
 import { toHpSnapshot } from "@poke-lounge/battle/gen4/adventure";
 import type { Gen4Party } from "@poke-lounge/battle/gen4/types";
 import {
@@ -132,6 +133,11 @@ export function createJudgedBattleController({
   function isAnimating() {
     return Boolean(transitionTimer || entranceTween || hpTween || effectTween || evolutionTween);
   }
+  /** The player confirms a learned move and the end of the battle. */
+  function needsConfirmation() {
+    const step = victory?.steps[stepIndex - 1];
+    return Boolean(step?.learnedMove) || step?.text === BATTLE_END_CONFIRM_MESSAGE;
+  }
   function combatant(side: Side): BattleCombatantPresentation {
     const member = activeMember(side);
     const localPokemon =
@@ -205,7 +211,7 @@ export function createJudgedBattleController({
       phase,
       message,
       canSubmitAction: !message && !finished && !isAnimating(),
-      requiresConfirmation: false,
+      requiresConfirmation: needsConfirmation(),
       isAuthoritative: true,
       canCapture: false,
       isHelpOpen: helpOpen,
@@ -423,10 +429,10 @@ export function createJudgedBattleController({
     publish();
   }
   /** The active Pokémon changes form only after its evolution has played. */
-  function showGrownPokemon(slotIndex: number) {
+  function showGrownPokemon(slotIndex: number, speciesId: number) {
     const member = activeMember(0);
     const pokemon = victory?.player.party.find(slot => slot.slotIndex === slotIndex)?.pokemon;
-    if (!pokemon || member.slotIndex !== slotIndex) return;
+    if (!pokemon || member.slotIndex !== slotIndex || pokemon.speciesId !== speciesId) return;
     member.speciesId = pokemon.speciesId;
     member.name = pokemon.name;
     member.maxHp = pokemon.maxHp ?? member.maxHp;
@@ -447,7 +453,7 @@ export function createJudgedBattleController({
       const member = activeMember(0);
       const pokemon = player.party.find(slot => slot.slotIndex === member.slotIndex)?.pokemon;
       member.level = pokemon?.level ?? member.level;
-      if (pokemon?.speciesId === member.speciesId) showGrownPokemon(member.slotIndex);
+      showGrownPokemon(member.slotIndex, member.speciesId);
     }
     message = step.text;
     phase = "resolving";
@@ -465,13 +471,13 @@ export function createJudgedBattleController({
         onComplete() {
           evolution = null;
           evolutionTween = undefined;
-          showGrownPokemon(slotIndex);
+          showGrownPokemon(slotIndex, toSpeciesId);
           publish();
         },
       });
     }
     publish();
-    scheduleNextMessage();
+    if (!needsConfirmation()) scheduleNextMessage();
   }
   function handle(action: MobileBattleUiAction) {
     if (disposed || finished || isAnimating()) return;

@@ -56,7 +56,7 @@ export function LeagueVolumeButton({
       )}
       onClick={() => {
         const settings = readSettings();
-        const index = getPokeLoungeVolumeLevelIndex(settings.audio.masterVolume);
+        const index = getPokeLoungeVolumeLevelIndex(volume);
         const masterVolume =
           POKE_LOUNGE_VOLUME_STEPS[(index + 1) % POKE_LOUNGE_VOLUME_STEPS.length]!;
         fallbackSettings = { ...settings, audio: { ...settings.audio, masterVolume } };

@@ -41,7 +41,7 @@ export const MOBILE_FRAME =
 
 export function LeagueMobileFieldNotice({ children }: { children: ReactNode }) {
   return (
-    <div className={MOBILE_FRAME}>
+    <div className={cn(MOBILE_FRAME, "z-50")}>
       <div className="absolute inset-0 overflow-auto bg-[#fffdf0] p-3 text-[#17231c]">
         {children}
       </div>

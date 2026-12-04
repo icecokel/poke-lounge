@@ -61,7 +61,6 @@ const ko = {
   gymBattleFallback: "승부다!",
   noBattleReadyPokemon: "싸울 수 있는 포켓몬이 없습니다.",
   rejected: "확인 실패",
-  saving: "서버에 저장 중",
   saveError: "서버 저장 실패",
   saveTooLarge:
     "세이브가 서버 저장 한도를 넘었습니다. 이 기기의 진행은 유지됩니다. 다른 기기에서 이어하기 전에 다시 저장하세요.",
@@ -150,7 +149,6 @@ const en: typeof ko = {
   gymBattleFallback: "Let's battle!",
   noBattleReadyPokemon: "You have no Pokémon that can battle.",
   rejected: "Verification failed",
-  saving: "Saving to server",
   saveError: "Server save failed",
   saveTooLarge:
     "Save exceeds the server limit. Progress is kept on this device. Save again before continuing on another device.",
@@ -238,7 +236,6 @@ const ja: typeof ko = {
   gymBattleFallback: "勝負だ！",
   noBattleReadyPokemon: "戦えるポケモンがいません。",
   rejected: "確認失敗",
-  saving: "サーバーに保存中",
   saveError: "サーバー保存失敗",
   saveTooLarge:
     "セーブがサーバーの上限を超えました。この端末の進行は保持されます。別の端末で続ける前に再保存してください。",
