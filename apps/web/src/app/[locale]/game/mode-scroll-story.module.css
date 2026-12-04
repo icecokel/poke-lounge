@@ -1,0 +1,299 @@
+.story {
+  isolation: isolate;
+  scroll-margin-block-start: var(--header-height);
+  background: #102e25;
+  color: #fff7db;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-inline: var(--gutter);
+  padding-block: 26px 14px;
+}
+
+.heading::after {
+  flex: 1;
+  block-size: 1px;
+  background: #486555;
+  content: "";
+}
+
+.story .heading h2 {
+  color: #dce7c6;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.stage {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scene {
+  --accent: #a6e3ba;
+  --backdrop: #122f2b;
+  --glow: #315448;
+  position: relative;
+  display: grid;
+  padding: 26px var(--gutter) 36px;
+  background: radial-gradient(ellipse at 80% 24%, var(--glow), transparent 65%), var(--backdrop);
+}
+
+.scene:nth-child(2) {
+  --accent: #dae98d;
+  --backdrop: #29391f;
+  --glow: #56663a;
+}
+
+.scene:nth-child(3) {
+  --accent: #ffaf8c;
+  --backdrop: #35212c;
+  --glow: #713e44;
+}
+
+.scene:nth-child(4) {
+  --accent: #ffdb79;
+  --backdrop: #322b21;
+  --glow: #715c32;
+}
+
+.story[data-mode="multiplayer"] {
+  background: #17263b;
+}
+
+.story[data-mode="multiplayer"] .heading h2 {
+  color: #d8e5fd;
+}
+
+.story[data-mode="multiplayer"] .heading::after {
+  background: #496180;
+}
+
+.story[data-mode="multiplayer"] .scene {
+  --accent: #a5cfff;
+  --backdrop: #17263b;
+  --glow: #354e76;
+}
+
+.story[data-mode="multiplayer"] .scene:nth-child(2) {
+  --accent: #99e6d8;
+  --backdrop: #162e39;
+  --glow: #315b67;
+}
+
+.story[data-mode="multiplayer"] .scene:nth-child(3) {
+  --accent: #ffcf80;
+  --backdrop: #3b1c26;
+  --glow: #8b3e39;
+}
+
+.story[data-mode="multiplayer"] .scene:nth-child(4) {
+  --accent: #d9c0ff;
+  --backdrop: #29273f;
+  --glow: #52466c;
+}
+
+.story[data-mode="multiplayer"] .scene:nth-child(3) .screen {
+  padding: 4px;
+  border-block-width: 3px;
+  background-color: #421e26;
+}
+
+.spread {
+  display: grid;
+  min-inline-size: 0;
+  gap: clamp(14px, 2.4svh, 22px);
+  align-content: center;
+}
+
+.route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--accent);
+}
+
+.counter {
+  font: 700 14px/1 monospace;
+  letter-spacing: 0.09em;
+}
+
+.stops {
+  display: flex;
+  gap: 12px;
+}
+
+.stops span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.stops span + span::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  inline-size: 13px;
+  block-size: 1px;
+  background: currentColor;
+}
+
+.stops [data-status="active"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--backdrop);
+  box-shadow:
+    0 0 0 3px var(--backdrop),
+    0 0 0 4px var(--accent);
+}
+
+.stops [data-status="active"]::before {
+  background: var(--accent);
+}
+
+.stops [data-status="next"] {
+  color: #a3ac9e;
+}
+
+.screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  block-size: clamp(200px, 40svh, 350px);
+  min-inline-size: 0;
+  padding: 10px;
+  overflow: clip;
+  border-block: 2px solid var(--accent);
+  background:
+    radial-gradient(#fff2 1px, transparent 1px) 0 0 / 7px 7px,
+    #101d1a;
+}
+
+.capture {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.copy {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.copy h3 {
+  font-size: clamp(1.65rem, 7.2cqi, 2.1rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1.22;
+  text-wrap: balance;
+}
+
+.copy p {
+  color: #f1f0dd;
+  font:
+    400 1rem/1.65 system-ui,
+    sans-serif;
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-height: 36em) {
+  :global([data-motion="playing"]) .track {
+    min-block-size: 290svh;
+    view-timeline: --mode-journey block;
+    view-timeline-inset: var(--header-height) 0;
+  }
+
+  :global([data-motion="playing"]) .stage {
+    position: sticky;
+    inset-block-start: var(--header-height);
+    display: grid;
+    min-block-size: calc(100svh - var(--header-height));
+    isolation: isolate;
+  }
+
+  :global([data-motion="playing"]) .scene {
+    grid-area: 1 / 1;
+    padding-block-start: clamp(24px, calc(35svh - 195px), 88px);
+  }
+
+  :global([data-motion="playing"]) .spread {
+    align-content: start;
+  }
+
+  /* The incoming scene, its leading stripe and the camera share one scroll interval. */
+  :global([data-motion="playing"]) .scene:not(:first-child) {
+    animation-name: sceneWipe;
+  }
+
+  :global([data-motion="playing"]) .scene:not(:first-child)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--accent);
+    animation-name: wipeEdge;
+  }
+
+  :global([data-motion="playing"]) .scene:not(:first-child) .capture {
+    animation-name: settleCamera;
+  }
+
+  :global([data-motion="playing"]) .scene:not(:first-child),
+  :global([data-motion="playing"]) .scene:not(:first-child)::after,
+  :global([data-motion="playing"]) .scene:not(:first-child) .capture {
+    animation-duration: 1s;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-play-state: paused;
+    animation-delay: var(--scrub-delay, 0s);
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: contain 10% contain 20%)) {
+    :global([data-motion="playing"]) .scene:not(:first-child),
+    :global([data-motion="playing"]) .scene:not(:first-child)::after,
+    :global([data-motion="playing"]) .scene:not(:first-child) .capture {
+      animation-duration: auto;
+      animation-play-state: running;
+      animation-timeline: --mode-journey;
+      animation-range: contain var(--from) contain var(--to);
+    }
+  }
+}
+
+@keyframes sceneWipe {
+  from {
+    clip-path: polygon(0 0, 0 0, -30% 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 134% 0, 104% 100%, 0 100%);
+  }
+}
+
+@keyframes wipeEdge {
+  from {
+    clip-path: polygon(-3% 0, 0 0, -30% 100%, -33% 100%);
+  }
+  to {
+    clip-path: polygon(131% 0, 134% 0, 104% 100%, 101% 100%);
+  }
+}
+
+@keyframes settleCamera {
+  from {
+    transform: scale(1.1);
+  }
+  to {
+    transform: scale(1);
+  }
+}

@@ -3,23 +3,8 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import NextLink from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  ArrowDown,
-  ArrowRight,
-  Clock,
-  Gamepad2,
-  Info,
-  Link2,
-  Pause,
-  Play,
-  Shuffle,
-  Target,
-  Timer,
-  Trophy,
-  UserRound,
-  Users,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowRight, Gamepad2, Pause, Play, Trophy } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -27,6 +12,7 @@ import { getPathname, Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
 import { guideCapture } from "../guide/guide-capture";
+import { ModeScrollStory } from "./mode-scroll-story";
 import styles from "./page.module.css";
 
 function DrawLoading() {
@@ -43,46 +29,21 @@ const RandomDraw = dynamic(() => import("./intro-random-draw"), {
   loading: DrawLoading,
 });
 
-const modes = {
-  league: {
-    title: "introModesLeagueTitle",
-    guide: "introModesLeagueLink",
-    route: "introLeagueRoute",
-    benefits: [
-      ["introLeagueDefenseTitle", "introLeagueDefenseDescription", Trophy],
-      ["introLeaguePaceTitle", "introLeaguePaceDescription", Clock],
-      ["introLeagueRankingTitle", "introLeagueRankingDescription", Target],
-      ["introLeagueGuestTitle", "introLeagueGuestDescription", UserRound],
-    ],
-    steps: [
-      ["starter", "introLeagueStarter", "introLeagueStarterAlt", 456, 460],
-      ["growth", "introLeagueGrowth", "introLeagueGrowthAlt", 480, 360],
-      ["badge", "introLeagueBadge", "introLeagueBadgeAlt", 480, 417],
-      ["entry", "introLeagueEntry", "introLeagueEntryAlt", 862, 544],
-      ["battle", "introLeagueBattle", "introLeagueBattleAlt", 862, 687],
-    ],
-  },
-  multiplayer: {
-    title: "introModesMultiplayerTitle",
-    guide: "introModesMultiplayerLink",
-    route: "introMultiplayerRoute",
-    benefits: [
-      ["introMultiInviteTitle", "introMultiInviteDescription", Link2],
-      ["introMultiAiTitle", "introMultiAiDescription", Users],
-      ["introMultiRoundsTitle", "introMultiRoundsDescription", Timer],
-      ["introMultiStarterTitle", "introMultiStarterDescription", Shuffle],
-    ],
-    steps: [
-      ["lobby", "introMultiLobby", "introMultiLobbyAlt", 464, 616],
-      ["starter", "introMultiPartner", "introMultiPartnerAlt", 456, 802],
-      ["field", "introMultiExplore", "introMultiExploreAlt", 480, 360],
-      ["tournament", "introMultiTournament", "introMultiTournamentAlt", 444, 344],
-      ["results", "introMultiResults", "introMultiResultsAlt", 480, 336],
-    ],
-  },
-} as const;
+const leagueRules = [
+  ["introLeagueDefenseTitle", "introLeagueDefenseDescription"],
+  ["introLeaguePaceTitle", "introLeaguePaceDescription"],
+  ["introLeagueRankingTitle", "introLeagueRankingDescription"],
+  ["introLeagueGuestTitle", "introLeagueGuestDescription"],
+] as const;
 
-type Mode = keyof typeof modes;
+const multiplayerRules = [
+  ["introMultiInviteTitle", "introMultiInviteDescription"],
+  ["introMultiAiTitle", "introMultiAiDescription"],
+  ["introMultiRoundsTitle", "introMultiRoundsDescription"],
+  ["introMultiStarterTitle", "introMultiStarterDescription"],
+] as const;
+
+type Mode = "league" | "multiplayer";
 
 function StartLink({ mode }: { mode: Mode }) {
   const t = useTranslations("Game");
@@ -137,68 +98,78 @@ function Brand() {
   );
 }
 
-function ModeSection({ mode, children }: { mode: Mode; children?: ReactNode }) {
+function ModeDetails({ mode }: { mode: Mode }) {
   const t = useTranslations("Game");
   const locale = useLocale();
-  const { title, benefits, route, steps, guide } = modes[mode];
+  const league = mode === "league";
+  const rules = league ? leagueRules : multiplayerRules;
 
   return (
-    <section id={`intro-${mode}`} className={styles.mode} data-mode={mode} tabIndex={-1}>
+    <div className={styles.modeDetails} data-mode={mode}>
       <div className={styles.shell}>
-        <h2>{t(title)}</h2>
-        {mode === "league" && (
-          <div className={styles.modeLead}>
-            <p className={styles.modeHeadline}>{t("introLeagueHeadline")}</p>
-            <p>
-              {t.rich("introLeagueHeadlineNote", {
-                phrase: chunks => <span className={styles.keepPhrase}>{chunks}</span>,
-              })}
-            </p>
-          </div>
-        )}
-        <ul className={styles.benefits}>
-          {benefits.map(([heading, description, Icon]) => (
-            <li key={heading}>
-              <Icon size={26} aria-hidden="true" />
-              <div>
-                <h3>{t(heading)}</h3>
-                <p>{t(description)}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        {mode === "league" && (
-          <p className={styles.modeNote}>
-            <Info size={18} aria-hidden="true" />
-            {t("introLeaguePartyNote")}
-          </p>
-        )}
-        <div className={styles.route}>
-          <h3>{t(route)}</h3>
-          <ol className={styles.steps}>
-            {steps.map(([image, label, alt, width, height]) => {
-              const capture = guideCapture(mode, image, locale);
-              return (
-                <li key={image}>
-                  <Image
-                    src={capture ?? `/assets/poke-lounge/guide/${mode}/${image}.webp`}
-                    alt={t(alt)}
-                    width={capture?.width ?? width}
-                    height={capture?.height ?? height}
-                    unoptimized
-                  />
-                  <span>{t(label)}</span>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-        {children}
         <div className={styles.actions}>
           <StartLink mode={mode} />
           <NextLink className={styles.guideLink} href={`/${locale}/guide/${mode}`}>
-            {t(guide)} <ArrowRight size={18} aria-hidden="true" />
+            {t(league ? "introModesLeagueLink" : "introModesMultiplayerLink")}{" "}
+            <ArrowRight size={18} aria-hidden="true" />
           </NextLink>
+        </div>
+        <details>
+          <summary>{t(league ? "introStoryDetails" : "introMultiRules")}</summary>
+          <dl>
+            {rules.map(([heading, description]) => (
+              <div key={heading}>
+                <dt>{t(heading)}</dt>
+                <dd>{t(description)}</dd>
+              </div>
+            ))}
+          </dl>
+          {league && <p>{t("introLeaguePartyNote")}</p>}
+        </details>
+      </div>
+    </div>
+  );
+}
+
+function MultiplayerSection({ motionPaused }: { motionPaused: boolean }) {
+  const t = useTranslations("Game");
+
+  return (
+    <section
+      id="intro-multiplayer"
+      aria-labelledby="multiplayer-title"
+      className={styles.multiplayer}
+      tabIndex={-1}
+    >
+      <div className={styles.duelIntro}>
+        <div className={styles.matchup} aria-hidden="true">
+          <div className={styles.contender}>
+            <span className={styles.ownPokemon} />
+            <span>{t("introMultiYourTeam")}</span>
+          </div>
+          <strong className={styles.versus}>VS</strong>
+          <div className={styles.contender}>
+            <span className={styles.rivalPokemon} />
+            <span>{t("introMultiFriendTeam")}</span>
+          </div>
+        </div>
+        <div className={styles.shell}>
+          <h2 id="multiplayer-title">{t("introMultiHeadline")}</h2>
+          <p>{t("introMultiSummary")}</p>
+          <div className={styles.actions}>
+            <StartLink mode="multiplayer" />
+            <a className={styles.guideLink} href="#intro-multiplayer-journey">
+              {t("introMultiplayerRoute")} <ArrowDown size={16} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </div>
+      <ModeScrollStory mode="multiplayer" motionPaused={motionPaused} />
+      <ModeDetails mode="multiplayer" />
+      <div className={styles.extras}>
+        <div className={styles.shell}>
+          <PartnerPreview />
+          <GameplayVideo motionPaused={motionPaused} />
         </div>
       </div>
     </section>
@@ -402,41 +373,40 @@ export function IntroExperience() {
             fill
             priority
             fetchPriority="high"
-            sizes="100vw"
+            sizes="(max-width: 480px) 100vw, 480px"
             className={styles.heroImage}
           />
+          <div className={styles.travellers} aria-hidden="true">
+            <span className={styles.trainer} />
+            <span className={styles.partner} />
+          </div>
           <div className={styles.shell}>
             <div className={styles.dialogue}>
+              <div className={styles.leagueLabel}>
+                <Trophy size={18} aria-hidden="true" />
+                {t("introLeagueLabel")}
+              </div>
               <h1>{t("introTitle")}</h1>
-              <p>
-                {t.rich("introDescription", {
-                  phrase: chunks => <span className={styles.keepPhrase}>{chunks}</span>,
-                })}
-              </p>
+              <p>{t("introDescription")}</p>
               <div className={styles.actions}>
                 <StartLink mode="league" />
-                <StartLink mode="multiplayer" />
+                <span className={styles.guestHint}>{t("introGuestHint")}</span>
               </div>
             </div>
+            <nav className={styles.heroNav} aria-label={t("introModesTitle")}>
+              <a href="#intro-league">
+                <ArrowDown size={20} aria-hidden="true" />
+                {t("introStoryTitle")}
+              </a>
+              <a href="#intro-multiplayer">
+                {t("introModesMultiplayerTitle")} <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            </nav>
           </div>
         </section>
-        <nav className={styles.modeNav} aria-label={t("introModesTitle")}>
-          <div className={styles.shell}>
-            <NextLink href="#intro-league">
-              <Trophy size={20} aria-hidden="true" />
-              {t("introModesLeagueTitle")} <ArrowDown size={16} aria-hidden="true" />
-            </NextLink>
-            <NextLink href="#intro-multiplayer">
-              <Users size={20} aria-hidden="true" />
-              {t("introModesMultiplayerTitle")} <ArrowDown size={16} aria-hidden="true" />
-            </NextLink>
-          </div>
-        </nav>
-        <ModeSection mode="league" />
-        <ModeSection mode="multiplayer">
-          <PartnerPreview />
-          <GameplayVideo motionPaused={paused} />
-        </ModeSection>
+        <ModeScrollStory mode="league" motionPaused={paused} />
+        <ModeDetails mode="league" />
+        <MultiplayerSection motionPaused={paused} />
         <section className={styles.finalCta}>
           <h2>{t("introFinalTitle")}</h2>
           <div className={styles.actions}>

@@ -18,11 +18,21 @@ export function resolveMetadataLocale(locale: string): Locale {
 export function createPokeLoungeMetadata({
   locale,
   page,
+  title = POKE_LOUNGE_SITE_NAME,
   description,
+  image = {
+    url: "/og-image.png",
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: POKE_LOUNGE_SITE_NAME,
+  },
 }: {
   locale: Locale;
   page: MetadataPage;
+  title?: string;
   description: string;
+  image?: { url: string; width: number; height: number; type: string; alt: string };
 }) {
   const localizedPath = (candidate: Locale) =>
     `/${candidate}${page === "root" ? "" : pagePaths[page]}`;
@@ -30,7 +40,7 @@ export function createPokeLoungeMetadata({
   // Each segment returns the full nested OG/Twitter objects; Next replaces, rather than deep-merges, them.
   return {
     metadataBase: new URL(POKE_LOUNGE_SITE_ORIGIN),
-    title: POKE_LOUNGE_SITE_NAME,
+    title,
     description,
     alternates: {
       canonical: pathname,
@@ -42,7 +52,7 @@ export function createPokeLoungeMetadata({
       },
     },
     openGraph: {
-      title: POKE_LOUNGE_SITE_NAME,
+      title,
       description,
       siteName: POKE_LOUNGE_SITE_NAME,
       type: "website",
@@ -51,21 +61,13 @@ export function createPokeLoungeMetadata({
       alternateLocale: routing.locales
         .filter(candidate => candidate !== locale)
         .map(candidate => openGraphLocales[candidate]),
-      images: [
-        {
-          url: "/og-image.png",
-          width: 1200,
-          height: 630,
-          type: "image/png",
-          alt: POKE_LOUNGE_SITE_NAME,
-        },
-      ],
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
-      title: POKE_LOUNGE_SITE_NAME,
+      title,
       description,
-      images: [{ url: "/og-image.png", alt: POKE_LOUNGE_SITE_NAME }],
+      images: [{ url: image.url, alt: image.alt }],
     },
   } satisfies Metadata;
 }
