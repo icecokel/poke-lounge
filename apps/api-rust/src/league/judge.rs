@@ -40,6 +40,15 @@ impl Judge {
             health: Mutex::new(None),
         })
     }
+    /// Asks the judge itself, without the cache the league relies on.
+    pub async fn answers(&self) -> bool {
+        let Ok(url) = self.base.join("health") else {
+            return false;
+        };
+        let request = self.client.get(url);
+        let request = request.header("x-league-judge-token", &self.token);
+        request.send().await.is_ok_and(|r| r.status().is_success())
+    }
     pub async fn health(&self) -> Result<Health> {
         tokio::time::timeout(Duration::from_secs(1), async {
             let mut cache = self.health.lock().await;

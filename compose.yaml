@@ -173,6 +173,7 @@ services:
       LEAGUE_AGENT_ACCOUNTS:
       RUST_LOG: info
       RUST_API_LOG_DIR: /var/log/poke-lounge
+      HEALTH_WEB_URL: http://web:3000/ko-KR
       RELEASE_SHA: ${RELEASE_SHA:-local}
     depends_on:
       migrate:
