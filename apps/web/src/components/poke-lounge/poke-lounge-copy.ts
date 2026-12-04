@@ -205,6 +205,7 @@ export interface PokeLoungeCopy {
     purposeFriends: string;
     purposeLeague: string;
     guideFriendsReply: string;
+    guideLeagueGreeting: string;
     guideLeagueReply: string;
     purposeBack: string;
     customName: string;
@@ -500,7 +501,8 @@ const KOREAN_COPY: PokeLoungeCopy = {
     purposeFriends: "친구들이랑 같이 놀러 왔어요",
     purposeLeague: "리그에 도전하러 왔어요",
     guideFriendsReply: "친구들이랑 왔구나! 같이 신나게 놀아 보자.",
-    guideLeagueReply: "리그 도전자구나! 접수처로 안내해 줄게.",
+    guideLeagueGreeting: "리그 도전자구나!",
+    guideLeagueReply: "접수처로 안내해 줄게.",
     purposeBack: "처음으로",
     customName: "직접 입력",
     multiplayerNameLabel: "트레이너 닉네임",
@@ -805,7 +807,8 @@ const ENGLISH_COPY: PokeLoungeCopy = {
     purposeFriends: "I came to play with friends",
     purposeLeague: "I came to take on the League",
     guideFriendsReply: "Here with friends? Let's have some fun!",
-    guideLeagueReply: "A League challenger! Let me show you to the front desk.",
+    guideLeagueGreeting: "A League challenger!",
+    guideLeagueReply: "Let me show you to the front desk.",
     purposeBack: "Back",
     customName: "Type my own",
     multiplayerNameLabel: "Trainer nickname",
@@ -1113,7 +1116,8 @@ const JAPANESE_COPY: PokeLoungeCopy = {
     purposeFriends: "友だちと遊びに来た",
     purposeLeague: "リーグに挑戦しに来た",
     guideFriendsReply: "友だちと一緒なんだね！思いきり遊ぼう。",
-    guideLeagueReply: "リーグの挑戦者だね！受付まで案内するよ。",
+    guideLeagueGreeting: "リーグの挑戦者だね！",
+    guideLeagueReply: "受付まで案内するよ。",
     purposeBack: "最初に戻る",
     customName: "自分で入力",
     multiplayerNameLabel: "トレーナーニックネーム",

@@ -89,12 +89,15 @@ const messages = {
 export function DiscordAccountButton({
   locale,
   compact = false,
+  initialSession = null,
 }: {
   locale: PokeLoungeLocale;
   compact?: boolean;
+  /** A session the page already read, so the buttons are there from the first paint. */
+  initialSession?: AccountSession | null;
 }) {
-  const [session, setSession] = useState<AccountSession | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState(initialSession);
+  const [loading, setLoading] = useState(!initialSession);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -115,7 +118,10 @@ export function DiscordAccountButton({
         );
       }
       const controller = new AbortController();
-      fetchAccountSession(controller.signal).then(
+      const known = initialSession
+        ? Promise.resolve(initialSession)
+        : fetchAccountSession(controller.signal);
+      known.then(
         function handleResolved(nextSession) {
           setSession(nextSession);
           setLoading(false);
@@ -136,7 +142,7 @@ export function DiscordAccountButton({
         window.removeEventListener("pageshow", handlePageShow);
       };
     },
-    [text],
+    [text, initialSession],
   );
 
   useEffect(() => {

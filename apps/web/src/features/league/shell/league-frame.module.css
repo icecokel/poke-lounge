@@ -108,6 +108,10 @@
   line-height: 1.5;
   letter-spacing: -0.04em;
 }
+/* Loading says one line and the login greeting two; keep the panel below in place. */
+.reception > .dialogue h2 {
+  min-height: 2lh;
+}
 
 /* Pixel panel for league information blocks. */
 .panel {
@@ -615,15 +619,6 @@
     font-size: 12px;
     padding-block: 4px;
   }
-  .body:has(> .demoToast) > .scene {
-    grid-row: 2 / 4;
-  }
-  .body:has(> .demoToast) > .dialogue {
-    grid-row: 2;
-  }
-  .body:has(> .demoToast) > .content {
-    grid-row: 3;
-  }
   .agentLogin {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 110px auto;
@@ -696,10 +691,6 @@
    between two large gaps and pushed the start button below the first screen. */
 .body [data-screen="league-starter-selection"] > [data-starter-panel] {
   min-height: 0;
-}
-
-.body:has([data-screen="league-starter-selection"]) > .demoToast {
-  order: 1;
 }
 
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {

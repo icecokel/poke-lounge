@@ -1,5 +1,6 @@
 import { localizeRuntimeText } from "./runtime/game/i18n/runtime-game-localization";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import dialogStyles from "./runtime/game/ui/trainer-name-entry.module.css";
 import {
   AlertDialog,
@@ -41,13 +42,12 @@ export function PokeLoungeHydrationScreens({
   if (status === "pending") {
     return (
       <section
-        className={stateScreenClassName}
+        className={cn(stateScreenClassName, "bg-[var(--pl-color-ink)] text-[#f8fbf0]")}
         role="status"
         aria-live="polite"
         data-testid="poke-lounge-state-hydration-loading"
       >
-        <p className={resultEyebrowClassName}>Poke Lounge</p>
-        <p className={resultStatusClassName}>{copy.hydrationLoading}</p>
+        <p className="text-sm font-semibold tracking-wide">{copy.hydrationLoading}</p>
       </section>
     );
   }
