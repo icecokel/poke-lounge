@@ -42,7 +42,7 @@ export function MoveTypeLabel({
     <span
       className={cn(
         "shrink-0 rounded py-0.5 text-center !text-xs leading-tight font-bold !whitespace-nowrap text-white",
-        locale === "ko-KR" ? "w-[2.25rem]" : "w-[3.25rem]",
+        locale === "ko-KR" ? "w-[2.5rem]" : "w-[3.25rem]",
       )}
       style={{ backgroundColor: getMoveTypeColor(typeId) }}
       aria-hidden={hidden || undefined}

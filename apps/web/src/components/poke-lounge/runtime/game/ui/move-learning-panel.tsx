@@ -21,7 +21,7 @@ const PRIMARY_ACTION_CLASS = "bg-[#28583c] text-white hover:bg-[#214b33] hover:t
 
 /** The new move and every current move share these columns, so their numbers line up. */
 const MOVE_COLUMNS_CLASS =
-  "grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_34px_34px_26px] items-center gap-x-1.5 data-[wide-type=true]:grid-cols-[3.25rem_minmax(0,1fr)_34px_34px_26px]";
+  "grid min-w-0 grid-cols-[2.5rem_minmax(0,1fr)_34px_34px_26px] items-center gap-x-1.5 data-[wide-type=true]:grid-cols-[3.25rem_minmax(0,1fr)_34px_34px_26px]";
 
 const MOVE_DESCRIPTION_CLASS =
   "mt-1.5 block !text-sm leading-normal font-normal whitespace-normal text-[#33463b]";
