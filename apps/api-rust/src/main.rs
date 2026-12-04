@@ -5,6 +5,7 @@ mod config;
 mod data;
 mod domain;
 mod error;
+mod health;
 mod http;
 mod league;
 mod logging;
@@ -32,6 +33,9 @@ use crate::{
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("health") {
+        return health::report();
+    }
     let _log_guard = match logging::init() {
         Ok(guard) => guard,
         Err(error) => {
@@ -187,6 +191,15 @@ async fn run(stage: &mut &'static str) -> AppResult<()> {
             }
         })
     };
+    health::Monitor {
+        repository: repository.clone(),
+        compute: compute.clone(),
+        data: data.clone(),
+        league: league.clone(),
+        started: Instant::now(),
+        release: logging::release(),
+    }
+    .spawn(shutdown.clone());
     let state = AppState {
         repository: repository.clone(),
         rooms: rooms.clone(),
