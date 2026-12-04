@@ -9,6 +9,7 @@ import {
   type LeagueSaveEnvelope,
   type LeagueSaveStorage,
 } from "./league-save";
+import type { LeagueTutorLesson } from "../api/tutor";
 import { localStorageUsage, reportLeagueSaveIssue } from "./save-diagnostics";
 
 function saveContent(save: LeagueSaveEnvelope): string {
@@ -97,7 +98,7 @@ export type LeagueSaveSyncStatus = "idle" | "error" | "too-large" | { uploadingR
 export function startServerSaveSync(
   storage: LeagueSaveStorage,
   onStatus: (status: LeagueSaveSyncStatus) => void,
-  onConflict: (remote: LeagueSaveEnvelope) => void,
+  onConflict: (remote: LeagueSaveEnvelope, lessons: readonly LeagueTutorLesson[]) => void,
   onRunClosed: () => void,
   initialTrigger: "checkpoint" | "resolve" = "checkpoint",
 ) {
@@ -150,7 +151,7 @@ export function startServerSaveSync(
             sameWriter: sameWriter(current, data),
             during: "sync",
           });
-          onConflict(data);
+          onConflict(data, remote.tutorLessons ?? []);
         }
       } else onStatus("error");
     } catch {
