@@ -137,10 +137,7 @@ export function GrowthMobileStatus({
 }) {
   const save = useSyncExternalStore(storage.subscribe, storage.getEnvelope, storage.getEnvelope);
   const compact =
-    !notice &&
-    save.league.rejectedMints.length === 0 &&
-    status !== "too-large" &&
-    status !== "error";
+    save.league.rejectedMints.length === 0 && status !== "too-large" && status !== "error";
   const summary = `${copy.badges} ${save.league.badges}/8${nextGym ? ` · ${copy.gym} ${nextGym}` : ""}`;
   // Routine save progress is not shown; only a save that needs the player's attention is.
   const saveProblem = !save.dirty
@@ -156,7 +153,7 @@ export function GrowthMobileStatus({
       inert={inert}
       aria-live="polite"
       className={cn(
-        "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-0.5 border-b-2 border-[#17231c] bg-[#fffdf0] px-3 py-1.5 text-sm text-[#17231c] shadow-[inset_0_2px_0_#fffdf0,inset_0_-3px_0_#d7e6d7]",
+        "relative z-[70] grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-0.5 border-b-2 border-[#17231c] bg-[#fffdf0] px-3 py-1.5 text-sm text-[#17231c] shadow-[inset_0_2px_0_#fffdf0,inset_0_-3px_0_#d7e6d7]",
         compact &&
           "[@media(max-height:540px)]:min-h-12 [@media(max-height:540px)]:gap-y-0 [@media(max-height:540px)]:py-0",
       )}
@@ -198,7 +195,11 @@ export function GrowthMobileStatus({
         <LeagueTestModeChip locale={locale} test={test} compact={compact} />
       </p>
       {notice && (
-        <p role="status" className="col-span-3 flex items-center gap-2 [overflow-wrap:anywhere]">
+        // Over the field, not above it: a taller header would rescale the whole map.
+        <p
+          role="status"
+          className="absolute inset-x-0 top-full flex items-center gap-2 border-b-2 border-[#17231c] bg-[#fffdf0] px-3 py-1 [overflow-wrap:anywhere]"
+        >
           <span className="min-w-0 flex-1">{notice}</span>
           <button
             onClick={onDismissNotice}

@@ -684,6 +684,9 @@ async function playAppleMobileHtmlBgm(
     return;
   }
 
+  // Playing unmuted proves the element is unlocked. Unlocking it again on the next tap would
+  // replace this track, which happened in gym battles: closing the field forgets the unlock.
+  appleMobileBgmPrimed = true;
   markBgmRequestCompleted(item.id, requestGeneration);
   fadeInAppleMobileBgm(nextBgm);
 }
