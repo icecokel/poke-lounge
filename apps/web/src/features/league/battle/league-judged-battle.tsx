@@ -17,6 +17,7 @@ import {
 import { LeadPicker, TrainerPortrait } from "./lead-picker";
 import { createJudgedBattleController } from "./judged-battle-controller";
 import { getLeagueCopy, leagueText } from "../shell/copy";
+import { LeagueVolumeButton } from "../shell/league-volume";
 import styles from "../shell/league-frame.module.css";
 
 export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
@@ -34,6 +35,7 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
   const [desktop, setDesktop] = useState(false);
   const [store] = useState(createBattleUiStore);
   const battleRoot = useRef<HTMLDivElement>(null);
+  const controllerRef = useRef<ReturnType<typeof createJudgedBattleController> | null>(null);
   const callbacks = useRef(props);
   callbacks.current = props;
   const copy = getPokeLoungeCopy(runtime.locale);
@@ -70,6 +72,7 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
         onFinished: result => callbacks.current.onFinished(result),
         onError: () => setError(true),
       });
+      controllerRef.current = controller;
       const update = () => {
         controller?.updateKeyboard(
           keyboard,
@@ -86,9 +89,16 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
       cancelAnimationFrame(frame);
       keyboard.destroy();
       controller?.dispose();
+      controllerRef.current = null;
       window.removeEventListener("beforeunload", warn);
     };
   }, [error, mode, runtime.locale, selection, store]);
+  const { victory } = props;
+  useEffect(() => {
+    if (!victory) return;
+    if (controllerRef.current) controllerRef.current.playVictory(victory);
+    else victory.onDone();
+  }, [victory]);
   if (error) {
     const notice = (
       <div role="alert" className="grid gap-3">
@@ -152,6 +162,7 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
           {matchLabel} · {opponent.className && `${opponent.className} `}
           {opponent.displayName}
         </span>
+        <LeagueVolumeButton locale={runtime.locale} className="ml-auto" />
       </h2>
       {/* The battle scrolls to the top when it starts; the 4:3 frame is capped by the height left
           under its title, so a short landscape screen sees the whole battle and its panel. */}

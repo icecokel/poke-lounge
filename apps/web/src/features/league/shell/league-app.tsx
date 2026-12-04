@@ -23,6 +23,7 @@ import type {
 } from "../contract";
 import { getTestModeCopy } from "../test-mode/copy";
 import { getLeagueCopy } from "./copy";
+import { useLeagueVolume } from "./league-volume";
 import { takeLeagueBoot } from "./league-boot";
 import { loadLeagueRuntime } from "./load-runtime";
 import { LeagueGrowthScreen } from "../growth/league-growth-screen";
@@ -70,6 +71,7 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   const [runtime, setRuntime] = useState<LeagueRuntime | null>(null);
   const blocked = useRateLimitCooldown(error);
   const recordsCache = useRef<RecordsCache>({});
+  useLeagueVolume();
   const recordsUserId = useRef<string | null>(null);
   const screenBody = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

@@ -336,7 +336,8 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     const choice = save === conflict.local ? "local" : "server";
     recordClientBreadcrumb(`league.save.conflict.choose.${choice}`, { revision: selected.rev });
     setConflict(null);
-    if (stage === "tutor") setStage("field");
+    // The conflict screen closed any gym battle or lesson, so neither can bring the field back.
+    setStage("field");
     activate(selected, true, conflict.tutorLessons);
   }
   if (conflict)
@@ -429,9 +430,9 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     session.store.getCurrentLocalPlayer().deferredMoveLearnings?.length
   )
     return (
-      <div className="px-[14px] pt-[14px]" data-league-wide>
-        <BadgeMoveLearning session={session} copy={copy} runtime={runtime} />
-      </div>
+      <LeagueMobileFieldShell>
+        <BadgeMoveLearning session={session} locale={runtime.locale} />
+      </LeagueMobileFieldShell>
     );
   return (
     <LeagueMobileFieldShell>
