@@ -56,6 +56,10 @@ import { nextGym, withGymNpc, gymFrameUrl } from "./gym-npc";
 import { createGymRoam, gymRoamTiming } from "./gym-roam";
 import { GymDialogue } from "./gym-dialogue";
 import { growthCopy } from "./copy";
+import type { LeagueTutorLesson } from "../api/tutor";
+import { TutorFlow } from "./tutor-flow";
+import { withTutorNpc } from "./tutor-npc";
+import { applyTutorLessons } from "./tutor-save";
 
 let preloadedGymFrames: HTMLImageElement[] = [];
 const subscribeAbsentStore = () => () => {};
@@ -143,8 +147,17 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const [conflict, setConflict] = useState<{
     local: LeagueSaveEnvelope;
     remote: LeagueSaveEnvelope;
+    tutorLessons: readonly LeagueTutorLesson[];
   } | null>(null);
-  const [stage, setStage] = useState<"field" | "dialogue" | "badge">("field");
+  const [stage, setStage] = useState<"field" | "dialogue" | "badge" | "tutor">("field");
+  const [tutorVisits, setTutorVisits] = useState(0);
+  const [tutorLessonsUsed, setTutorLessonsUsed] = useState(0);
+  const openTutor = useCallback(() => setStage("tutor"), []);
+  const closeTutor = () => {
+    // The field runtime can pause but has no resume method.
+    setTutorVisits(count => count + 1);
+    setStage("field");
+  };
   const [created, setCreated] = useState<GrowthStart | null>(null);
   const run = created?.run ?? me.run;
   const subscribeSave = useCallback(
@@ -166,7 +179,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const gym = useMemo(() => nextGym(badges), [badges]);
   const timing = gymRoamTiming(status);
   const gymName = gym ? localizeGymName(gym.displayName, runtime.locale) : undefined;
-  const talking = stage === "dialogue" && gym !== null;
+  const talking = stage === "tutor" || (stage === "dialogue" && gym !== null);
   const hint = gymName ? `${copy.gym} ${gymName}` : "";
   const onInteract = useCallback(() => {
     setStage("dialogue");
@@ -174,7 +187,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const { model, roam } = useMemo(() => {
     const base = createWorldMapModel(runtime.runtimeAssets.tilemap);
     if (!gym) return { model: base, roam: null };
-    const roam = createGymRoam({ model: base, gym, timing, hint, onInteract });
+    const roam = createGymRoam({ model: withTutorNpc(base), gym, timing, hint, onInteract });
     return { model: withGymNpc(base, roam.npc), roam };
   }, [runtime, gym, timing, hint, onInteract]);
   useEffect(() => {
@@ -190,16 +203,26 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const closed = useCallback(() => {
     exitRef.current("run-changed");
   }, []);
-  const activate = useCallback((save: LeagueSaveEnvelope, resolved = false) => {
-    const storage = createLeagueSaveStorage(save);
-    setSaving("idle");
-    setSession({
-      storage,
-      store: createGameStateStore({ storage }),
-      battle: createBattleUiStore(),
-      initialSaveTrigger: resolved ? "resolve" : "checkpoint",
-    });
-  }, []);
+  const activate = useCallback(
+    (
+      save: LeagueSaveEnvelope,
+      resolved = false,
+      tutorLessons: readonly LeagueTutorLesson[] = [],
+    ) => {
+      const storage = createLeagueSaveStorage(save);
+      const recovered = applyTutorLessons(save, tutorLessons);
+      if (recovered !== save) storage.replace(recovered, true);
+      setTutorLessonsUsed(tutorLessons.length);
+      setSaving("idle");
+      setSession({
+        storage,
+        store: createGameStateStore({ storage }),
+        battle: createBattleUiStore(),
+        initialSaveTrigger: resolved ? "resolve" : "checkpoint",
+      });
+    },
+    [],
+  );
   const runId = run?.id;
   const seasonId = status.season?.id;
   useEffect(() => {
@@ -228,7 +251,11 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
           save.league.growth = remote.growth;
         }
       if (result.save && result.conflict) {
-        setConflict({ local: result.save, remote: result.conflict });
+        setConflict({
+          local: result.save,
+          remote: result.conflict,
+          tutorLessons: remote.tutorLessons ?? [],
+        });
         return;
       }
       const save =
@@ -243,7 +270,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
       if (!result.save) setNotice(copy.noSave);
       save.league.badges = remote.run.badges;
       save.league.growth = remote.growth;
-      activate(save);
+      activate(save, false, remote.tutorLessons);
     })().catch(error => {
       if (cancelled) return;
       if (error instanceof LeagueApiError && error.code === "LEAGUE_RUN_NOT_ACTIVE") closed();
@@ -270,9 +297,13 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     const sync = startServerSaveSync(
       session.storage,
       setSaving,
-      remote => {
+      (remote, tutorLessons) => {
         stopMints();
-        setConflict({ local: structuredClone(session.storage.getEnvelope()), remote });
+        setConflict({
+          local: structuredClone(session.storage.getEnvelope()),
+          remote,
+          tutorLessons,
+        });
       },
       closed,
       session.initialSaveTrigger,
@@ -305,7 +336,8 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     const choice = save === conflict.local ? "local" : "server";
     recordClientBreadcrumb(`league.save.conflict.choose.${choice}`, { revision: selected.rev });
     setConflict(null);
-    activate(selected, true);
+    if (stage === "tutor") setStage("field");
+    activate(selected, true, conflict.tutorLessons);
   }
   if (conflict)
     return (
@@ -431,6 +463,8 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
         />
       ) : (
         <LeagueFieldRuntime
+          key={tutorVisits}
+          onTutorInteract={openTutor}
           runtime={runtime}
           gymName={gymName}
           model={model}
@@ -441,7 +475,16 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
           expMultiplierPermille={session.storage.getEnvelope().league.growth.expMultiplierPermille}
           onExit={() => onExit("home")}
           dialogue={
-            talking && gym && gymName ? (
+            stage === "tutor" ? (
+              <TutorFlow
+                session={session}
+                locale={runtime.locale}
+                confirmLabel={copy.confirm}
+                lessonsUsed={tutorLessonsUsed}
+                onLessonsUsed={setTutorLessonsUsed}
+                onClose={closeTutor}
+              />
+            ) : talking && gym && gymName ? (
               <GymDialogue
                 npcKey={gym.npcKey}
                 speaker={gymName}

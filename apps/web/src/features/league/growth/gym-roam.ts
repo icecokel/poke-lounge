@@ -134,7 +134,7 @@ export function computeGymWalkableTiles(model: WorldMapModel): Tile[] {
   }
   const above = new Set(model.layers[2]?.tiles.map(tile => `${tile.x},${tile.y}`));
   const reserved = [
-    ...model.npcs.filter(npc => npc.name !== "soloChallenger"),
+    ...model.npcs.filter(npc => npc.name !== "soloChallenger" || npc.role === "moveTutor"),
     ...model.spawnPoints.values(),
     FIELD_MAP.recoverySpawn,
   ].map(toTile);

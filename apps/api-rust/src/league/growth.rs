@@ -1,5 +1,5 @@
 #[path = "growth_store.rs"]
-mod growth_store;
+pub(super) mod growth_store;
 #[path = "profile.rs"]
 pub(super) mod profile;
 use super::{
@@ -36,6 +36,8 @@ pub fn routes() -> Router<AppState> {
         .route("/league/v1/runs/{id}/mints", post(mint))
         .route("/league/v1/runs/{id}/badge-battles", post(badge_start))
         .route("/league/v1/badge-battles/{id}/result", post(badge_result))
+        .route("/league/v1/runs/{id}/tutor-offers", post(tutor_offer))
+        .route("/league/v1/tutor-offers/{id}/learn", post(tutor_learn))
 }
 async fn user(state: &AppState, headers: &HeaderMap, l: &League, kind: Kind) -> Result<Uuid> {
     let (id, _, _) = current_user(state, headers)
@@ -244,4 +246,60 @@ async fn badge_result(
     let id = path(id)?;
     let b = body(input, "LEAGUE_INPUT_REJECTED")?;
     Ok(success(l.growth_badge_result(user, id, &b).await?))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct TutorOfferClaim {
+    mon_id: Uuid,
+    species_id: i16,
+    level: i16,
+    move_ids: Vec<i16>,
+}
+
+async fn tutor_offer(
+    State(state): State<AppState>,
+    Extension(l): Extension<Arc<League>>,
+    headers: HeaderMap,
+    id: std::result::Result<Path<Uuid>, PathRejection>,
+    input: std::result::Result<Json<TutorOfferClaim>, JsonRejection>,
+) -> Result<Json<Value>> {
+    let user = user(&state, &headers, &l, Kind::Badge).await?;
+    let id = path(id)?;
+    let b = body(input, "LEAGUE_PARTY_INVALID")?;
+    if !(1..=493).contains(&b.species_id)
+        || !(1..=100).contains(&b.level)
+        || !(1..=4).contains(&b.move_ids.len())
+        || b.move_ids.iter().any(|id| !(1..=467).contains(id))
+    {
+        return Err(LeagueError::new(422, "LEAGUE_PARTY_INVALID"));
+    }
+    Ok(success(
+        db::retry(|| l.growth_tutor_offer(user, id, &b)).await?,
+    ))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct TutorLearn {
+    move_id: i16,
+    forget_move_id: Option<i16>,
+}
+
+async fn tutor_learn(
+    State(state): State<AppState>,
+    Extension(l): Extension<Arc<League>>,
+    headers: HeaderMap,
+    id: std::result::Result<Path<Uuid>, PathRejection>,
+    input: std::result::Result<Json<TutorLearn>, JsonRejection>,
+) -> Result<Json<Value>> {
+    let user = user(&state, &headers, &l, Kind::Badge).await?;
+    let id = path(id)?;
+    let b = body(input, "LEAGUE_PARTY_INVALID")?;
+    if b.forget_move_id.is_some_and(|id| !(1..=467).contains(&id)) {
+        return Err(LeagueError::new(422, "LEAGUE_PARTY_INVALID"));
+    }
+    Ok(success(
+        db::retry(|| l.growth_tutor_learn(user, id, b.move_id, b.forget_move_id)).await?,
+    ))
 }

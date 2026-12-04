@@ -32,6 +32,7 @@ export interface LeagueSaveEnvelope {
       createdAtMs: number;
     }>;
     rejectedMints: string[];
+    appliedTutorOfferIds?: string[];
     badges: number;
     growth: LeagueGrowthView;
   };
@@ -39,6 +40,7 @@ export interface LeagueSaveEnvelope {
 const PREFIX = "poke-lounge-league:v1:run:";
 const WRITER_KEY = "poke-lounge-league:v1:writer";
 const WRITER_ID = /^[A-Za-z0-9-]{8,64}$/;
+const TUTOR_OFFER_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 let memoryWriterId: string | null = null;
 /** Stable for a browser tab (survives reloads), different for another tab or device. */
 export function leagueSaveWriterId(): string {
@@ -154,6 +156,15 @@ export function parseLeagueSave(
     !Number.isInteger(save.league.growth.expMultiplierPermille) ||
     save.league.growth.expMultiplierPermille < 1000 ||
     save.league.growth.expMultiplierPermille > 20000
+  )
+    return null;
+  const applied = save.league.appliedTutorOfferIds;
+  if (
+    applied !== undefined &&
+    (!Array.isArray(applied) ||
+      applied.length > 8 ||
+      new Set(applied).size !== applied.length ||
+      applied.some(id => typeof id !== "string" || !TUTOR_OFFER_ID.test(id)))
   )
     return null;
   const { writerId, ...rest } = save;

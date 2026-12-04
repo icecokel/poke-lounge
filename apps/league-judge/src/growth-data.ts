@@ -4,19 +4,29 @@ import {
   registerLeagueGrowthData,
   type LeagueGrowthData,
 } from "@poke-lounge/battle/league/growth/data";
+import type { LeagueLessonData } from "@poke-lounge/battle/league/growth/lessons";
+import { z } from "zod";
 
 const ROM_SHA1 = "5834fb3a2d751c48501d47d6a56898d7af6ccf9e";
-export async function loadGrowthData(): Promise<void> {
+const moveId = z.number().int().min(1).max(467);
+const lessonSchema = z.object({
+  machineMoveIds: z.array(moveId).length(100),
+  tutorMoveIds: z.array(moveId).length(52),
+  machineCompat: z.array(z.string().regex(/^[0-9a-f]{26}$/)).length(493),
+  tutorCompat: z.array(z.string().regex(/^[0-9a-f]{16}$/)).length(493),
+});
+
+export async function loadGrowthData(): Promise<LeagueLessonData | null> {
   const root = resolve(process.env.LEAGUE_WEB_ROOT ?? "../web");
   let file = "";
+  async function read<T>(path: string, rom: boolean): Promise<T> {
+    file = path;
+    const value = JSON.parse(await readFile(resolve(root, path), "utf8"));
+    if (value.version !== 1 || (rom && value.source?.romSha1 !== ROM_SHA1))
+      throw new Error("Invalid ROM metadata");
+    return value as T;
+  }
   try {
-    async function read<T>(path: string, rom: boolean): Promise<T> {
-      file = path;
-      const value = JSON.parse(await readFile(resolve(root, path), "utf8"));
-      if (value.version !== 1 || (rom && value.source?.romSha1 !== ROM_SHA1))
-        throw new Error("Invalid ROM metadata");
-      return value as T;
-    }
     const pokemon = await read<{
       species: Record<
         string,
@@ -86,5 +96,18 @@ export async function loadGrowthData(): Promise<void> {
         reason: error instanceof Error ? error.message : "Unknown error",
       }) + "\n",
     );
+    return null;
+  }
+  try {
+    return lessonSchema.parse(await read("public/game-data/lesson-data.json", true));
+  } catch (error) {
+    process.stderr.write(
+      JSON.stringify({
+        event: "league.judge.lesson_data_unavailable",
+        file,
+        reason: error instanceof Error ? error.message : "Unknown error",
+      }) + "\n",
+    );
+    return null;
   }
 }

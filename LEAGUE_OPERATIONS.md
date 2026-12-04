@@ -428,7 +428,7 @@ SELECT :'operator', 'demo_reset', :'reason', jsonb_build_object(
   'hall', (SELECT count(*) FROM poke_lounge_league_hall_of_fame));
 TRUNCATE poke_lounge_league_hall_of_fame, poke_lounge_league_record, poke_lounge_league_match,
   poke_lounge_league_attempt, poke_lounge_league_badge_battle, poke_lounge_league_mon,
-  poke_lounge_league_run_save, poke_lounge_league_run, poke_lounge_league_season;
+  poke_lounge_league_run_save, poke_lounge_league_tutor_offer, poke_lounge_league_run, poke_lounge_league_season;
 COMMIT;
 SELECT count(*) FROM poke_lounge_league_season;
 SELECT season_id, starter_species_ids FROM poke_lounge_league_season_plan ORDER BY season_id;

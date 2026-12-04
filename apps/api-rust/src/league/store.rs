@@ -1,6 +1,7 @@
 use super::{
     League,
     error::{LeagueError, Result},
+    growth::growth_store,
     standings, views,
 };
 use serde_json::{Value, json};
@@ -433,7 +434,7 @@ impl League {
         }
         self.refresh_current(user).await?;
         views::validate_claim(claim)?;
-        let (s, opponents, mons) = {
+        let (s, opponents, mut mons) = {
             let slot = self.db.client().await?;
             let client = slot.as_ref().ok_or_else(LeagueError::unavailable)?;
             let s = season(client)
@@ -462,18 +463,21 @@ impl League {
                 .iter()
                 .map(|m| views::uuid(&m["monId"]))
                 .collect::<Result<Vec<_>>>()?;
-            let rows = client.query("SELECT jsonb_build_object('monId',id,'speciesId',species_id,'level',level,'individualValues',individual_values,'natureId',nature_id,'abilityId',ability_id,'gender',gender) AS value FROM poke_lounge_league_mon WHERE run_id=$1 AND id=ANY($2)", &[&run_id,&ids]).await?;
-            if rows.len() != 6 {
+            let mons = growth_store::mons(client, run_id, Some(&ids)).await?;
+            if mons.len() != 6 {
                 return Err(LeagueError::new(422, "LEAGUE_PARTY_INVALID")
                     .detail(json!({"reasons":["Party contains an unissued mon"]})));
             }
-            let mons = rows
-                .iter()
-                .map(|r| r.try_get::<_, Value>("value"))
-                .collect::<std::result::Result<Vec<_>, _>>()?;
             (s, opponents, mons)
         };
-        let checked = self.growth_check_entry(user, run_id, key, claim).await?;
+        let checked = self
+            .growth_check_entry(user, run_id, key, claim, &mons)
+            .await?;
+        for mon in &mut mons {
+            let record = mon.as_object_mut().ok_or_else(LeagueError::corrupt)?;
+            record.remove("origin");
+            record.remove("mintedAtMs");
+        }
         let health = self.judge.health().await?;
         super::test_mode::check_engine(&self.config, &health.engine, "enter_attempt")?;
         let prepared = self

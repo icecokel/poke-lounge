@@ -10,6 +10,7 @@ import type { LeagueGrowthView, RunView } from "../contract";
 import type { LeagueSaveEnvelope } from "../growth/league-save";
 import { encodeLeagueSave, decodeLeagueSave } from "../growth/save-codec";
 import { leagueRequest } from "./core";
+import type { LeagueTutorLesson } from "./tutor";
 export interface GrowthStart {
   run: RunView;
   starter: LeagueMintedMon;
@@ -19,6 +20,7 @@ export interface GrowthSave {
   run: RunView;
   growth: LeagueGrowthView;
   starter: LeagueMintedMon;
+  tutorLessons?: LeagueTutorLesson[];
   save: { rev: number; savedAtMs: number; data: LeagueSaveEnvelope } | null;
 }
 export interface BadgeBattleView {
