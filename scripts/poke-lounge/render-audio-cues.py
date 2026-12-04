@@ -27,6 +27,12 @@ DEFAULT_CONFIG_PATH = REPO_ROOT / "scripts/poke-lounge/audio-cues.json"
 OUTPUT_SAMPLE_RATE = 44_100
 RUNTIME_AUDIO_MANIFEST_VERSION = 2
 SSEQ_TICKS_PER_BEAT = 48
+# Looped BGM keeps this much of the next loop pass after the loop end, and its loop points sit
+# this far inside that repeating audio, so a decoder's start offset or a late seek on the HTML
+# audio path still lands on identical music.
+LOOP_TAIL_SECONDS = 1.5
+LOOP_POINT_MARGIN_SECONDS = 0.3
+LOOP_JOIN_CROSSFADE_SECONDS = 0.02
 ADPCM_STEP_TABLE = [
     7,
     8,
@@ -288,11 +294,143 @@ def render_wav_files(config, sdat):
     for cue_kind, cue in iter_audio_cues(config):
         wav_path = wav_dir / f"{cue['id']}.wav"
         stereo = cue_kind == "bgm"
-        samples = render_cue(sdat, cue, stereo=stereo)
+        loop_path = wav_dir / f"{cue['id']}.loop.json"
+        if cue.get("loop"):
+            samples, loop_points = render_looped_cue(sdat, cue)
+            write_json(loop_path, loop_points)
+        else:
+            samples = render_cue(sdat, cue, stereo=stereo)
+            loop_path.unlink(missing_ok=True)
         write_wav(wav_path, samples, stereo=stereo)
         print(f"rendered {wav_path.relative_to(REPO_ROOT)}")
 
     return wav_dir
+
+
+def find_track_loop_ticks(events, start_event_index, event_indices):
+    """Return (loop start, loop end) in ticks for a track that jumps back, else None."""
+    first_visit_ticks = {}
+    ticks = 0
+    note_wait = False
+    event_index = start_event_index
+    call_return_indices = []
+
+    for _ in range(max(1_000, len(events) * 256)):
+        if not 0 <= event_index < len(events):
+            return None
+        event = events[event_index]
+        class_name = event.__class__.__name__
+        if not call_return_indices:
+            first_visit_ticks.setdefault(event_index, ticks)
+
+        if class_name == "MonoPolySequenceEvent":
+            note_wait = bool(event.value)
+        elif class_name == "RestSequenceEvent" or (class_name == "NoteSequenceEvent" and note_wait):
+            ticks += event.duration
+        elif class_name == "JumpSequenceEvent":
+            destination_index = event_indices.get(id(event.destination))
+            if destination_index is None:
+                return None
+            if destination_index in first_visit_ticks and not call_return_indices:
+                return first_visit_ticks[destination_index], ticks
+            event_index = destination_index
+            continue
+        elif class_name == "CallSequenceEvent":
+            destination_index = event_indices.get(id(event.destination))
+            if destination_index is None:
+                return None
+            call_return_indices.append(event_index + 1)
+            event_index = destination_index
+            continue
+        elif class_name == "ReturnSequenceEvent":
+            if not call_return_indices:
+                return None
+            event_index = call_return_indices.pop()
+            continue
+        elif class_name == "EndTrackSequenceEvent":
+            return None
+        event_index += 1
+
+    return None
+
+
+def resolve_sequence_loop_ticks(sequence):
+    """Loop start and length shared by every looping track of the sequence, in ticks."""
+    track_start_indices, event_indices = get_sequence_track_start_indices(sequence.events)
+    loops = [
+        loop
+        for loop in (
+            find_track_loop_ticks(sequence.events, start, event_indices)
+            for start in track_start_indices
+        )
+        if loop is not None
+    ]
+    lengths = {end - start for start, end in loops}
+    if len(lengths) != 1:
+        raise ValueError(f"expected one shared loop length, found {sorted(lengths)}")
+    # Tracks may enter their loop at different ticks; all of them repeat from the latest one.
+    return max(start for start, _ in loops), lengths.pop()
+
+
+def render_looped_cue(sdat, cue):
+    """Intro once, then one full loop pass taken from steady state, plus a short repeat tail."""
+    _, sequence = get_sequence(sdat, cue)
+    loop_start_ticks, loop_length_ticks = resolve_sequence_loop_ticks(sequence)
+    track_start_indices, event_indices = get_sequence_track_start_indices(sequence.events)
+    default_tempo = find_default_tempo(sequence.events)
+    # Tempo commands inside the loop repeat on every pass, so the second pass onward is the
+    # steady state: it also carries the release tails of the notes that end the loop.
+    tempo_map = build_tempo_map(
+        sequence.events,
+        track_start_indices,
+        event_indices,
+        default_tempo,
+        loop_start_ticks + loop_length_ticks * 3 + 1,
+    )
+    loop_start = sequence_seconds(loop_start_ticks, tempo_map)
+    second_pass_start = sequence_seconds(loop_start_ticks + loop_length_ticks, tempo_map)
+    second_pass_end = sequence_seconds(loop_start_ticks + loop_length_ticks * 2, tempo_map)
+    loop_length = second_pass_end - second_pass_start
+
+    full = render_cue(
+        sdat,
+        {
+            **cue,
+            "durationMs": math.ceil((second_pass_end + LOOP_TAIL_SECONDS) * 1000) + 50,
+            "fadeOutMs": 0,
+        },
+        stereo=True,
+    )
+
+    def frames(seconds):
+        return round(seconds * OUTPUT_SAMPLE_RATE)
+
+    intro_frames = frames(loop_start)
+    body_start = frames(second_pass_start)
+    body_frames = frames(loop_length + LOOP_TAIL_SECONDS)
+    fade_frames = min(intro_frames, frames(LOOP_JOIN_CROSSFADE_SECONDS))
+    output = []
+    for channel in full:
+        intro = channel[:intro_frames]
+        body = channel[body_start : body_start + body_frames]
+        # The first pass enters the loop with the intro's tails, later passes with the loop's own.
+        for offset in range(fade_frames):
+            weight = (offset + 1) / (fade_frames + 1)
+            first_pass_sample = channel[intro_frames + offset]
+            body[offset] = first_pass_sample * (1 - weight) + body[offset] * weight
+        output.append(intro + body)
+
+    # Loop points are kept to the sample: a millisecond of rounding is enough to put the two
+    # ends of the loop out of phase.
+    loop_start_frame = intro_frames + frames(LOOP_POINT_MARGIN_SECONDS)
+    loop_points = {
+        "loopStartMs": round(loop_start_frame / OUTPUT_SAMPLE_RATE * 1000, 3),
+        "loopEndMs": round(
+            (loop_start_frame + frames(loop_length)) / OUTPUT_SAMPLE_RATE * 1000, 3
+        ),
+        "durationMs": round(len(output[0]) / OUTPUT_SAMPLE_RATE * 1000),
+    }
+    return (output[0], output[1]), loop_points
 
 
 def render_cue(sdat, cue, stereo=False):
@@ -736,6 +874,15 @@ def convert_mp3_files(config):
 
         audio_dir = bgm_dir if cue_kind == "bgm" else sfx_dir
         mp3_path = audio_dir / f"{cue['id']}.mp3"
+        loop_path = wav_dir / f"{cue['id']}.loop.json"
+        loop_points = json.loads(loop_path.read_text()) if cue.get("loop") else None
+        # loudnorm rides the gain over time, which would leave the two ends of a loop at
+        # different levels; a looped cue gets one fixed gain from a measuring pass instead.
+        loudness_filter = (
+            measure_fixed_gain_filter(ffmpeg, wav_path)
+            if loop_points
+            else "loudnorm=I=-18:LRA=11:TP=-1.5"
+        )
         command = [
             ffmpeg,
             "-hide_banner",
@@ -745,7 +892,7 @@ def convert_mp3_files(config):
             "-i",
             str(wav_path),
             "-af",
-            "loudnorm=I=-18:LRA=11:TP=-1.5",
+            loudness_filter,
             "-ac",
             "2" if cue_kind == "bgm" else "1",
             "-ar",
@@ -761,7 +908,7 @@ def convert_mp3_files(config):
         manifest_item = {
             "id": cue["id"],
             "src": f"/assets/poke-lounge/audio/{cue_kind}/{cue['id']}.mp3",
-            "durationMs": cue["durationMs"],
+            "durationMs": loop_points["durationMs"] if loop_points else cue["durationMs"],
             "sizeBytes": size_bytes,
             "defaultVolume": cue["defaultVolume"],
             "source": {
@@ -770,6 +917,9 @@ def convert_mp3_files(config):
                 "sequenceIndex": cue["sequenceIndex"],
             },
         }
+        if loop_points:
+            manifest_item["loopStartMs"] = loop_points["loopStartMs"]
+            manifest_item["loopEndMs"] = loop_points["loopEndMs"]
         if cue_kind == "bgm":
             bgm_manifest_items.append(manifest_item)
         else:
@@ -784,6 +934,30 @@ def convert_mp3_files(config):
     write_json(manifest_path, manifest)
     print(f"wrote {manifest_path.relative_to(REPO_ROOT)}")
     return manifest_path
+
+
+def measure_fixed_gain_filter(ffmpeg, wav_path):
+    result = subprocess.run(
+        [
+            ffmpeg,
+            "-hide_banner",
+            "-nostats",
+            "-i",
+            str(wav_path),
+            "-af",
+            "loudnorm=I=-18:LRA=11:TP=-1.5:print_format=json",
+            "-f",
+            "null",
+            "-",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    report = result.stderr[result.stderr.rindex("{") : result.stderr.rindex("}") + 1]
+    measured = json.loads(report)
+    gain = min(-18 - float(measured["input_i"]), -1.5 - float(measured["input_tp"]))
+    return f"volume={gain:.2f}dB"
 
 
 def main():

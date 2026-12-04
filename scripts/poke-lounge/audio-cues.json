@@ -71,21 +71,19 @@
       "id": "field-day",
       "sequenceName": "SEQ_GS_R_1_29",
       "sequenceIndex": 1028,
-      "durationMs": 30000,
-      "fadeOutMs": 0,
       "gain": 0.34,
       "defaultVolume": 0.1,
-      "bitrate": "80k"
+      "bitrate": "64k",
+      "loop": true
     },
     {
       "id": "wild-battle",
       "sequenceName": "SEQ_GS_VS_NORAPOKE",
       "sequenceIndex": 1116,
-      "durationMs": 30000,
-      "fadeOutMs": 0,
       "gain": 0.38,
       "defaultVolume": 0.2,
-      "bitrate": "80k"
+      "bitrate": "64k",
+      "loop": true
     }
   ]
 }

@@ -40,6 +40,13 @@ export interface PokeLoungeBgmManifestItem {
   sizeBytes: number;
   defaultVolume: number;
   source: PokeLoungeAudioSource;
+  /**
+   * The repeating part of the track. The file plays its intro once, then only this span loops.
+   * Both points sit inside audio that repeats, so a small offset in either direction is still
+   * seamless. Absent means the whole file loops.
+   */
+  loopStartMs?: number;
+  loopEndMs?: number;
 }
 
 export interface PokeLoungeAudioManifest {
