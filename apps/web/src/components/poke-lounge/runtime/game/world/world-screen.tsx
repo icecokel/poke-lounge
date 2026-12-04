@@ -374,7 +374,8 @@ function updateGrassStepStyle(
     state.animation = undefined;
     const inGrass = model.tallGrassCoordinates.has(tileKey);
     node.style.visibility = inGrass ? "visible" : "hidden";
-    if (inGrass && !initial) {
+    // Reduced motion stops the sway only; the grass still covers the feet.
+    if (inGrass && !initial && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       state.animation = node.animate(grassEffectKeyframes, {
         duration: grassEffectDuration,
         fill: "forwards",
