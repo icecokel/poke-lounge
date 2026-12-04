@@ -6,6 +6,7 @@ import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitiv
 import { getBattlePokemonAssets } from "@/components/poke-lounge/runtime/game/battle/battle-pokemon-assets";
 import type { LeagueLocale, MeView, StatusView } from "../contract";
 import type { StandingsView } from "../api/league";
+import { ChallengeLetter } from "./challenge-letter";
 import { getLeagueCopy, leagueText } from "./copy";
 import { formatKst } from "./kst";
 import { leagueOpponentName } from "../npc-name";
@@ -259,6 +260,7 @@ export function LeagueHome({
             </p>
           )}
         </section>
+        <ChallengeLetter locale={locale} sender={name ?? undefined} />
         <section className={styles.panel} aria-labelledby="league-season">
           <h2 id="league-season" className={styles.panelTitle}>
             <span>

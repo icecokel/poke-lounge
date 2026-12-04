@@ -17,6 +17,11 @@ const messages = {
     "Welcome to the Poke Lounge League!",
     "ポケラウンジリーグへようこそ！",
   ],
+  challenged: [
+    "너에게 도전장이 왔어! 리그에서 실력을 보여 줘!",
+    "You've been challenged! Show what you can do in the League!",
+    "君に挑戦状が届いたよ！リーグで実力を見せて！",
+  ],
   register: [
     "먼저 디스코드로 트레이너 등록을 하자.",
     "First, let's register you as a trainer with Discord.",
