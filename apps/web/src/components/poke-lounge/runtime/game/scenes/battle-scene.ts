@@ -3523,7 +3523,10 @@ export class BattleController {
     const party = this.gameStateStore.getCurrentLocalPlayer().party;
     return formatBattleResultMessage(
       this.state,
-      party.filter(slot => slot.pokemon).length < PLAYER_PARTY_SLOT_COUNT,
+      // A saved result already counts the capture in the party, so use where it actually went.
+      this.savedWildSettlement
+        ? !this.savedWildSettlement.boxedPokemon
+        : party.filter(slot => slot.pokemon).length < PLAYER_PARTY_SLOT_COUNT,
     );
   }
 
