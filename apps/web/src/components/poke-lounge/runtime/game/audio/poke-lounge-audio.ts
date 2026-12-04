@@ -14,7 +14,8 @@ import type {
 
 export const POKE_LOUNGE_AUDIO_MANIFEST_CACHE_KEY = "pokeLoungeAudioManifest";
 export const POKE_LOUNGE_AUDIO_MANIFEST_PATH = "/assets/poke-lounge/audio/audio-manifest.json";
-const MAX_PRELOADED_BYTES = 750_000;
+const MAX_PRELOADED_BYTES = 1_000_000;
+const HTML_BGM_LOOP_POLL_MS = 100;
 const AUDIO_LOAD_RETRY_COOLDOWN_MS = 5_000;
 const POKE_LOUNGE_AUDIO_MANIFEST_VERSION = 2;
 const POKE_LOUNGE_CRY_BASE_PATH = "/assets/poke-lounge/audio/cries";
@@ -38,9 +39,15 @@ const APPLE_MOBILE_UNLOCK_BGM_SRC = "/assets/poke-lounge/audio/bgm/field-day.mp3
 type PokeLoungeAudioItemId = PokeLoungeSfxId | PokeLoungeBgmId;
 type PokeLoungeAudioManifestItem = PokeLoungeSfxManifestItem | PokeLoungeBgmManifestItem;
 
+interface PokeLoungeBgmLoop {
+  startSeconds: number;
+  endSeconds: number;
+}
+
 interface ActivePokeLoungeBgm {
   id: PokeLoungeBgmId;
   baseVolume: number;
+  loop: PokeLoungeBgmLoop | null;
   audio: HTMLAudioElement | null;
   gain: GainNode | null;
   source: AudioBufferSourceNode | null;
@@ -73,6 +80,7 @@ const cryBufferPromises = new Map<number, Promise<AudioBuffer | null>>();
 const activeBufferSources = new Set<AudioBufferSourceNode>();
 const activeHtmlAudioElements = new Set<HTMLAudioElement>();
 let appleMobileBgmAudio: HTMLAudioElement | null = null;
+let htmlBgmLoopTimer: number | null = null;
 let appleMobileBgmSource: string | null = null;
 let appleMobileBgmPrimed = false;
 let appleMobileBgmPrimeGeneration = 0;
@@ -134,7 +142,10 @@ export async function primePokeLoungeAudio(): Promise<void> {
     return;
   }
 
-  const audioItems = [...manifest.sfx, ...manifest.bgm];
+  // iOS plays BGM through one HTML audio element, so decoding the tracks there only costs memory.
+  const audioItems = prefersAppleMobileHtmlAudio
+    ? [...manifest.sfx]
+    : [...manifest.sfx, ...manifest.bgm];
   const totalBytes = audioItems.reduce(function reduceItems(sum, item) {
     return sum + item.sizeBytes;
   }, 0);
@@ -507,8 +518,13 @@ async function playPokeLoungeBgmAsync(
 
       const source = context.createBufferSource();
       const gain = context.createGain();
+      const loop = resolveBgmLoop(item);
       source.buffer = buffer;
       source.loop = true;
+      if (loop && loop.endSeconds <= buffer.duration) {
+        source.loopStart = loop.startSeconds;
+        source.loopEnd = loop.endSeconds;
+      }
       gain.gain.setValueAtTime(0, context.currentTime);
       gain.gain.linearRampToValueAtTime(
         clampVolume(baseVolume),
@@ -517,7 +533,7 @@ async function playPokeLoungeBgmAsync(
       source.connect(gain);
       gain.connect(getMasterGain(context) ?? context.destination);
       activeBufferSources.add(source);
-      activeBgm = { id, audio: null, baseVolume, gain, source };
+      activeBgm = { id, audio: null, baseVolume, loop, gain, source };
       source.onended = function callback() {
         activeBufferSources.delete(source);
         source.disconnect();
@@ -559,10 +575,12 @@ async function playPokeLoungeBgmAsync(
     id,
     audio,
     baseVolume,
+    loop: resolveBgmLoop(item),
     gain: htmlAudioGains.get(audio) ?? null,
     source: null,
   };
   activeBgm = nextBgm;
+  watchHtmlBgmLoop();
   try {
     await audio.play();
   } catch (error) {
@@ -638,10 +656,12 @@ async function playAppleMobileHtmlBgm(
     id: item.id,
     audio,
     baseVolume,
+    loop: resolveBgmLoop(item),
     gain: htmlAudioGains.get(audio) ?? null,
     source: null,
   };
   activeBgm = nextBgm;
+  watchHtmlBgmLoop();
   try {
     await audio.play();
   } catch (error) {
@@ -685,6 +705,40 @@ async function fadeOutAppleMobileBgm(
 
   stopHtmlAudioElement(audio);
   return true;
+}
+
+function resolveBgmLoop(item: PokeLoungeBgmManifestItem): PokeLoungeBgmLoop | null {
+  const { loopStartMs, loopEndMs } = item;
+  if (loopStartMs === undefined || loopEndMs === undefined) {
+    return null;
+  }
+  return { startSeconds: loopStartMs / 1000, endSeconds: loopEndMs / 1000 };
+}
+
+/**
+ * HTML audio has no loop points, so an element playing a looped track is wound back by one loop
+ * length once it passes the loop end. The file carries the start of the next pass after that
+ * point, which keeps the music identical however late the check runs; `audio.loop` stays on as
+ * the fallback when the page is throttled long enough to reach the end of the file.
+ */
+function watchHtmlBgmLoop(): void {
+  if (htmlBgmLoopTimer !== null || typeof window === "undefined") {
+    return;
+  }
+  htmlBgmLoopTimer = window.setInterval(function handleInterval() {
+    const bgm = activeBgm;
+    if (!bgm?.audio || !bgm.loop) {
+      if (htmlBgmLoopTimer !== null) {
+        window.clearInterval(htmlBgmLoopTimer);
+        htmlBgmLoopTimer = null;
+      }
+      return;
+    }
+    const { audio, loop } = bgm;
+    if (!audio.paused && audio.currentTime >= loop.endSeconds && audio.duration > loop.endSeconds) {
+      audio.currentTime -= loop.endSeconds - loop.startSeconds;
+    }
+  }, HTML_BGM_LOOP_POLL_MS);
 }
 
 function fadeInAppleMobileBgm(bgm: ActivePokeLoungeBgm): void {
@@ -1242,11 +1296,24 @@ function isPokeLoungeSfxManifestItem(value: unknown): value is PokeLoungeSfxMani
 }
 
 function isPokeLoungeBgmManifestItem(value: unknown): value is PokeLoungeBgmManifestItem {
-  return (
-    isPokeLoungeAudioManifestItem(value) &&
-    POKE_LOUNGE_BGM_IDS.some(function testItem(id) {
+  if (
+    !isPokeLoungeAudioManifestItem(value) ||
+    !POKE_LOUNGE_BGM_IDS.some(function testItem(id) {
       return id === value.id;
     })
+  ) {
+    return false;
+  }
+  const { loopStartMs, loopEndMs } = value as { loopStartMs?: unknown; loopEndMs?: unknown };
+  if (loopStartMs === undefined && loopEndMs === undefined) {
+    return true;
+  }
+  return (
+    typeof loopStartMs === "number" &&
+    typeof loopEndMs === "number" &&
+    loopStartMs >= 0 &&
+    loopStartMs < loopEndMs &&
+    loopEndMs <= value.durationMs
   );
 }
 

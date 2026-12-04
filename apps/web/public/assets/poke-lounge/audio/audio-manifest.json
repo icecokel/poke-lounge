@@ -2,9 +2,11 @@
   "bgm": [
     {
       "defaultVolume": 0.1,
-      "durationMs": 30000,
+      "durationMs": 59792,
       "id": "field-day",
-      "sizeBytes": 300714,
+      "loopEndMs": 58592.472,
+      "loopStartMs": 8051.791,
+      "sizeBytes": 418995,
       "source": {
         "sdatPath": "data/sound/gs_sound_data.sdat",
         "sequenceIndex": 1028,
@@ -14,9 +16,11 @@
     },
     {
       "defaultVolume": 0.2,
-      "durationMs": 30000,
+      "durationMs": 53952,
       "id": "wild-battle",
-      "sizeBytes": 300714,
+      "loopEndMs": 52752.2,
+      "loopStartMs": 16037.71,
+      "sizeBytes": 378218,
       "source": {
         "sdatPath": "data/sound/gs_sound_data.sdat",
         "sequenceIndex": 1116,
