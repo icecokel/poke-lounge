@@ -1,4 +1,4 @@
-import type { LeagueMintedMon, LeaguePartyClaim } from "../contract";
+import type { LeaguePartyClaim } from "../contract";
 import { LeaguePlausibilityError } from "../plausibility";
 import {
   LEAGUE_HAPPINESS,
@@ -7,13 +7,39 @@ import {
   LEAGUE_DEFAULT_EXP_MULTIPLIER_PERMILLE,
   type LeagueGrowthJudgeOp,
   type LeagueCheckPartyResult,
+  type LeagueLessonMonRecord,
 } from "./contract";
 import type { LeagueGrowthData } from "./data";
 import { levelUpEvolutionChain } from "./chain";
 
+export function checkLeagueMonClaim(
+  member: Pick<LeaguePartyClaim["members"][number], "speciesId" | "level" | "moveIds">,
+  mon: LeagueLessonMonRecord,
+  data: LeagueGrowthData,
+) {
+  const chain = levelUpEvolutionChain(data, mon.speciesId, member.speciesId, member.level);
+  const allowed = new Set([
+    ...(chain ?? []).flatMap(id => [
+      ...(data.levelUpMoves[id] ?? []).filter(m => m.level <= member.level).map(m => m.moveId),
+      ...(data.wildMoveSets[id] ?? []),
+    ]),
+    ...(mon.lessonMoveIds ?? []),
+  ]);
+  return {
+    speciesAllowed: !!chain && !!data.species[member.speciesId],
+    levelAllowed:
+      Number.isInteger(member.level) && member.level >= mon.level && member.level <= 100,
+    movesAllowed:
+      member.moveIds.length >= 1 &&
+      member.moveIds.length <= 4 &&
+      new Set(member.moveIds).size === member.moveIds.length &&
+      member.moveIds.every(id => allowed.has(id)),
+  };
+}
+
 export function checkLeaguePartyContextFree(
   claim: LeaguePartyClaim,
-  mons: readonly LeagueMintedMon[],
+  mons: readonly LeagueLessonMonRecord[],
   data: LeagueGrowthData,
 ): string[] {
   const reasons: string[] = [];
@@ -35,10 +61,9 @@ export function checkLeaguePartyContextFree(
       add("R1_OWNERSHIP", slot);
       continue;
     }
-    const chain = levelUpEvolutionChain(data, mon.speciesId, member.speciesId, member.level);
-    if (!chain || !data.species[member.speciesId]) add("R2_SPECIES_CHAIN", slot);
-    if (!Number.isInteger(member.level) || member.level < mon.level || member.level > 100)
-      add("R3_LEVEL_RANGE", slot);
+    const { speciesAllowed, levelAllowed, movesAllowed } = checkLeagueMonClaim(member, mon, data);
+    if (!speciesAllowed) add("R2_SPECIES_CHAIN", slot);
+    if (!levelAllowed) add("R3_LEVEL_RANGE", slot);
     const table = data.growthTable[data.species[member.speciesId]?.growthRate ?? -1];
     if (
       !table ||
@@ -57,19 +82,7 @@ export function checkLeaguePartyContextFree(
     )
       add("R5_EFFORT", slot);
     if (member.happiness !== LEAGUE_HAPPINESS) add("R6_HAPPINESS", slot);
-    const allowed = new Set(
-      (chain ?? []).flatMap(id => [
-        ...(data.levelUpMoves[id] ?? []).filter(m => m.level <= member.level).map(m => m.moveId),
-        ...(data.wildMoveSets[id] ?? []),
-      ]),
-    );
-    if (
-      member.moveIds.length < 1 ||
-      member.moveIds.length > 4 ||
-      new Set(member.moveIds).size !== member.moveIds.length ||
-      member.moveIds.some(id => !allowed.has(id))
-    )
-      add("R7_MOVES", slot);
+    if (!movesAllowed) add("R7_MOVES", slot);
   }
   return reasons.slice(0, 24);
 }

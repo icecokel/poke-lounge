@@ -10,6 +10,7 @@ const leaguePrefix = "features/league/";
 const entryLink = `${leaguePrefix}entry-link/league-entry-link.tsx`;
 const trainer = "components/poke-lounge/runtime/game/ui/trainer-name-entry.tsx";
 const errors = [];
+const tutorAsset = "/assets/poke-lounge/textures/a_0_8_1_0189/instructor_5.png";
 const mobileShell = "features/league/growth/mobile-field-shell.tsx";
 const sharedMobileShell = "components/poke-lounge/mobile/mobile-game-shell";
 const shellOwners = new Set(["components/poke-lounge/poke-lounge-game.tsx", mobileShell]);
@@ -63,6 +64,8 @@ for (const path of files(source)) {
   const name = relative(source, path).replaceAll("\\", "/");
   const text = readFileSync(path, "utf8");
   if (!name.startsWith(leaguePrefix)) {
+    if (text.includes(tutorAsset) || text.includes("data-league-move-tutor"))
+      errors.push(`${name}: the move tutor is restricted to the league field`);
     if (text.includes("fieldChallenger") && !challengerBridges.has(name))
       errors.push(`${name}: fieldChallenger is restricted to league and its two shared bridges`);
     if (/\b(?:getPosition|consumeContact)\b/.test(text)) {
@@ -171,6 +174,20 @@ function checkExpression(actual, expected, label) {
   const tree = parse("contract.tsx", `const value = ${expected};`);
   checkNode(actual, tree.statements[0].declarationList.declarations[0].initializer, label);
 }
+const tutorPath = resolve(root, `apps/web/public${tutorAsset}`);
+if (!existsSync(tutorPath)) {
+  errors.push(`${tutorAsset}: tutor sprite is missing`);
+} else {
+  const png = readFileSync(tutorPath);
+  if (
+    png.length < 24 ||
+    png.toString("hex", 0, 8) !== "89504e470d0a1a0a" ||
+    png.toString("ascii", 12, 16) !== "IHDR" ||
+    png.readUInt32BE(16) !== 32 ||
+    png.readUInt32BE(20) !== 32
+  )
+    errors.push(`${tutorAsset}: expected a 32×32 PNG`);
+}
 const rendererPath = resolve(source, "components/poke-lounge/runtime/game/world/world-screen.tsx");
 const actor = namedFunction(parse(rendererPath), "NpcActor");
 const image = findNode(
@@ -270,5 +287,5 @@ if (
   errors.push("mobile-play-layout-binding.ts: league play layout flag contract changed");
 if (errors.length) throw new Error(`League web boundary violations:\n${errors.join("\n")}`);
 console.log(
-  "League web boundary: imports, storage, explicit stores, challenger opt-in, NPC rendering/hitboxes, 128 gym frames, and mobile shell ownership/import/DOM contracts verified.",
+  "League web boundary: imports, storage, explicit stores, challenger opt-in, NPC rendering/hitboxes, 128 gym frames, the league-only tutor sprite, and mobile shell ownership/import/DOM contracts verified.",
 );

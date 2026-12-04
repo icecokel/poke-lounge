@@ -28,6 +28,8 @@ import { leagueWildExperiencePolicy } from "@poke-lounge/battle/league/growth/ex
 import type { LeagueRuntime } from "../contract";
 import { createLeagueOfflineRoom } from "./offline-room";
 import type { GymRoam } from "./gym-roam";
+import { createLeagueFieldChallenger, mountTutorNpc, withTutorNpc } from "./tutor-npc";
+import { tutorCopy } from "./tutor-copy";
 import { mountLeadFollower } from "./lead-follower";
 import { GymRoamToast } from "./gym-roam-toast";
 import { GrowthGymHud } from "./growth-hud";
@@ -49,6 +51,7 @@ export function LeagueFieldRuntime({
   model: injectedModel,
   roam,
   stopRef,
+  onTutorInteract,
   onExit,
 }: {
   runtime: LeagueRuntime;
@@ -60,17 +63,20 @@ export function LeagueFieldRuntime({
   model?: WorldMapModel;
   roam?: GymRoam;
   stopRef: RefObject<(() => void) | null>;
+  onTutorInteract(): void;
   onExit(): void;
 }) {
   const mount = useRef<HTMLDivElement>(null);
   const resources = useMemo(() => {
     const model = injectedModel ?? createWorldMapModel(runtime.runtimeAssets.tilemap);
+    const collisionModel = withTutorNpc(model);
     const frame = createWorldFrameStore();
     const ui = createWorldUiStore();
     return {
       model,
       frame,
-      world: createWorldRuntime(model, frame),
+      collisionModel,
+      world: createWorldRuntime(collisionModel, frame),
       ui,
       uiView: createLeagueWorldUiView(ui, LEAGUE_NURSE_MESSAGE_MS, runtime.locale),
       battle: battleStore,
@@ -95,6 +101,9 @@ export function LeagueFieldRuntime({
     },
     () => false,
   );
+  useLayoutEffect(() => {
+    if (mount.current) return mountTutorNpc(mount.current);
+  }, []);
   useEffect(() => {
     if (!mount.current) return;
     resetVirtualGamepad();
@@ -106,16 +115,18 @@ export function LeagueFieldRuntime({
       competitiveRoundsEnabled: false,
       persistResolvedWildBattles: true,
       battleExperiencePolicy: leagueWildExperiencePolicy(expMultiplierPermille),
-      fieldChallenger: roam && {
-        ...roam.challenger,
-        onInteract() {
+      fieldChallenger: createLeagueFieldChallenger({
+        gym: roam?.challenger,
+        tutorHint: tutorCopy(runtime.locale).name,
+        getPlayerPosition: () => resources.world.readLocalPlayer().position,
+        pauseField() {
           game.pause();
-          roam.setFieldActive(false);
+          roam?.setFieldActive(false);
           resetVirtualGamepad();
-          roam.challenger.onInteract();
         },
-      },
-      worldModel: resources.model,
+        onTutorInteract,
+      }),
+      worldModel: resources.collisionModel,
       worldFrameStore: resources.frame,
       worldRuntime: resources.world,
       worldUiStore: resources.ui,
@@ -132,10 +143,10 @@ export function LeagueFieldRuntime({
       if (stopped) return;
       stopped = true;
       detach?.();
-      if (roam) {
-        // Destroy persists rounded coordinates; validate them against the stopped NPC too.
-        const position = resources.world.readLocalPlayer().position;
-        const rounded = { x: Math.round(position.x), y: Math.round(position.y) };
+      // Destroy persists rounded coordinates; validate them against the stopped NPCs too.
+      const position = resources.world.readLocalPlayer().position;
+      const rounded = { x: Math.round(position.x), y: Math.round(position.y) };
+      if (roam || worldPlayerCollides(rounded, resources.collisionModel)) {
         const limit = Math.max(resources.model.widthInPixels, resources.model.heightInPixels);
         for (let radius = 0; radius <= limit; radius++) {
           const candidates = [];
@@ -150,7 +161,9 @@ export function LeagueFieldRuntime({
               Math.hypot(a.x - position.x, a.y - position.y) -
               Math.hypot(b.x - position.x, b.y - position.y),
           );
-          const safe = candidates.find(point => !worldPlayerCollides(point, resources.model));
+          const safe = candidates.find(
+            point => !worldPlayerCollides(point, resources.collisionModel),
+          );
           if (!safe) continue;
           resources.world.setLocalPosition(safe, resources.frame.read().camera);
           break;
@@ -162,7 +175,7 @@ export function LeagueFieldRuntime({
     };
     stopRef.current = stop;
     return stop;
-  }, [runtime, store, resources, expMultiplierPermille, roam, stopRef]);
+  }, [runtime, store, resources, expMultiplierPermille, roam, stopRef, onTutorInteract]);
   useEffect(() => roam?.setFieldActive(!battle && !talking), [roam, battle, talking]);
   const followerActive = !battle && !talking;
   useLayoutEffect(() => {
