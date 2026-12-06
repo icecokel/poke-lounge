@@ -1,8 +1,4 @@
-import {
-  BATTLE_STATUS_EFFECT_DURATION_MS,
-  BATTLE_SPECIAL_EFFECT_DURATION_MS,
-  BATTLE_DEFAULT_EFFECT_DURATION_MS,
-} from "@poke-lounge/battle/timing";
+import { BATTLE_SPECIAL_EFFECT_DURATION_MS } from "@poke-lounge/battle/timing";
 import generated from "./move-animations.generated.json";
 import type { BattleAnimationCue } from "@poke-lounge/battle/battle-presentation";
 export type { BattleAnimationCue } from "@poke-lounge/battle/battle-presentation";
@@ -20,6 +16,10 @@ export interface AnimationProfile {
   windup: string;
   functions: number[];
   scriptBytes: number;
+  /** Length of the original script, in battle frames. */
+  frames: number;
+  /** Battle frame at which the defender is first hit, if the script hits it. */
+  impactFrame: number | null;
 }
 export interface AnimationEmitter {
   frames: number[];
@@ -43,6 +43,7 @@ export interface AnimationEmitter {
 }
 export const MOVE_ANIMATION_CATALOG: {
   version: number;
+  frameRate: number;
   source: typeof generated.source;
   atlasSize: number;
   frames: { page: number; x: number; y: number; width: number; height: number }[];
@@ -63,15 +64,31 @@ export function getMoveAnimationProfile(cue: BattleAnimationCue): AnimationProfi
       : MOVE_ANIMATION_CATALOG.moves[cue.moveId]) ?? MOVE_ANIMATION_CATALOG.fallback
   );
 }
+/** One frame of the original battle animation; HeartGold runs its battles at 30 frames a second. */
+export const BATTLE_ANIMATION_FRAME_MS = 1000 / MOVE_ANIMATION_CATALOG.frameRate;
+const MIN_EFFECT_MS = 500;
+const MAX_EFFECT_MS = 8_000;
+
+/**
+ * How long a move's animation lasts and when (as a share of that) the defender is hit, both taken
+ * from the original script. Two-turn moves keep the longer fixed timing their drawn approach needs.
+ */
 export function getBattleEffectTiming(cue: BattleAnimationCue) {
-  const special = getMoveAnimationProfile(cue).windup !== "none";
-  return cue.kind === "status"
-    ? { durationMs: BATTLE_STATUS_EFFECT_DURATION_MS, impact: 0.1 }
-    : cue.effectMessage
-      ? { durationMs: Math.max(BATTLE_SPECIAL_EFFECT_DURATION_MS, 2_100), impact: 0.3 }
-      : special
-        ? { durationMs: BATTLE_SPECIAL_EFFECT_DURATION_MS, impact: 0.52 }
-        : { durationMs: BATTLE_DEFAULT_EFFECT_DURATION_MS, impact: 0.3 };
+  const profile = getMoveAnimationProfile(cue);
+  if (cue.kind === "move" && profile.windup !== "none" && profile.windup !== "charge")
+    return { durationMs: BATTLE_SPECIAL_EFFECT_DURATION_MS, impact: 0.52 };
+  const durationMs = Math.min(
+    MAX_EFFECT_MS,
+    Math.max(MIN_EFFECT_MS, (profile.frames ?? 0) * BATTLE_ANIMATION_FRAME_MS),
+  );
+  const impactMs =
+    profile.impactFrame === null || profile.impactFrame === undefined
+      ? durationMs * (cue.kind === "status" ? 0.1 : 0.3)
+      : profile.impactFrame * BATTLE_ANIMATION_FRAME_MS;
+  // A healing message reads after the hit; give it room to be seen.
+  if (cue.kind === "move" && cue.effectMessage)
+    return { durationMs: Math.max(durationMs, 2_100), impact: Math.min(0.3, impactMs / 2_100) };
+  return { durationMs, impact: Math.min(0.95, impactMs / durationMs) };
 }
 export function getEffectPhase(effect: ActiveBattleEffect): "windup" | "strike" | "recovery" {
   const { impact } = getBattleEffectTiming(effect.cue);
@@ -165,7 +182,9 @@ export function getEffectActorMotion(
     cue.damage > 0 &&
     p >= timing.impact
   ) {
-    const q = unit((p - timing.impact) / 0.3),
+    // The original shakes for four flips per amount, one flip a frame.
+    const shakeMs = Math.max(4, profile.shakeCount * 4) * BATTLE_ANIMATION_FRAME_MS;
+    const q = unit(((p - timing.impact) * timing.durationMs) / shakeMs),
       strength = profile.shake || 2;
     const rgb =
       profile.tint === null
@@ -221,18 +240,11 @@ export function getEffectParticles(
       perEmitter,
       Math.max(1, Math.ceil((e.count * Math.max(1, e.emitterLife)) / Math.max(1, e.interval))),
     );
-    const start =
-      effect.cue.kind === "status"
-        ? 0
-        : atSource
-          ? 0
-          : travel
-            ? timing.impact * timing.durationMs * 0.15
-            : timing.impact * timing.durationMs;
-    const delay = Math.min(140, ((binding.at + e.delay) * 1000) / 60);
+    // Script time, emitter delay, emission interval and particle life are all original frames.
+    const delay = (binding.at + e.delay) * BATTLE_ANIMATION_FRAME_MS;
     for (let n = 0; n < count; n++) {
-      const born = start + delay + n * Math.min(45, Math.max(12, (e.interval * 1000) / 60));
-      const life = Math.max(200, Math.min(720, (e.life * 1000) / 60));
+      const born = delay + n * Math.max(1, e.interval) * BATTLE_ANIMATION_FRAME_MS;
+      const life = Math.min(4_000, Math.max(1, e.life) * BATTLE_ANIMATION_FRAME_MS);
       const age = (elapsed - born) / life;
       if (age < 0 || age >= 1) continue;
       const p = unit(age),
