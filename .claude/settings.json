@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/poke-lounge/field-map-hook.sh\"; [ ! -f \"$f\" ] || sh \"$f\"",
+            "timeout": 30,
+            "statusMessage": "필드 지도 칸 규칙 확인 중"
+          }
+        ]
+      }
+    ]
+  }
+}

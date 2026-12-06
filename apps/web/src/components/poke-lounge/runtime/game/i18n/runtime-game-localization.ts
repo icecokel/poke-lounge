@@ -321,6 +321,10 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
   "PC 박스": { "en-US": "PC Box", "ja-JP": "PCボックス" },
   파티: { "en-US": "Party", "ja-JP": "手持ち" },
   "파티 회복": { "en-US": "Heal party", "ja-JP": "手持ちを回復" },
+  낚시하기: { "en-US": "Fish", "ja-JP": "つりをする" },
+  "낚싯대를 던졌다…": { "en-US": "You cast your line…", "ja-JP": "つりざおを 投げた…" },
+  "낚였다!": { "en-US": "You got a bite!", "ja-JP": "つれた！" },
+  "아무것도 낚이지 않았다…": { "en-US": "Not even a nibble…", "ja-JP": "なにも つれなかった…" },
   "솔로 챌린지": { "en-US": "Solo challenge", "ja-JP": "ソロチャレンジ" },
   "준비 시간이 끝났습니다": {
     "en-US": "Preparation time is over",
@@ -799,7 +803,7 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
     (_, name) => `${name}に進化した！`,
   ),
   pattern(
-    /^(.+) · (PC 박스|파티 회복|솔로 챌린지)$/,
+    /^(.+) · (PC 박스|파티 회복|솔로 챌린지|낚시하기)$/,
     (_, key, action) =>
       `${localizeRuntimeText(key, "en-US")} · ${localizeRuntimeText(action, "en-US")}`,
     (_, key, action) =>

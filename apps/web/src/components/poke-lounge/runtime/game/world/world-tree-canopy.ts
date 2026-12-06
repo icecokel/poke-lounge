@@ -18,6 +18,7 @@ function readPixels(image: HTMLImageElement | undefined) {
 // Keep depth stable across animation frames while the player crosses the crown's lower edge.
 export function isInFrontOfTree(position: { x: number; y: number }) {
   const tree = FIELD_MAP.christmasTree;
+  if (!tree) return false;
   const { width, height } = FIELD_MAP.player.displaySize;
   return (
     position.y + height / 2 > tree.rootY &&
@@ -34,7 +35,7 @@ export function createCanopyOverlapCheck(assets: PokeLoungeRuntimeAssets) {
   const { width, height } = FIELD_MAP.player.displaySize;
 
   return (position: { x: number; y: number }, frame: WorldPlayerAtlasFrame) => {
-    if (!canopy || !player) return false;
+    if (!canopy || !player || !tree) return false;
     // Intersect in native canopy pixels. Transparent areas in either sprite never trigger a fade.
     const left = position.x - width / 2 - tree.x;
     const top = position.y - height / 2 - tree.y;

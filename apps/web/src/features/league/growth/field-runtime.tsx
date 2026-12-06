@@ -94,10 +94,14 @@ export function LeagueFieldRuntime({
   const fieldClear = useSyncExternalStore(
     resources.uiView.subscribe,
     () => {
-      const { mobile, areaAnnouncement, nurseHealing, nurseMessage } =
+      const { mobile, areaAnnouncement, fieldMessage, nurseHealing, nurseMessage } =
         resources.uiView.getSnapshot();
       return (
-        mobile?.screen === "explore" && !areaAnnouncement && !nurseHealing.active && !nurseMessage
+        mobile?.screen === "explore" &&
+        !areaAnnouncement &&
+        !fieldMessage &&
+        !nurseHealing.active &&
+        !nurseMessage
       );
     },
     () => false,

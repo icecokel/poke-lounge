@@ -99,7 +99,9 @@ export async function loadPokeLoungeRuntimeAssets({
       return { key, path };
     }),
     { key: FIELD_MAP.tilesetKey, path: FIELD_MAP.tilesetUrl },
-    { key: WORLD_CHRISTMAS_CANOPY_KEY, path: FIELD_MAP.christmasTree.canopyUrl },
+    ...(FIELD_MAP.christmasTree
+      ? [{ key: WORLD_CHRISTMAS_CANOPY_KEY, path: FIELD_MAP.christmasTree.canopyUrl }]
+      : []),
     WORLD_GRASS_TILES_ASSET,
     WORLD_GRASS_STEP_ASSET,
     ...Object.values(FIELD_MAP.npcs).map(function mapItem(npc) {

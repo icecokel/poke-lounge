@@ -10,6 +10,8 @@ export type WorldUiAction =
 
 export interface WorldUiSnapshot {
   areaAnnouncement: string | null;
+  /** A line about what the trainer is doing in the field, such as fishing. */
+  fieldMessage: string | null;
   interactionPrompt: string | null;
   mobile: MobileWorldUiState | null;
   nurseHealing: { active: boolean; effectCount: number };
@@ -32,6 +34,7 @@ export interface WorldUiStore {
 
 const emptySnapshot = (): WorldUiSnapshot => ({
   areaAnnouncement: null,
+  fieldMessage: null,
   interactionPrompt: null,
   mobile: null,
   nurseHealing: { active: false, effectCount: 0 },
