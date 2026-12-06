@@ -3,3 +3,18 @@
   background-repeat: no-repeat;
   image-rendering: pixelated;
 }
+
+.treeCanopy {
+  position: absolute;
+  /* Within the actor layer, behind players south of the root and above the others. */
+  z-index: 22;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .treeCanopy {
+    transition: opacity 160ms ease-out;
+  }
+}

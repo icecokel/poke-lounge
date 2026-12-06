@@ -12,6 +12,8 @@ import { RoundStartController } from "../round/round-start-controller";
 import type { GameStateStore } from "../state/game-state-store";
 import { FIELD_MAP } from "./field-map";
 import { pixelToTile } from "./tile-steps";
+import type { PokeLoungeRuntimeAssets } from "../assets/poke-lounge-runtime-assets";
+import { createCanopyOverlapCheck, isInFrontOfTree } from "./world-tree-canopy";
 import type { WorldFrameStore } from "./world-frame-store";
 import grassEffect from "../../../../../../public/assets/poke-lounge/world/original-rice/step.json";
 import {
@@ -33,6 +35,7 @@ import styles from "./world-screen.module.css";
 
 export function WorldScreen({
   atlas,
+  assets,
   competitiveRoundsEnabled,
   onPreparationReady,
   frameStore,
@@ -44,6 +47,7 @@ export function WorldScreen({
   uiStore,
 }: {
   atlas: WorldPlayerAtlasModel;
+  assets: PokeLoungeRuntimeAssets;
   competitiveRoundsEnabled: boolean;
   /** @deprecated The desktop rank/score HUD was removed; this prop is ignored. */
   showRankScoreHud?: boolean;
@@ -61,6 +65,8 @@ export function WorldScreen({
   const viewportRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
+  const canopyRef = useRef<HTMLDivElement>(null);
+  const tree = FIELD_MAP.christmasTree;
   const localPlayerRef = useRef<HTMLDivElement>(null);
   const remotePlayerRefs = useRef(new Map<string, HTMLDivElement>());
   const localGrassStepRef = useRef<HTMLDivElement>(null);
@@ -82,6 +88,7 @@ export function WorldScreen({
 
   useEffect(
     function runEffect() {
+      const overlapsCanopy = createCanopyOverlapCheck(assets);
       let animationFrame = 0;
       const renderFrame = (now: number) => {
         const viewport = viewportRef.current;
@@ -98,7 +105,14 @@ export function WorldScreen({
           stage.style.height = `${frame.camera.height}px`;
           stage.style.transform = `scale(${scale})`;
           map.style.transform = `translate3d(${-frame.camera.x}px, ${-frame.camera.y}px, 0)`;
-          updatePlayerStyle(localPlayer, frame.localPlayer, atlas);
+          const sprite = updatePlayerStyle(localPlayer, frame.localPlayer, atlas, "24");
+          const canopy = canopyRef.current;
+          if (canopy && sprite) {
+            const occluded =
+              !isInFrontOfTree(frame.localPlayer) && overlapsCanopy(frame.localPlayer, sprite);
+            const opacity = occluded ? String(tree.canopyOpacity) : "1";
+            if (canopy.style.opacity !== opacity) canopy.style.opacity = opacity;
+          }
           updateGrassStepStyle(localGrassStepRef.current, frame.localPlayer, model);
           const labels = [];
           for (const remote of frame.remotePlayers) {
@@ -117,7 +131,7 @@ export function WorldScreen({
           placeRemotePlayerLabels(labels);
           for (const remote of frame.remotePlayers) {
             const node = remotePlayerRefs.current.get(remote.sessionId);
-            if (node) updatePlayerStyle(node, remote, atlas);
+            if (node) updatePlayerStyle(node, remote, atlas, "23");
             updateGrassStepStyle(remoteGrassStepRefs.current.get(remote.sessionId), remote, model);
           }
         }
@@ -135,7 +149,7 @@ export function WorldScreen({
         return cancelAnimationFrame(animationFrame);
       };
     },
-    [atlas, frameStore, model],
+    [assets, atlas, frameStore, model, tree],
   );
 
   return (
@@ -168,6 +182,17 @@ export function WorldScreen({
                   />
                 );
               })}
+              <div
+                ref={canopyRef}
+                className={styles.treeCanopy}
+                style={{
+                  left: tree.x,
+                  top: tree.y,
+                  width: tree.width,
+                  height: tree.height,
+                  backgroundImage: `url(${tree.canopyUrl})`,
+                }}
+              />
             </WorldActorLayer>
             <TallGrassForegroundLayer model={model} />
             <div className="absolute inset-auto z-[21] size-full">
@@ -529,16 +554,20 @@ function updatePlayerStyle(
   node: HTMLDivElement,
   frame: { frameName: string; x: number; y: number },
   atlas: WorldPlayerAtlasModel,
+  foregroundDepth: string,
 ) {
   const source =
     atlas.frames.get(frame.frameName) ?? atlas.frames.get(FIELD_MAP.player.frameNames.front);
   if (!source) return;
+  const depth = isInFrontOfTree(frame) ? foregroundDepth : "";
+  if (node.style.zIndex !== depth) node.style.zIndex = depth;
   const scaleX = FIELD_MAP.player.displaySize.width / source.width;
   const scaleY = FIELD_MAP.player.displaySize.height / source.height;
   node.style.backgroundImage = `url(${atlas.imageUrl})`;
   node.style.backgroundPosition = `${-source.x * scaleX}px ${-source.y * scaleY}px`;
   node.style.backgroundSize = `${atlas.width * scaleX}px ${atlas.height * scaleY}px`;
   node.style.transform = `translate3d(${frame.x - FIELD_MAP.player.displaySize.width / 2}px, ${frame.y - FIELD_MAP.player.displaySize.height / 2}px, 0)`;
+  return source;
 }
 
 function registerMapRef(

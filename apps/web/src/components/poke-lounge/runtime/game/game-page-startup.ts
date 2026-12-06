@@ -393,6 +393,7 @@ export async function startGamePage(
     const battle = { uiStore: battleUiStore };
     const world = {
       roomEntry,
+      assets: runtimeAssets,
       atlas: withStartupStep("player_atlas", () =>
         createWorldPlayerAtlasModel(runtimeAssets.playerAtlas.data),
       ),

@@ -1,3 +1,4 @@
+import type { PokeLoungeRuntimeAssets } from "./assets/poke-lounge-runtime-assets";
 import type { GameBootstrapData, StarterPokemon } from "../types";
 import type { PokeLoungeErrorCode } from "../../poke-lounge-error-codes";
 import type { RoomEntryIntent } from "./network/room-entry";
@@ -27,6 +28,7 @@ interface PokeLoungeGameplayRuntimeControls {
   world?: {
     roomEntry: RoomEntryIntent;
     atlas: WorldPlayerAtlasModel;
+    assets: PokeLoungeRuntimeAssets;
     competitiveRoundsEnabled: boolean;
     onPreparationReady?: (roundIndex: number) => Promise<void>;
     frameStore: WorldFrameStore;
