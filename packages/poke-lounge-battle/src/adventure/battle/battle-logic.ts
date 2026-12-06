@@ -691,17 +691,38 @@ function createOpponentFaintState(input: EndOfTurnResolutionInput): BattleScreen
   }
 
   const experienceMultiplier = input.state.experienceMultiplier ?? 1;
+  const partyExperienceRatio =
+    input.state.partyExperienceRatio ?? (input.state.sharePartyExperience ? 1 : 0);
+  // Without a shared party reward, every Pokémon that took part and is still standing splits the
+  // reward evenly, as in the original games, so a Pokémon switched in once still learns from it.
+  const participants =
+    input.state.battleKind === "wild" && partyExperienceRatio === 0
+      ? player.party.filter(
+          slot =>
+            slot.pokemon !== null &&
+            slot.pokemon.currentHp > 0 &&
+            slot.slotIndex !== player.activePartySlotIndex &&
+            (input.state.participatedPartySlots ?? []).includes(slot.slotIndex),
+        )
+      : [];
+  const shares = participants.length + (input.playerPokemon.currentHp > 0 ? 1 : 0);
   const wildVictoryExperience =
     input.state.battleKind === "wild"
       ? applyWildVictoryExperience(
           input.playerPokemon,
           input.opponentPokemon,
-          input.playerPokemon.currentHp <= 0 ? 0 : experienceMultiplier,
+          input.playerPokemon.currentHp <= 0 ? 0 : experienceMultiplier / Math.max(1, shares),
         )
       : null;
   const resolvedPlayerPokemon = wildVictoryExperience?.pokemon ?? input.playerPokemon;
-  const partyExperienceRatio =
-    input.state.partyExperienceRatio ?? (input.state.sharePartyExperience ? 1 : 0);
+  const participantExperience = participants.map(slot => ({
+    slotIndex: slot.slotIndex,
+    ...applyWildVictoryExperience(
+      slot.pokemon!,
+      input.opponentPokemon,
+      experienceMultiplier / Math.max(1, shares),
+    ),
+  }));
   const partyExperience =
     wildVictoryExperience && partyExperienceRatio > 0
       ? player.party.map(slot => ({
@@ -718,7 +739,16 @@ function createOpponentFaintState(input: EndOfTurnResolutionInput): BattleScreen
                     partyExperienceRatio * experienceMultiplier,
                   ).pokemon,
         }))
-      : undefined;
+      : wildVictoryExperience && participantExperience.length
+        ? player.party.map(slot => ({
+            ...slot,
+            pokemon:
+              slot.slotIndex === player.activePartySlotIndex
+                ? resolvedPlayerPokemon
+                : (participantExperience.find(item => item.slotIndex === slot.slotIndex)?.pokemon ??
+                  slot.pokemon),
+          }))
+        : undefined;
   const sharedExperienceGained = wildVictoryExperience
     ? Math.floor(
         calculateWildBattleExpGain({
@@ -728,8 +758,16 @@ function createOpponentFaintState(input: EndOfTurnResolutionInput): BattleScreen
           (partyExperienceRatio * experienceMultiplier),
       )
     : 0;
+  const participantMessages = participantExperience.flatMap(item => [
+    formatWildVictoryRewardMessage(item.pokemon.name, item.experienceGained),
+    ...(item.levelsGained > 0
+      ? [
+          `${withTopicParticle(item.pokemon.name)} Lv.${withSubjectParticle(item.pokemon.level)} 되었다!`,
+        ]
+      : []),
+  ]);
   const wildVictoryRewardMessage = wildVictoryExperience
-    ? partyExperience
+    ? partyExperience && partyExperienceRatio > 0
       ? `${partyExperienceRatio === 1 ? `팀 전원이 각각 ${wildVictoryExperience.experienceGained} 경험치를 얻었다!` : `${resolvedPlayerPokemon.name}: ${wildVictoryExperience.experienceGained} 경험치 · 나머지 팀원: 각각 ${sharedExperienceGained} 경험치를 얻었다!`}`
       : formatWildVictoryRewardMessage(
           resolvedPlayerPokemon.name,
@@ -745,6 +783,7 @@ function createOpponentFaintState(input: EndOfTurnResolutionInput): BattleScreen
               `${withTopicParticle(resolvedPlayerPokemon.name)} Lv.${withSubjectParticle(resolvedPlayerPokemon.level)} 되었다!`,
             ]
           : []),
+        ...participantMessages,
         "승리했다!",
       ]
     : [...faintMessages, "승리했다!"];
