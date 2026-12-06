@@ -1,5 +1,6 @@
 // Holds the field map file to the layer rules in FIELD_LAYERS.md.
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { inflateSync } from "node:zlib";
 
@@ -107,6 +108,28 @@ for (const layer of map.layers.filter(l => l.type === "objectgroup" && l.name.en
     )
       errors.push(`${label} reaches outside the map`);
   }
+}
+
+// The map file is built from data (build-field-map.py); it must not lag behind that data.
+const mapProperty = name => map.properties?.find(p => p.name === name)?.value;
+const sourceDir = mapProperty("source");
+if (!sourceDir) {
+  errors.push("the map names no source data; build it with `pnpm build:field-map`");
+} else {
+  const names = [
+    "map.json",
+    "assets.json",
+    ...readdirSync(resolve(root, sourceDir, "assets"))
+      .filter(name => name.endsWith(".png"))
+      .map(name => `assets/${name}`),
+  ].sort();
+  const digest = createHash("sha256");
+  for (const name of names)
+    digest.update(
+      Buffer.concat([Buffer.from(`${name}\0`), readFileSync(resolve(root, sourceDir, name))]),
+    );
+  if (digest.digest("hex") !== mapProperty("sourceHash"))
+    errors.push(`${sourceDir} changed after the map was built; run \`pnpm build:field-map\``);
 }
 
 // Terrain is decided per tile: the art, the collision and the fishing zone must name the same tiles.

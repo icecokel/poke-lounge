@@ -27,6 +27,7 @@
     "check:rust-room-contract": "node scripts/check-rust-room-contract.mjs",
     "check:rust-ts-constants": "node scripts/check-rust-ts-constants.mjs",
     "check:engine-version-lock": "node scripts/check-engine-version-lock.mjs",
+    "build:field-map": "python3 scripts/poke-lounge/build-field-map.py && prettier --write apps/web/public/maps/pokemmo-reference/winter-town.json",
     "check:field-map": "node scripts/poke-lounge/check-field-map.mjs",
     "check:league-static": "pnpm build:poke-lounge-battle && node scripts/league/check-league-static.mjs",
     "format:check": "prettier --check .",
