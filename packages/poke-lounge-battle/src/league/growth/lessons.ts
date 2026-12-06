@@ -1,22 +1,16 @@
-import { createSeededRandom } from "../../prng";
 import { LeaguePlausibilityError } from "../plausibility";
 import type { LeagueGrowthJudgeOp, LeagueTutorOfferResult } from "./contract";
 import type { LeagueGrowthData } from "./data";
 import { checkLeagueMonClaim } from "./plausibility";
+import { leagueTutorMovesFor, type LeagueLessonData } from "./tutor-moves";
 
-const TM_COUNT = 92;
+export type { LeagueLessonData } from "./tutor-moves";
 
-export interface LeagueLessonData {
-  machineMoveIds: number[];
-  tutorMoveIds: number[];
-  machineCompat: string[];
-  tutorCompat: string[];
-}
-
-function compatibleMoves(moveIds: readonly number[], mask: bigint): number[] {
-  return moveIds.filter((_, index) => (mask & (BigInt(1) << BigInt(index))) !== BigInt(0));
-}
-
+/**
+ * Checks the Pokémon, then offers it the moves of this lesson window that it can learn. The window's
+ * moves are the same for everyone (tutor-moves.ts), so the page can show them before a Pokémon is
+ * chosen; this decides which of them the chosen one may learn.
+ */
 export function drawLeagueTutorOffer(
   op: Extract<LeagueGrowthJudgeOp, { kind: "tutor-offer" }>,
   growthData: LeagueGrowthData,
@@ -34,33 +28,7 @@ export function drawLeagueTutorOffer(
   if (!movesAllowed) reasons.push("R7_MOVES:0");
   if (reasons.length) throw new LeaguePlausibilityError(reasons);
 
-  const index = op.speciesId - 1;
-  const machineBits = lessonData.machineCompat[index];
-  const tutorBits = lessonData.tutorCompat[index];
-  if (machineBits === undefined || tutorBits === undefined)
-    throw new LeaguePlausibilityError(["DATA_UNAVAILABLE"]);
-
-  const hmMoves = lessonData.machineMoveIds.slice(TM_COUNT);
-  const hmIds = new Set(hmMoves);
-  const machineMask = BigInt(`0x${machineBits}`);
-  const tms = compatibleMoves(lessonData.machineMoveIds.slice(0, TM_COUNT), machineMask);
-  const tutors = compatibleMoves(lessonData.tutorMoveIds, BigInt(`0x${tutorBits}`));
-  const known = new Set(op.moveIds);
-  const general = [...new Set([...tms, ...tutors])]
-    .filter(id => !hmIds.has(id) && !known.has(id))
-    .sort((a, b) => a - b);
-  const hms = compatibleMoves(hmMoves, machineMask >> BigInt(TM_COUNT))
-    .filter(id => !known.has(id))
-    .sort((a, b) => a - b);
-
-  const random = createSeededRandom(`tutor:v1:${op.random}`);
-  const count = Math.min(2, general.length);
-  for (let i = 0; i < count; i++) {
-    const pick = i + Math.floor(random.next() * (general.length - i));
-    [general[i], general[pick]] = [general[pick]!, general[i]!];
-  }
-  return {
-    generalMoveIds: general.slice(0, count),
-    hmMoveId: hms[Math.floor(random.next() * hms.length)] ?? null,
-  };
+  const offer = leagueTutorMovesFor(op.lessonNumber, op.speciesId, op.moveIds, lessonData);
+  if (!offer) throw new LeaguePlausibilityError(["DATA_UNAVAILABLE"]);
+  return offer;
 }

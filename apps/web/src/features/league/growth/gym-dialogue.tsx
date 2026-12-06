@@ -23,7 +23,7 @@ export function GymDialogue({
       role="dialog"
       aria-modal="true"
       aria-labelledby={`${id}-speaker`}
-      className="absolute inset-x-2 bottom-2 z-[20001] max-h-[calc(100%-1rem)] overflow-y-auto"
+      className="absolute inset-0 overflow-y-auto overscroll-contain p-2"
     >
       <MessageBox
         autoFocus

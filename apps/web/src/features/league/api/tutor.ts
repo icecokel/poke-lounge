@@ -35,6 +35,10 @@ export function tutorChangeInMs({ changeAt }: TutorClock, now = Date.now()): num
   return TUTOR_WINDOW_MS - ((now - changeAt) % TUTOR_WINDOW_MS);
 }
 
+/** The lesson window the server is in now; it numbers the tutor's current moves. */
+export const tutorLessonNumber = (clock: TutorClock, now = Date.now()) =>
+  Math.round((now + tutorChangeInMs(clock, now)) / TUTOR_WINDOW_MS) - 1;
+
 export const tutorCanTeach = ({ changeAt, learned }: TutorClock, now = Date.now()) =>
   !learned || now >= changeAt;
 
