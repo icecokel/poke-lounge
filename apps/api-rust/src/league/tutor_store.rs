@@ -24,20 +24,41 @@ async fn lock_tutor_run(tx: &Transaction<'_>, id: Uuid, user: Uuid, lock: &str) 
     Ok(r)
 }
 
-async fn lessons_used<C: GenericClient + Sync>(c: &C, id: Uuid) -> Result<i16> {
+/// The offered moves change, and one more lesson opens, at the same moment for everyone.
+const WINDOW_MS: i64 = 2 * 60 * 60 * 1000;
+
+/// The current window and the time left in it.
+fn window(r: &Value) -> Result<(i32, i64)> {
+    let now = views::integer(&r["now_ms"])?;
+    let window = now / WINDOW_MS;
+    Ok((window as i32, (window + 1) * WINDOW_MS - now))
+}
+
+async fn learned_in<C: GenericClient + Sync>(c: &C, id: Uuid, window: i32) -> Result<bool> {
     Ok(c.query_one(
-        "SELECT count(*)::smallint FROM poke_lounge_league_tutor_offer WHERE run_id=$1 AND learned_move_id IS NOT NULL",
-        &[&id],
-    ).await?.try_get(0)?)
+        "SELECT EXISTS (SELECT 1 FROM poke_lounge_league_tutor_offer
+          WHERE run_id=$1 AND lesson_number=$2 AND learned_move_id IS NOT NULL)",
+        &[&id, &window],
+    )
+    .await?
+    .try_get(0)?)
 }
 
-fn lessons_remaining(r: &Value, used: i16) -> Result<i16> {
-    let badges = views::integer(&r["badges"])? as i16;
-    Ok(badges - used)
+fn status(wait: i64, learned: bool) -> Value {
+    json!({"nextChangeInMs":wait,"learned":learned})
 }
 
-fn no_lessons() -> LeagueError {
-    LeagueError::new(409, "LEAGUE_TUTOR_NO_LESSONS")
+pub(super) async fn tutor_status<C: GenericClient + Sync>(
+    c: &C,
+    r: &Value,
+    id: Uuid,
+) -> Result<Value> {
+    let (window, wait) = window(r)?;
+    Ok(status(wait, learned_in(c, id, window).await?))
+}
+
+fn no_lessons(wait: i64) -> LeagueError {
+    LeagueError::new(409, "LEAGUE_TUTOR_NO_LESSONS").detail(json!({"tutor":status(wait, true)}))
 }
 
 fn offer_used() -> LeagueError {
@@ -48,7 +69,7 @@ async fn existing_offer<C: GenericClient + Sync>(
     c: &C,
     run_id: Uuid,
     mon_id: Uuid,
-    number: i16,
+    number: i32,
 ) -> Result<Option<Value>> {
     one(
         c,
@@ -94,14 +115,12 @@ impl League {
                 .transaction()
                 .await?;
             let r = lock_tutor_run(&tx, id, user, "FOR SHARE").await?;
-            let used = lessons_used(&tx, id).await?;
-            let remaining = lessons_remaining(&r, used)?;
-            if remaining <= 0 {
-                return Err(no_lessons());
+            let (number, wait) = window(&r)?;
+            if learned_in(&tx, id, number).await? {
+                return Err(no_lessons(wait));
             }
-            let number = used + 1;
             if let Some(mut offer) = existing_offer(&tx, id, claim.mon_id, number).await? {
-                offer["lessonsRemaining"] = json!(remaining);
+                offer["tutor"] = status(wait, false);
                 return Ok(offer);
             }
             let mon = mons(&tx, id, Some(&[claim.mon_id]))
@@ -146,13 +165,13 @@ impl League {
             .transaction()
             .await?;
         let r = lock_tutor_run(&tx, id, user, "FOR UPDATE").await?;
-        let used = lessons_used(&tx, id).await?;
-        if number != used + 1 {
+        let (current, wait) = window(&r)?;
+        // The moves were drawn for a window that has since ended.
+        if number != current {
             return Err(offer_used());
         }
-        let remaining = lessons_remaining(&r, used)?;
-        if remaining <= 0 {
-            return Err(no_lessons());
+        if learned_in(&tx, id, number).await? {
+            return Err(no_lessons(wait));
         }
         tx.execute(
             "INSERT INTO poke_lounge_league_tutor_offer
@@ -164,7 +183,7 @@ impl League {
         let mut offer = existing_offer(&tx, id, claim.mon_id, number)
             .await?
             .ok_or_else(LeagueError::corrupt)?;
-        offer["lessonsRemaining"] = json!(remaining);
+        offer["tutor"] = status(wait, false);
         tx.commit().await?;
         Ok(offer)
     }
@@ -199,15 +218,15 @@ impl League {
             )
             .await?
             .ok_or_else(|| LeagueError::new(404, "LEAGUE_NOT_FOUND"))?;
-        let used = lessons_used(&tx, run_id).await?;
-        let remaining = lessons_remaining(&r, used)?;
+        let (current, wait) = window(&r)?;
+        let learned_now = learned_in(&tx, run_id, current).await?;
         if let Some(learned) = offer.try_get::<_, Option<i16>>("learned_move_id")? {
             if learned != move_id {
                 return Err(offer_used());
             }
-            return Ok(json!({"lessonsUsed":used,"lessonsRemaining":remaining}));
+            return Ok(json!({"tutor":status(wait, learned_now)}));
         }
-        if offer.try_get::<_, i16>("lesson_number")? != used + 1 {
+        if offer.try_get::<_, i32>("lesson_number")? != current {
             return Err(offer_used());
         }
         if !offer
@@ -217,12 +236,12 @@ impl League {
         {
             return Err(LeagueError::new(422, "LEAGUE_TUTOR_MOVE_NOT_OFFERED"));
         }
-        if remaining <= 0 {
-            return Err(no_lessons());
+        if learned_now {
+            return Err(no_lessons(wait));
         }
         tx.execute("UPDATE poke_lounge_league_tutor_offer SET learned_move_id=$2,forgot_move_id=$3,learned_at=now() WHERE id=$1",
             &[&id, &move_id, &forget_move_id]).await?;
         tx.commit().await?;
-        Ok(json!({"lessonsUsed":used+1,"lessonsRemaining":remaining-1}))
+        Ok(json!({"tutor":status(wait, true)}))
     }
 }

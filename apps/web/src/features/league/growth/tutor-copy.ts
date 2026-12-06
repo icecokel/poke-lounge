@@ -3,14 +3,16 @@ import { withObjectParticle, withTopicParticle } from "@poke-lounge/battle/battl
 
 const copy = {
   "ko-KR": {
-    name: "기술 지도원",
-    noLessons: "배지를 따 오면 기술을 하나 가르쳐 주마. 관장을 이기고 다시 오너라.",
-    greeting: (n: number) => `배지를 땄구나! 가르칠 수 있는 횟수는 ${n}번이다. 누구에게 가르칠까?`,
+    name: "기술 가르침 아저씨",
+    wait: (hours: number, minutes: number) =>
+      hours ? (minutes ? `${hours}시간 ${minutes}분` : `${hours}시간`) : `${minutes}분`,
+    resting: (wait: string) => `한 번에 하나씩만 가르친단다. ${wait} 뒤에 새 기술을 준비해 두마.`,
+    greeting: (wait: string) =>
+      `가르쳐 줄 기술은 2시간마다 바뀐단다. 지금 기술은 ${wait} 뒤에 바뀐다. 누구에게 가르칠까?`,
     nothingToTeach: (pokemon: string) =>
       `${pokemon}에게는 지금 가르칠 기술이 없구나. 다른 포켓몬을 골라 보거라.`,
     learned: (pokemon: string, move: string) =>
       `${withTopicParticle(pokemon)} ${withObjectParticle(move)} 배웠다!`,
-    allUsed: "가르칠 수 있는 건 다 가르쳤다. 이제 리그에서 실력을 보여 다오.",
     choose: "누구에게 가르칠까요?",
     loading: "기술을 고르는 중…",
     options: (pokemon: string) => `${pokemon}에게 가르칠 기술`,
@@ -26,13 +28,14 @@ const copy = {
   },
   "en-US": {
     name: "Move Tutor",
-    noLessons: "Bring me a badge and I'll teach one move. Beat a Gym Leader, then come back.",
-    greeting: (n: number) =>
-      `You've earned a badge! I can teach ${n} more ${n === 1 ? "time" : "times"}. Who should learn?`,
+    wait: (hours: number, minutes: number) =>
+      hours ? (minutes ? `${hours} h ${minutes} min` : `${hours} h`) : `${minutes} min`,
+    resting: (wait: string) => `I teach one move at a time. I'll have new moves ready in ${wait}.`,
+    greeting: (wait: string) =>
+      `My moves change every two hours. These change in ${wait}. Who should learn?`,
     nothingToTeach: (pokemon: string) =>
       `I have nothing to teach ${pokemon} right now. Pick another Pokémon.`,
     learned: (pokemon: string, move: string) => `${pokemon} learned ${move}!`,
-    allUsed: "I've taught you all I can. Go show your strength in the League.",
     choose: "Who should learn?",
     loading: "Choosing moves…",
     options: (pokemon: string) => `Moves for ${pokemon}`,
@@ -47,13 +50,16 @@ const copy = {
     unregistered: "Not registered with the server yet.",
   },
   "ja-JP": {
-    name: "わざの先生",
-    noLessons: "バッジを取ってきたら、わざをひとつ教えよう。ジムリーダーに勝ってからまた来なさい。",
-    greeting: (n: number) => `バッジを取ったな！教えられるのはあと${n}回だ。だれに教える？`,
+    name: "わざおしえ",
+    wait: (hours: number, minutes: number) =>
+      hours ? (minutes ? `${hours}時間${minutes}分` : `${hours}時間`) : `${minutes}分`,
+    resting: (wait: string) =>
+      `教えるのは一度にひとつだけだ。${wait}後に新しいわざを用意しておこう。`,
+    greeting: (wait: string) =>
+      `教えるわざは2時間ごとに変わるぞ。今のわざは${wait}後に変わる。だれに教える？`,
     nothingToTeach: (pokemon: string) =>
       `${pokemon}には今教えられるわざがないな。ほかのポケモンを選びなさい。`,
     learned: (pokemon: string, move: string) => `${pokemon}は${move}をおぼえた！`,
-    allUsed: "教えられることはすべて教えた。リーグで実力を見せてくれ。",
     choose: "だれに教えますか？",
     loading: "わざを選んでいます…",
     options: (pokemon: string) => `${pokemon}に教えるわざ`,

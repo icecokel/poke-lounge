@@ -21,7 +21,11 @@ import {
   learnTutorMove,
   loadTutorProgress,
   requestTutorOffer,
+  toTutorClock,
+  tutorCanTeach,
+  tutorChangeInMs,
   type LeagueTutorOffer,
+  type TutorClock,
 } from "../api/tutor";
 import type { GrowthSession } from "./league-growth-screen";
 import { tutorCopy } from "./tutor-copy";
@@ -146,28 +150,33 @@ export function TutorFlow({
   session,
   locale,
   confirmLabel,
-  lessonsUsed,
-  onLessonsUsed,
+  clock,
+  onClock,
   onClose,
 }: {
   session: GrowthSession;
   locale: PokeLoungeLocale;
   confirmLabel: string;
-  lessonsUsed: number;
-  onLessonsUsed(used: number): void;
+  clock: TutorClock;
+  onClock(clock: TutorClock): void;
   onClose(): void;
 }) {
   const copy = tutorCopy(locale);
   const { storage, store } = session;
   const save = storage.getEnvelope();
-  const remaining = save.league.badges - lessonsUsed;
-  const noLessons = (badges: number) => (badges >= 8 ? copy.allUsed : copy.noLessons);
+  const waitText = (now: TutorClock) => {
+    const minutes = Math.max(1, Math.ceil(tutorChangeInMs(now) / 60_000));
+    return copy.wait(Math.floor(minutes / 60), minutes % 60);
+  };
   const id = useId();
-  const [screen, setScreen] = useState<Screen>(() => ({
-    kind: "line",
-    text: remaining > 0 ? copy.greeting(remaining) : noLessons(save.league.badges),
-    next: remaining > 0 ? "choose" : "close",
-  }));
+  const [screen, setScreen] = useState<Screen>(() => {
+    const open = tutorCanTeach(clock);
+    return {
+      kind: "line",
+      text: open ? copy.greeting(waitText(clock)) : copy.resting(waitText(clock)),
+      next: open ? "choose" : "close",
+    };
+  });
   const pending = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
@@ -205,8 +214,9 @@ export function TutorFlow({
     ].filter(move => canTeach(move.id, known));
   }
 
-  function showNoLessons(badges: number) {
-    setScreen({ kind: "line", text: noLessons(badges), next: "close" });
+  function showResting(now: TutorClock) {
+    onClock(now);
+    setScreen({ kind: "line", text: copy.resting(waitText(now)), next: "close" });
   }
 
   async function syncLessons(signal: AbortSignal) {
@@ -219,14 +229,15 @@ export function TutorFlow({
       storage.replace(next, true);
       store.reloadLocalPlayersFromStorage();
     }
-    onLessonsUsed(lessons.length);
-    return { lessons, badges: progress.run.badges };
+    const now = toTutorClock(progress.tutor);
+    onClock(now);
+    return { lessons, clock: now };
   }
 
   async function offerMoves(monId: string, signal: AbortSignal, refresh?: boolean) {
     if (refresh) {
-      const { lessons, badges } = await syncLessons(signal);
-      if (lessons.length >= badges) return showNoLessons(badges);
+      const { clock: now } = await syncLessons(signal);
+      if (!tutorCanTeach(now)) return showResting(now);
     }
     const selected = findMon(monId);
     if (!selected) return setScreen(CHOOSE);
@@ -303,10 +314,9 @@ export function TutorFlow({
             };
             continue;
           }
-          if (!recorded && code === "LEAGUE_TUTOR_NO_LESSONS") {
-            const badges = storage.getEnvelope().league.badges;
-            onLessonsUsed(Math.max(lessonsUsed, badges));
-            return showNoLessons(badges);
+          if (!recorded && error instanceof LeagueApiError && code === "LEAGUE_TUTOR_NO_LESSONS") {
+            const detail = error.detail as { tutor?: LeagueTutorOffer["tutor"] } | undefined;
+            return showResting(toTutorClock(detail?.tutor ?? { nextChangeInMs: 0, learned: true }));
           }
           const unknown =
             recorded ||

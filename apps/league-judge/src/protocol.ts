@@ -214,7 +214,7 @@ export const requestSchema = z.strictObject({
       kind: z.literal("tutor-offer"),
       runId: z.uuid(),
       monId: z.uuid(),
-      lessonNumber: integer(1, 8),
+      lessonNumber: integer(1, 2 ** 31 - 1),
       random,
       mon: mintRecord,
       speciesId: species,
