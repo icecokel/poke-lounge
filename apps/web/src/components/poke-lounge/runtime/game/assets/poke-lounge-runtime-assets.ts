@@ -24,6 +24,7 @@ import {
   type RuntimeGameDataJson,
 } from "../data/game-data-json";
 import { FIELD_MAP } from "../world/field-map";
+import { WORLD_CHRISTMAS_CANOPY_KEY } from "../world/world-tree-canopy";
 import { WORLD_GRASS_STEP_ASSET, WORLD_GRASS_TILES_ASSET } from "../world/world-tile-motion";
 import { WILD_ENCOUNTER_TABLES_JSON_ASSET } from "../world/wild-encounter-tables";
 
@@ -98,6 +99,7 @@ export async function loadPokeLoungeRuntimeAssets({
       return { key, path };
     }),
     { key: FIELD_MAP.tilesetKey, path: FIELD_MAP.tilesetUrl },
+    { key: WORLD_CHRISTMAS_CANOPY_KEY, path: FIELD_MAP.christmasTree.canopyUrl },
     WORLD_GRASS_TILES_ASSET,
     WORLD_GRASS_STEP_ASSET,
     ...Object.values(FIELD_MAP.npcs).map(function mapItem(npc) {

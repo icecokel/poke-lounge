@@ -3,6 +3,7 @@ import { resolve, sep } from "node:path";
 import { createHash } from "node:crypto";
 import { canonicalize } from "@poke-lounge/battle/canonical-json";
 import { loadRuntimeGameDataJson } from "@poke-lounge/battle/adventure/data/game-data-json";
+import { FIELD_MAP } from "@poke-lounge/battle/adventure/world/field-map";
 import { createWorldMapModel } from "@poke-lounge/battle/adventure/world/world-map-model";
 import type { AiAdventureContext } from "@poke-lounge/battle/adventure/ai-world";
 
@@ -56,7 +57,7 @@ async function load(): Promise<AiAdventureContext> {
     async () => ({ documents }),
   );
   return {
-    model: createWorldMapModel(await readAsset("/maps/pokemmo-reference/town.json")),
+    model: createWorldMapModel(await readAsset(FIELD_MAP.mapUrl)),
     encounterData: await readAsset("/game-data/wild-encounter-tables.json"),
     pokemonData: data.pokemonData as AiAdventureContext["pokemonData"],
     moveData: data.pokemonData as AiAdventureContext["moveData"],
