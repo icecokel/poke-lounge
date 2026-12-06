@@ -1,3 +1,5 @@
+import { resolveFieldSeason } from "./field-seasons";
+
 export { NURSE_HEAL_DURATION_MS } from "../../timing";
 export const NURSE_INTERACTION_DISTANCE = 56;
 
@@ -14,21 +16,15 @@ export const FIELD_NPC_BASE = {
   },
 } as const;
 
+/**
+ * The season in force when this page or process loaded. A tab left open across a change of
+ * season keeps its map until it reloads.
+ */
+export const FIELD_SEASON = resolveFieldSeason(new Date(), process.env.NEXT_PUBLIC_FIELD_SEASON);
+
 export const FIELD_MAP = {
   key: "town",
-  mapUrl: "/maps/pokemmo-reference/winter-town.json",
-  tilesetKey: "winter-town",
-  tilesetName: "winter-town",
-  tilesetUrl: "/assets/poke-lounge/world/winter/town-atlas.png",
-  christmasTree: {
-    canopyUrl: "/assets/poke-lounge/world/winter/north-christmas-tree-canopy.png",
-    x: 480,
-    y: 32,
-    width: 160,
-    height: 160,
-    rootY: 180,
-    canopyOpacity: 0.45,
-  },
+  ...FIELD_SEASON,
   tallGrass: {
     regionLayerName: "TallGrassZones",
     baseLayerName: "Tall Grass",

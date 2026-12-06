@@ -633,7 +633,10 @@ export class WorldController {
     spawnPointName: string,
     spawnPositionOverride?: WorldSpawnPosition,
   ): void {
-    const spawnPosition = resolveWorldSpawn(map, spawnPointName, spawnPositionOverride);
+    let spawnPosition = resolveWorldSpawn(map, spawnPointName, spawnPositionOverride);
+    // A position saved on another season's map may now lie in water or inside a tree.
+    if (spawnPositionOverride && standsInsideObstacle(this.options.worldModel, spawnPosition))
+      spawnPosition = { ...FIELD_MAP.recoverySpawn };
     if (spawnPosition.facing) this.facing = spawnPosition.facing;
     this.options.worldRuntime.initialize({
       facing: this.facing,
@@ -1343,6 +1346,21 @@ function resolveGameViewportSize(viewportSize: GameViewportDisplaySize): GameVie
     width: Math.max(1, Math.round(viewportSize.width)),
     height: Math.max(1, Math.round(viewportSize.height)),
   };
+}
+
+function standsInsideObstacle(model: WorldMapModel, position: { x: number; y: number }) {
+  const { displaySize, hitbox } = FIELD_MAP.player;
+  const left = position.x - displaySize.width / 2 + hitbox.offsetX;
+  const top = position.y - displaySize.height / 2 + hitbox.offsetY;
+  const right = left + hitbox.width;
+  const bottom = top + hitbox.height;
+  for (let y = Math.floor(top / model.tileHeight); y * model.tileHeight < bottom; y += 1)
+    for (let x = Math.floor(left / model.tileWidth); x * model.tileWidth < right; x += 1) {
+      const wall = model.collisionBounds.get(`${x},${y}`);
+      if (wall && wall.left < right && wall.right > left && wall.top < bottom && wall.bottom > top)
+        return true;
+    }
+  return false;
 }
 
 function createWorldObjectLayerLookup(model: WorldMapModel): ObjectLayerLookup {

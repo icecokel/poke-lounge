@@ -113,7 +113,7 @@ export function WorldScreen({
             FIELD_ACTOR_TIE.localPlayer,
           );
           const canopy = canopyRef.current;
-          if (canopy && sprite) {
+          if (canopy && sprite && tree) {
             const occluded =
               !isInFrontOfTree(frame.localPlayer) && overlapsCanopy(frame.localPlayer, sprite);
             const opacity = occluded ? String(tree.canopyOpacity) : "1";
@@ -200,19 +200,21 @@ export function WorldScreen({
                   />
                 );
               })}
-              <div
-                ref={canopyRef}
-                className={styles.treeCanopy}
-                style={{
-                  // The crown stands where its trunk does: trainers south of the root pass in front.
-                  zIndex: fieldActorDepth(tree.rootY, FIELD_ACTOR_TIE.localPlayer),
-                  left: tree.x,
-                  top: tree.y,
-                  width: tree.width,
-                  height: tree.height,
-                  backgroundImage: `url(${tree.canopyUrl})`,
-                }}
-              />
+              {tree ? (
+                <div
+                  ref={canopyRef}
+                  className={styles.treeCanopy}
+                  style={{
+                    // The crown stands where its trunk does: trainers south of the root pass in front.
+                    zIndex: fieldActorDepth(tree.rootY, FIELD_ACTOR_TIE.localPlayer),
+                    left: tree.x,
+                    top: tree.y,
+                    width: tree.width,
+                    height: tree.height,
+                    backgroundImage: `url(${tree.canopyUrl})`,
+                  }}
+                />
+              ) : null}
             </WorldActorLayer>
             <TallGrassForegroundLayer model={model} />
             <div

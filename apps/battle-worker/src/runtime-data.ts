@@ -3,16 +3,22 @@ import { resolve, sep } from "node:path";
 import { createHash } from "node:crypto";
 import { canonicalize } from "@poke-lounge/battle/canonical-json";
 import { loadRuntimeGameDataJson } from "@poke-lounge/battle/adventure/data/game-data-json";
-import { FIELD_MAP } from "@poke-lounge/battle/adventure/world/field-map";
+import { resolveFieldSeason } from "@poke-lounge/battle/adventure/world/field-seasons";
 import { createWorldMapModel } from "@poke-lounge/battle/adventure/world/world-map-model";
 import type { AiAdventureContext } from "@poke-lounge/battle/adventure/ai-world";
 
-let context: Promise<AiAdventureContext> | undefined;
+const contexts = new Map<string, Promise<AiAdventureContext>>();
 export function getContext(): Promise<AiAdventureContext> {
-  context ??= load();
+  // The worker outlives a change of season, so it asks which map is in force on every call.
+  const { mapUrl } = resolveFieldSeason(new Date(), process.env.NEXT_PUBLIC_FIELD_SEASON);
+  let context = contexts.get(mapUrl);
+  if (!context) {
+    context = load(mapUrl);
+    contexts.set(mapUrl, context);
+  }
   return context;
 }
-async function load(): Promise<AiAdventureContext> {
+async function load(mapUrl: string): Promise<AiAdventureContext> {
   const webRoot = resolve(process.env.BATTLE_WEB_ROOT ?? "../web");
   const publicRoot = resolve(webRoot, "public");
   const readAsset = async (pathname: string): Promise<unknown> => {
@@ -57,7 +63,7 @@ async function load(): Promise<AiAdventureContext> {
     async () => ({ documents }),
   );
   return {
-    model: createWorldMapModel(await readAsset(FIELD_MAP.mapUrl)),
+    model: createWorldMapModel(await readAsset(mapUrl)),
     encounterData: await readAsset("/game-data/wild-encounter-tables.json"),
     pokemonData: data.pokemonData as AiAdventureContext["pokemonData"],
     moveData: data.pokemonData as AiAdventureContext["moveData"],
