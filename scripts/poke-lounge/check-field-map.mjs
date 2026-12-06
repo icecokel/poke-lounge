@@ -1,14 +1,14 @@
 // Holds the field map file to the layer rules in FIELD_LAYERS.md.
-import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { inflateSync } from "node:zlib";
 
 const root = resolve(import.meta.dirname, "../..");
 const read = path => readFileSync(resolve(root, path), "utf8");
 const source = name => read(`packages/poke-lounge-battle/src/adventure/world/${name}.ts`);
 // Every season's map is held to the same rules.
-const mapUrls = [...source("field-seasons").matchAll(/mapUrl: "([^"]+)"/g)].map(match => match[1]);
+const seasons = source("field-seasons");
+const mapUrls = [...seasons.matchAll(/mapUrl: "([^"]+)"/g)].map(match => match[1]);
 const layers = source("field-layers");
 const list = name =>
   [...new RegExp(`${name} = (?:\\[|\\{)([^\\]}]+)`).exec(layers)[1].matchAll(/"([^"]+)"/g)].map(
@@ -116,26 +116,17 @@ function check(mapUrl) {
     }
   }
 
-  // The map file is built from data (build-field-map.py); it must not lag behind that data.
-  const mapProperty = name => map.properties?.find(p => p.name === name)?.value;
-  const sourceDir = mapProperty("source");
-  // A map baked before maps were built from data has no source; only the layer rules reach it.
-  if (!sourceDir) return { errors, layers: map.layers.length, built: false };
-  {
-    const names = [
-      "map.json",
-      "assets.json",
-      ...readdirSync(resolve(root, sourceDir, "assets"))
-        .filter(name => name.endsWith(".png"))
-        .map(name => `assets/${name}`),
-    ].sort();
-    const digest = createHash("sha256");
-    for (const name of names)
-      digest.update(
-        Buffer.concat([Buffer.from(`${name}\0`), readFileSync(resolve(root, sourceDir, name))]),
-      );
-    if (digest.digest("hex") !== mapProperty("sourceHash"))
-      errors.push(`${sourceDir} changed after the map was built; run \`pnpm build:field-map\``);
+  // A map built by the map editor (outside this repository) says so. One baked by hand before
+  // that has no source, and only the layer rules above reach it.
+  if (!map.properties?.some(p => p.name === "source"))
+    return { errors, layers: map.layers.length, built: false };
+
+  // Only what the game loads is published: a built map's art folder holds no leftover files.
+  const artFolder = dirname(resolve(root, "apps/web/public/maps/pokemmo-reference", tileset.image));
+  for (const name of readdirSync(artFolder)) {
+    const url = `/${relative(resolve(root, "apps/web/public"), resolve(artFolder, name))}`;
+    if (!seasons.includes(`"${url}"`))
+      errors.push(`${url} is published but field-seasons.ts does not use it; remove it`);
   }
 
   // Terrain is decided per tile: the art, the collision and the fishing zone must name the same tiles.
@@ -194,7 +185,7 @@ for (const mapUrl of mapUrls) {
     failed = true;
     console.error(`Field map ${mapUrl} breaks the layer rules:\n- ${errors.join("\n- ")}`);
   } else {
-    const scope = built ? "built from data" : "baked by hand, layer rules only";
+    const scope = built ? "built by the map editor" : "baked by hand, layer rules only";
     console.log(`Field map ${mapUrl} follows the layer rules (${count} layers checked, ${scope}).`);
   }
 }
