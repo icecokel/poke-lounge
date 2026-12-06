@@ -200,7 +200,9 @@ async function fetchRequiredJson(
   fetcher: typeof fetch,
   path: string,
   signal?: AbortSignal,
-  cache: RequestCache = "force-cache",
+  // These files keep their address when their contents change, so always ask the server whether
+  // the saved copy is still current. A browser that trusted its copy kept old encounter tables.
+  cache: RequestCache = "no-cache",
 ): Promise<unknown> {
   let response: Response;
   try {
