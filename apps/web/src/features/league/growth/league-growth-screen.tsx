@@ -56,7 +56,7 @@ import { nextGym, withGymNpc, gymFrameUrl } from "./gym-npc";
 import { createGymRoam, gymRoamTiming } from "./gym-roam";
 import { GymDialogue } from "./gym-dialogue";
 import { growthCopy } from "./copy";
-import type { LeagueTutorLesson } from "../api/tutor";
+import { toTutorClock, type LeagueTutorLesson, type TutorClock } from "../api/tutor";
 import { TutorFlow } from "./tutor-flow";
 import { withTutorNpc } from "./tutor-npc";
 import { applyTutorLessons } from "./tutor-save";
@@ -151,7 +151,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   } | null>(null);
   const [stage, setStage] = useState<"field" | "dialogue" | "badge" | "tutor">("field");
   const [tutorVisits, setTutorVisits] = useState(0);
-  const [tutorLessonsUsed, setTutorLessonsUsed] = useState(0);
+  const [tutorClock, setTutorClock] = useState<TutorClock>({ changeAt: 0, learned: false });
   const openTutor = useCallback(() => setStage("tutor"), []);
   const closeTutor = () => {
     // The field runtime can pause but has no resume method.
@@ -212,7 +212,6 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
       const storage = createLeagueSaveStorage(save);
       const recovered = applyTutorLessons(save, tutorLessons);
       if (recovered !== save) storage.replace(recovered, true);
-      setTutorLessonsUsed(tutorLessons.length);
       setSaving("idle");
       setSession({
         storage,
@@ -243,6 +242,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
       }
       const remote = await loadLeagueSave(runId);
       if (cancelled) return;
+      setTutorClock(toTutorClock(remote.tutor));
       const local = readLeagueSave(runId, account.user.id);
       const result = reconcileLeagueSave(local, remote.save, runId, account.user.id);
       for (const save of [result.save, result.conflict])
@@ -483,8 +483,8 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
                 session={session}
                 locale={runtime.locale}
                 confirmLabel={copy.confirm}
-                lessonsUsed={tutorLessonsUsed}
-                onLessonsUsed={setTutorLessonsUsed}
+                clock={tutorClock}
+                onClock={setTutorClock}
                 onClose={closeTutor}
               />
             ) : talking && gym && gymName ? (

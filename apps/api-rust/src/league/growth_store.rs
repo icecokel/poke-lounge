@@ -230,7 +230,8 @@ impl League {
         let tutor_lessons = tutor_store::learned_lessons(c, id).await?;
         Ok(json!({
             "run":views::run(&r),"growth":growth(&r),"starter":starter,
-            "save":save,"tutorLessons":tutor_lessons
+            "save":save,"tutorLessons":tutor_lessons,
+            "tutor":tutor_store::tutor_status(c, &r, id).await?
         }))
     }
     pub async fn growth_save_put(
