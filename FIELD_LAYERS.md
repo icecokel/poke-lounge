@@ -63,5 +63,5 @@
 
 ## 6. 바꾼 뒤 확인
 
-1. `pnpm check:field-map`
+1. `pnpm check:field-map` — Claude Code에서는 지도·타일셋·지도 생성 스크립트를 바꾼 직후 훅([field-map-hook.sh](scripts/poke-lounge/field-map-hook.sh))이 자동으로 돌려, 어긴 칸을 바로 알려 준다.
 2. [플레이어 테스트 지침](PLAYER_TESTING.md)대로 화면에서: 막힌 곳을 지나가지 못하는지, 나무와 NPC의 앞뒤를 지날 때 가려지는 방향이 맞는지, 풀숲 가장자리에서 다리가 가려지는지
