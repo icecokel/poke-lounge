@@ -1,3 +1,7 @@
+import {
+  FIELD_ACTOR_TIE,
+  fieldActorDepth,
+} from "@/components/poke-lounge/runtime/game/world/field-layers";
 import { FIELD_MAP } from "@/components/poke-lounge/runtime/game/world/field-map";
 import { pixelToTile } from "@/components/poke-lounge/runtime/game/world/tile-steps";
 import type { WorldFrameStore } from "@/components/poke-lounge/runtime/game/world/world-frame-store";
@@ -178,8 +182,10 @@ export function mountLeadFollower({
       (moving && motion.matches ? Math.floor(target / WALK_FRAME_DISTANCE) % 2 : 0);
     currentSheet.style.transform = `translateX(${-frameIndex * frameSize * FOLLOWER_SCALE}px)`;
     actor.style.transform = `translate3d(${position.x}px, ${position.y + PLAYER_FEET_OFFSET}px, 0)`;
-    // The trainer uses depth 20 within this layer. A tie leaves the trainer in front.
-    actor.style.zIndex = position.y > player.y ? "21" : "19";
+    // Sorted by feet like every actor. A tie leaves the trainer in front.
+    actor.style.zIndex = String(
+      fieldActorDepth(position.y + PLAYER_FEET_OFFSET, FIELD_ACTOR_TIE.follower),
+    );
     paintGrass(grass, position, model);
   };
   animationFrame = view.requestAnimationFrame(paint);

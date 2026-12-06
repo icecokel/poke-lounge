@@ -89,6 +89,7 @@ jobs:
           pnpm check:rust-ts-constants
           pnpm check:engine-version-lock
           pnpm check:league-static
+          pnpm check:field-map
           pnpm check:poke-lounge-i18n
           pnpm check:poke-lounge-move-effects
           pnpm check:poke-lounge-competitive-catalog
