@@ -132,6 +132,11 @@ function LeagueMobileDock({
   );
 }
 
+/** While a trainer talks they cannot move, so the conversation takes the control dock's place. */
+export function LeagueMobileTalkDock({ label, children }: { label: string; children: ReactNode }) {
+  return <LeagueMobileDock label={label}>{children}</LeagueMobileDock>;
+}
+
 export function LeagueMobileBattleDock({
   copy,
   battleStore,

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import type { PokeLoungeLocale } from "@/components/poke-lounge/poke-lounge-copy";
 import {
   localizeMoveName,
@@ -16,6 +15,11 @@ import {
 import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/player-helpers";
 import { getBattleMoveDetails } from "@/features/poke-lounge/presentation/battle/move-details";
 import { getRuntimePokemonMoveDetails } from "@poke-lounge/battle/adventure/data/game-data-json";
+import {
+  leagueTeachableMoves,
+  leagueTutorWindowMoves,
+  type LeagueLessonData,
+} from "@poke-lounge/battle/league/growth/tutor-moves";
 import { LeagueApiError } from "../api/core";
 import {
   learnTutorMove,
@@ -24,6 +28,7 @@ import {
   toTutorClock,
   tutorCanTeach,
   tutorChangeInMs,
+  tutorLessonNumber,
   type LeagueTutorOffer,
   type TutorClock,
 } from "../api/tutor";
@@ -31,31 +36,34 @@ import type { GrowthSession } from "./league-growth-screen";
 import { tutorCopy } from "./tutor-copy";
 import { applyTutorLessons, tutorMoves } from "./tutor-save";
 
+const LESSON_DATA_PATH = "/game-data/lesson-data.json";
+
 type Options = { kind: "options"; monId: string; offer: LeagueTutorOffer };
 type Request =
-  | { kind: "offer"; monId: string; refresh?: boolean }
+  | { kind: "data" }
+  | { kind: "offer"; monId: string; moveId: number; refresh?: boolean }
   | { kind: "learn"; options: Options; moveId: number; forgotMoveId: number | null };
+type Back = "moves" | { party: number };
 type Screen =
-  | { kind: "line"; text: string; next: "close" | "choose"; back?: "choose" }
-  | { kind: "choose" }
+  | { kind: "line"; text: string; next: "close" | Back; back?: Back }
+  | { kind: "moves" }
+  | { kind: "party"; moveId: number }
   | { kind: "loading" }
-  | Options
   | { kind: "forget"; options: Options; moveId: number }
   | { kind: "failure"; request: Request; unknown: boolean };
 
-const CHOOSE = { kind: "choose" } as const;
+const MOVES = { kind: "moves" } as const;
 const ACTION_CLASS = "min-h-10 px-3 py-2 text-start whitespace-normal [overflow-wrap:anywhere]";
 const CONFIRM_KEYS = ["Enter", "Space", "KeyZ"];
 const BACK_KEYS = ["Escape", "KeyX"];
 
+/** The tutor talks in the control dock: the trainer cannot move while talking anyway. */
 function TutorPanel({
   labelId,
-  line,
   onBack,
   children,
 }: {
   labelId: string;
-  line?: boolean;
   onBack(): void;
   children: ReactNode;
 }) {
@@ -64,18 +72,14 @@ function TutorPanel({
     const root = panel.current;
     (root?.querySelector<HTMLButtonElement>("button:not(:disabled)") ?? root)?.focus();
   }, []);
-  const dialog = (
+  return (
     <div
       ref={panel}
       role="dialog"
       aria-modal="true"
       aria-labelledby={labelId}
       tabIndex={-1}
-      className={`absolute inset-x-2 z-[20001] overflow-y-auto overscroll-contain outline-none [overflow-wrap:anywhere] ${
-        line
-          ? "bottom-2 max-h-[calc(100%-1rem)]"
-          : "top-[calc(var(--poke-lounge-mobile-letterbox-top,0px)+0.5rem)] bottom-[calc(var(--poke-lounge-mobile-letterbox-bottom,0px)+0.5rem)]"
-      }`}
+      className="absolute inset-0 overflow-y-auto overscroll-contain p-2 outline-none [overflow-wrap:anywhere]"
       onKeyDown={event => {
         if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
         if (BACK_KEYS.includes(event.code)) {
@@ -110,38 +114,37 @@ function TutorPanel({
       {children}
     </div>
   );
-  // A line sits on the field picture; lists need the room of the whole field shell.
-  const shell = line ? null : document.querySelector("[data-poke-lounge-league-mobile-field]");
-  return shell ? createPortal(dialog, shell) : dialog;
 }
 
 function TutorMoveCard({
   id,
   hm,
+  learners,
   locale,
   onClick,
 }: {
   id: number;
   hm: boolean;
+  learners: number;
   locale: PokeLoungeLocale;
   onClick(): void;
 }) {
   const move = getRuntimePokemonMoveDetails(id);
   if (!move) return null;
+  const copy = tutorCopy(locale);
   const details = getBattleMoveDetails(move, locale);
   return (
     <PixelButton className={`${ACTION_CLASS} grid justify-start gap-1`} onClick={onClick}>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <strong>{localizeMoveName(move.name, locale)}</strong>
-        {hm && <span className="rounded border px-1 text-xs">{tutorCopy(locale).hm}</span>}
+        {hm && <span className="rounded border px-1 text-xs">{copy.hm}</span>}
       </span>
       <span className="text-xs font-medium">
-        {localizeTypeName(move.typeName, locale)} · {details.category}
-      </span>
-      <span className="text-xs font-medium">
-        {details.stats} · PP {move.pp}
+        {localizeTypeName(move.typeName, locale)} · {details.category} · {details.stats} · PP{" "}
+        {move.pp}
       </span>
       <span className="text-xs font-normal whitespace-pre-line">{details.description}</span>
+      <span className="text-xs font-bold">{copy.learners(learners)}</span>
     </PixelButton>
   );
 }
@@ -174,9 +177,10 @@ export function TutorFlow({
     return {
       kind: "line",
       text: open ? copy.greeting(waitText(clock)) : copy.resting(waitText(clock)),
-      next: open ? "choose" : "close",
+      next: open ? "moves" : "close",
     };
   });
+  const [lessons, setLessons] = useState<LeagueLessonData | null>(null);
   const pending = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
@@ -202,17 +206,20 @@ export function TutorFlow({
       ];
     });
   }
+  type PartyMon = ReturnType<typeof readParty>[number];
   const findMon = (monId: string) => readParty().find(mon => mon.monId === monId);
   const moveName = (moveId: number) =>
     localizeMoveName(getRuntimePokemonMoveDetails(moveId)?.name ?? `#${moveId}`, locale);
-  const canTeach = (id: number, known: readonly { id: number }[]) =>
-    !known.some(move => move.id === id) && getRuntimePokemonMoveDetails(id) !== null;
-  function offeredMoves(offer: LeagueTutorOffer, known: readonly { id: number }[]) {
+  const knows = (mon: PartyMon, moveId: number) => mon.moves.some(move => move.id === moveId);
+  const canLearn = (mon: PartyMon, moveId: number, data: LeagueLessonData) =>
+    !knows(mon, moveId) && Boolean(leagueTeachableMoves(mon.pokemon.speciesId, data)?.has(moveId));
+  const windowMoves = (data: LeagueLessonData) => {
+    const { generalMoveIds, hmMoveId } = leagueTutorWindowMoves(tutorLessonNumber(clock), data);
     return [
-      ...offer.generalMoveIds.map(id => ({ id, hm: false })),
-      ...(offer.hmMoveId === null ? [] : [{ id: offer.hmMoveId, hm: true }]),
-    ].filter(move => canTeach(move.id, known));
-  }
+      ...generalMoveIds.map(moveId => ({ id: moveId, hm: false })),
+      ...(hmMoveId === null ? [] : [{ id: hmMoveId, hm: true }]),
+    ].filter(move => getRuntimePokemonMoveDetails(move.id) !== null);
+  };
 
   function showResting(now: TutorClock) {
     onClock(now);
@@ -222,25 +229,48 @@ export function TutorFlow({
   async function syncLessons(signal: AbortSignal) {
     const progress = await loadTutorProgress(save.runId, signal);
     signal.throwIfAborted();
-    const lessons = progress.tutorLessons ?? [];
+    const learned = progress.tutorLessons ?? [];
     const current = storage.getEnvelope();
-    const next = applyTutorLessons(current, lessons);
+    const next = applyTutorLessons(current, learned);
     if (next !== current) {
       storage.replace(next, true);
       store.reloadLocalPlayersFromStorage();
     }
     const now = toTutorClock(progress.tutor);
     onClock(now);
-    return { lessons, clock: now };
+    return { lessons: learned, clock: now };
   }
 
-  async function offerMoves(monId: string, signal: AbortSignal, refresh?: boolean) {
+  async function loadLessonData(signal: AbortSignal) {
+    const response = await fetch(LESSON_DATA_PATH, { cache: "no-cache", signal });
+    if (!response.ok) throw new Error(`LESSON_DATA_${response.status}`);
+    const data = (await response.json()) as LeagueLessonData;
+    setLessons(data);
+    setScreen(MOVES);
+  }
+
+  /**
+   * The server checks the Pokémon and says which of the window's moves it may learn. Returns the
+   * offer when the chosen move is among them; otherwise shows why not.
+   */
+  async function offerMove(
+    monId: string,
+    moveId: number,
+    signal: AbortSignal,
+    refresh?: boolean,
+  ): Promise<Options | null> {
     if (refresh) {
       const { clock: now } = await syncLessons(signal);
-      if (!tutorCanTeach(now)) return showResting(now);
+      if (!tutorCanTeach(now)) {
+        showResting(now);
+        return null;
+      }
     }
     const selected = findMon(monId);
-    if (!selected) return setScreen(CHOOSE);
+    if (!selected) {
+      setScreen(MOVES);
+      return null;
+    }
     const offer = await requestTutorOffer(
       save.runId,
       {
@@ -252,16 +282,22 @@ export function TutorFlow({
       signal,
     );
     signal.throwIfAborted();
-    const latest = findMon(monId);
-    if (!latest) return setScreen(CHOOSE);
-    if (offeredMoves(offer, latest.moves).length) setScreen({ kind: "options", monId, offer });
-    else
+    const now = toTutorClock(offer.tutor);
+    onClock(now);
+    if (offer.lessonNumber !== tutorLessonNumber(clock)) {
+      setScreen({ kind: "line", text: copy.changed, next: "moves", back: "moves" });
+      return null;
+    }
+    if (!offer.generalMoveIds.includes(moveId) && offer.hmMoveId !== moveId) {
       setScreen({
         kind: "line",
-        text: copy.nothingToTeach(latest.name),
-        next: "choose",
-        back: "choose",
+        text: copy.notNow(selected.name, moveName(moveId)),
+        next: { party: moveId },
+        back: { party: moveId },
       });
+      return null;
+    }
+    return { kind: "options", monId, offer };
   }
 
   async function submit(request: Request) {
@@ -276,17 +312,23 @@ export function TutorFlow({
     try {
       for (;;) {
         try {
-          if (attempt.kind === "offer") {
-            await offerMoves(attempt.monId, signal, attempt.refresh);
+          if (attempt.kind === "data") {
+            await loadLessonData(signal);
+          } else if (attempt.kind === "offer") {
+            const options = await offerMove(attempt.monId, attempt.moveId, signal, attempt.refresh);
+            const next = options && planLearn(options, attempt.moveId, null);
+            if (!next) break;
+            attempt = next;
+            continue;
           } else {
             const { options, moveId, forgotMoveId } = attempt;
             const selected = findMon(options.monId);
-            if (!selected) return setScreen(CHOOSE);
+            if (!selected) return setScreen(MOVES);
             await learnTutorMove(options.offer.offerId, moveId, forgotMoveId, signal);
             recorded = true;
             // A repeat can succeed after another tab learned this move with a different forget slot.
-            const { lessons } = await syncLessons(signal);
-            const lesson = lessons.find(item => item.offerId === options.offer.offerId);
+            const { lessons: learned } = await syncLessons(signal);
+            const lesson = learned.find(item => item.offerId === options.offer.offerId);
             if (
               !lesson ||
               !storage.getEnvelope().league.appliedTutorOfferIds?.includes(lesson.offerId)
@@ -305,13 +347,18 @@ export function TutorFlow({
           if (
             !recorded &&
             code === "LEAGUE_TUTOR_OFFER_USED" &&
+            attempt.kind !== "data" &&
             (attempt.kind === "learn" || !attempt.refresh)
           ) {
-            attempt = {
-              kind: "offer",
-              monId: attempt.kind === "learn" ? attempt.options.monId : attempt.monId,
-              refresh: true,
-            };
+            attempt =
+              attempt.kind === "learn"
+                ? {
+                    kind: "offer",
+                    monId: attempt.options.monId,
+                    moveId: attempt.moveId,
+                    refresh: true,
+                  }
+                : { ...attempt, refresh: true };
             continue;
           }
           if (!recorded && error instanceof LeagueApiError && code === "LEAGUE_TUTOR_NO_LESSONS") {
@@ -319,12 +366,13 @@ export function TutorFlow({
             return showResting(toTutorClock(detail?.tutor ?? { nextChangeInMs: 0, learned: true }));
           }
           const unknown =
-            recorded ||
-            signal.aborted ||
-            (error instanceof LeagueApiError &&
-              (error.code === "NETWORK" ||
-                error.status >= 500 ||
-                (error.status >= 200 && error.status < 300)));
+            attempt.kind !== "data" &&
+            (recorded ||
+              signal.aborted ||
+              (error instanceof LeagueApiError &&
+                (error.code === "NETWORK" ||
+                  error.status >= 500 ||
+                  (error.status >= 200 && error.status < 300))));
           setScreen({ kind: "failure", request: attempt, unknown });
           break;
         }
@@ -335,57 +383,78 @@ export function TutorFlow({
     }
   }
 
-  function learn(options: Options, moveId: number, forgotMoveId: number | null) {
+  /** The learn request, or null after showing the screen that must come first. */
+  function planLearn(
+    options: Options,
+    moveId: number,
+    forgotMoveId: number | null,
+  ): Request | null {
     const selected = findMon(options.monId);
-    if (!selected) return setScreen(CHOOSE);
-    if (!canTeach(moveId, selected.moves))
-      return offeredMoves(options.offer, selected.moves).length
-        ? setScreen(options)
-        : setScreen({
-            kind: "line",
-            text: copy.nothingToTeach(selected.name),
-            next: "choose",
-            back: "choose",
-          });
+    if (!selected) {
+      setScreen(MOVES);
+      return null;
+    }
+    if (knows(selected, moveId)) {
+      setScreen({ kind: "party", moveId });
+      return null;
+    }
     const needsSlot = selected.moves.length >= 4;
-    if (needsSlot && forgotMoveId === null) return setScreen({ kind: "forget", options, moveId });
-    if (needsSlot && !selected.moves.some(move => move.id === forgotMoveId))
-      return setScreen(options);
-    void submit({ kind: "learn", options, moveId, forgotMoveId: needsSlot ? forgotMoveId : null });
+    if (needsSlot && !selected.moves.some(move => move.id === forgotMoveId)) {
+      setScreen({ kind: "forget", options, moveId });
+      return null;
+    }
+    return { kind: "learn", options, moveId, forgotMoveId: needsSlot ? forgotMoveId : null };
   }
+
+  function learn(options: Options, moveId: number, forgotMoveId: number | null) {
+    const request = planLearn(options, moveId, forgotMoveId);
+    if (request) void submit(request);
+  }
+
+  const goTo = (target: "close" | Back) => {
+    if (target === "close") onClose();
+    else if (target === "moves") {
+      if (lessons) setScreen(MOVES);
+      else void submit({ kind: "data" });
+    } else setScreen({ kind: "party", moveId: target.party });
+  };
 
   function back() {
     switch (screen.kind) {
       case "line":
-        if (screen.back === "choose") setScreen(CHOOSE);
+        if (screen.back) goTo(screen.back);
         else onClose();
         break;
-      case "choose":
+      case "moves":
         onClose();
         break;
-      case "options":
-        setScreen(CHOOSE);
+      case "party":
+        setScreen(MOVES);
         break;
       case "forget":
-        setScreen(screen.options);
+        setScreen({ kind: "party", moveId: screen.moveId });
         break;
       case "failure":
-        setScreen(
-          screen.request.kind === "learn" && !screen.unknown ? screen.request.options : CHOOSE,
-        );
+        if (screen.request.kind === "data") onClose();
+        else if (screen.request.kind === "learn" && !screen.unknown)
+          setScreen({ kind: "party", moveId: screen.request.moveId });
+        else if (screen.request.kind === "offer")
+          setScreen({ kind: "party", moveId: screen.request.moveId });
+        else setScreen(MOVES);
         break;
       case "loading":
         break;
     }
   }
+
   if (screen.kind === "line")
     return (
-      <TutorPanel key="line" labelId={id} line onBack={back}>
+      <TutorPanel key="line" labelId={id} onBack={back}>
         <MessageBox
           aria-labelledby={`${id}-confirm`}
           aria-describedby={`${id}-text`}
           className="w-full justify-start gap-2 px-3 py-2 text-sm leading-snug [overflow-wrap:anywhere]"
-          onClick={screen.next === "close" ? onClose : () => setScreen(CHOOSE)}
+          onClick={() => goTo(screen.next)}
         >
           <span className="grid min-w-0 flex-1 gap-1">
             <strong id={id}>{copy.name}</strong>
@@ -398,16 +467,18 @@ export function TutorFlow({
       </TutorPanel>
     );
 
-  const options =
-    screen.kind === "options" ? screen : screen.kind === "forget" ? screen.options : null;
-  const mon = options && findMon(options.monId);
   let title: string;
   let body: ReactNode;
   let actions: ReactNode;
   if (screen.kind === "loading") {
     title = copy.loading;
   } else if (screen.kind === "failure") {
-    title = screen.unknown ? copy.unknown : copy.failure;
+    title =
+      screen.request.kind === "data"
+        ? copy.listFailure
+        : screen.unknown
+          ? copy.unknown
+          : copy.failure;
     actions = (
       <>
         <PixelButton className={ACTION_CLASS} onClick={() => void submit(screen.request)}>
@@ -418,25 +489,11 @@ export function TutorFlow({
         </PixelButton>
       </>
     );
-  } else if (screen.kind === "options" && mon) {
-    title = copy.options(mon.name);
-    body = offeredMoves(screen.offer, mon.moves).map(move => (
-      <TutorMoveCard
-        key={move.id}
-        {...move}
-        locale={locale}
-        onClick={() => learn(screen, move.id, null)}
-      />
-    ));
-    actions = (
-      <PixelButton className={ACTION_CLASS} onClick={back}>
-        {copy.skip}
-      </PixelButton>
-    );
-  } else if (screen.kind === "forget" && mon) {
+  } else if (screen.kind === "forget") {
+    const mon = findMon(screen.options.monId);
     title = copy.forget;
     const newMove = moveName(screen.moveId);
-    body = mon.moves.map(move => (
+    body = mon?.moves.map(move => (
       <button
         type="button"
         key={move.id}
@@ -451,29 +508,59 @@ export function TutorFlow({
         {copy.back}
       </PixelButton>
     );
-  } else {
-    title = copy.choose;
-    body = readParty().map(({ slotIndex, name, pokemon, moves, monId }) => (
-      <PixelButton
-        key={slotIndex}
-        className={`${ACTION_CLASS} grid justify-start gap-1`}
-        disabled={!monId}
-        onClick={() => monId && void submit({ kind: "offer", monId })}
-      >
-        <strong>
-          {name} · Lv. {pokemon.level}
-        </strong>
-        <span className="text-xs font-medium">
-          {moves.map(move => localizeMoveName(move.name, locale)).join(" · ")}
-        </span>
-        {!monId && <span className="text-xs font-medium">{copy.unregistered}</span>}
+  } else if (screen.kind === "party" && lessons) {
+    const { moveId } = screen;
+    title = copy.choose(moveName(moveId));
+    body = readParty().map(mon => {
+      const status = !mon.monId
+        ? copy.unregistered
+        : knows(mon, moveId)
+          ? copy.alreadyKnows
+          : canLearn(mon, moveId, lessons)
+            ? copy.canLearn
+            : copy.cannotLearn;
+      const able = Boolean(mon.monId) && canLearn(mon, moveId, lessons);
+      return (
+        <PixelButton
+          key={mon.slotIndex}
+          className={`${ACTION_CLASS} grid justify-start gap-1`}
+          disabled={!able}
+          onClick={() => mon.monId && void submit({ kind: "offer", monId: mon.monId, moveId })}
+        >
+          <strong>
+            {mon.name} · Lv. {mon.pokemon.level}
+          </strong>
+          <span className="text-xs font-bold">{status}</span>
+          <span className="text-xs font-medium">
+            {mon.moves.map(move => localizeMoveName(move.name, locale)).join(" · ")}
+          </span>
+        </PixelButton>
+      );
+    });
+    actions = (
+      <PixelButton className={ACTION_CLASS} onClick={back}>
+        {copy.back}
       </PixelButton>
+    );
+  } else if (lessons) {
+    title = copy.moves;
+    const party = readParty();
+    body = windowMoves(lessons).map(move => (
+      <TutorMoveCard
+        key={move.id}
+        {...move}
+        learners={party.filter(mon => mon.monId && canLearn(mon, move.id, lessons)).length}
+        locale={locale}
+        onClick={() => setScreen({ kind: "party", moveId: move.id })}
+      />
     ));
     actions = (
       <PixelButton className={ACTION_CLASS} onClick={onClose}>
         {copy.leave}
       </PixelButton>
     );
+  } else {
+    title = copy.loading;
   }
   return (
     <TutorPanel key={screen.kind} labelId={id} onBack={back}>
@@ -481,11 +568,7 @@ export function TutorFlow({
         <h2 id={id} className="font-bold" role={screen.kind === "loading" ? "status" : undefined}>
           {title}
         </h2>
-        {body && (
-          <div className="grid min-w-0 content-start gap-2 [@media(max-height:540px)_and_(min-width:600px)]:grid-cols-3">
-            {body}
-          </div>
-        )}
+        {body && <div className="grid min-w-0 content-start gap-2">{body}</div>}
         {actions && <div className="flex flex-wrap content-start gap-2">{actions}</div>}
       </PixelPanel>
     </TutorPanel>

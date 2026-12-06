@@ -8,16 +8,22 @@ const copy = {
       hours ? (minutes ? `${hours}시간 ${minutes}분` : `${hours}시간`) : `${minutes}분`,
     resting: (wait: string) => `한 번에 하나씩만 가르친단다. ${wait} 뒤에 새 기술을 준비해 두마.`,
     greeting: (wait: string) =>
-      `가르쳐 줄 기술은 2시간마다 바뀐단다. 지금 기술은 ${wait} 뒤에 바뀐다. 누구에게 가르칠까?`,
-    nothingToTeach: (pokemon: string) =>
-      `${pokemon}에게는 지금 가르칠 기술이 없구나. 다른 포켓몬을 골라 보거라.`,
+      `가르쳐 줄 기술은 2시간마다 바뀐단다. 지금 기술은 ${wait} 뒤에 바뀐다. 어떤 기술을 배워 볼 테냐?`,
+    notNow: (pokemon: string, move: string) =>
+      `${pokemon}에게는 지금 ${withObjectParticle(move)} 가르칠 수 없구나. 다른 포켓몬을 골라 보거라.`,
+    changed: "마침 가르칠 기술이 바뀌었구나. 다시 골라 보거라.",
     learned: (pokemon: string, move: string) =>
       `${withTopicParticle(pokemon)} ${withObjectParticle(move)} 배웠다!`,
-    choose: "누구에게 가르칠까요?",
+    moves: "가르칠 기술을 고르세요",
+    learners: (count: number) =>
+      count ? `파티에서 ${count}마리가 배울 수 있음` : "파티에 배울 수 있는 포켓몬이 없음",
+    choose: (move: string) => `${withObjectParticle(move)} 누구에게 가르칠까요?`,
+    canLearn: "배울 수 있다",
+    cannotLearn: "배울 수 없다",
+    alreadyKnows: "이미 알고 있다",
+    listFailure: "기술 목록을 불러오지 못했습니다.",
     loading: "기술을 고르는 중…",
-    options: (pokemon: string) => `${pokemon}에게 가르칠 기술`,
     hm: "비전머신",
-    skip: "배우지 않기",
     leave: "그만두기",
     forget: "잊을 기술을 고르세요",
     failure: "기록하지 못했습니다. 바뀐 것은 없습니다.",
@@ -32,15 +38,21 @@ const copy = {
       hours ? (minutes ? `${hours} h ${minutes} min` : `${hours} h`) : `${minutes} min`,
     resting: (wait: string) => `I teach one move at a time. I'll have new moves ready in ${wait}.`,
     greeting: (wait: string) =>
-      `My moves change every two hours. These change in ${wait}. Who should learn?`,
-    nothingToTeach: (pokemon: string) =>
-      `I have nothing to teach ${pokemon} right now. Pick another Pokémon.`,
+      `My moves change every two hours. These change in ${wait}. Which move would you like?`,
+    notNow: (pokemon: string, move: string) =>
+      `I can't teach ${move} to ${pokemon} right now. Pick another Pokémon.`,
+    changed: "My moves just changed. Pick again.",
     learned: (pokemon: string, move: string) => `${pokemon} learned ${move}!`,
-    choose: "Who should learn?",
+    moves: "Choose a move to teach",
+    learners: (count: number) =>
+      count ? `${count} in your party can learn it` : "No one in your party can learn it",
+    choose: (move: string) => `Who should learn ${move}?`,
+    canLearn: "Can learn",
+    cannotLearn: "Can't learn",
+    alreadyKnows: "Already knows it",
+    listFailure: "Could not load the moves.",
     loading: "Choosing moves…",
-    options: (pokemon: string) => `Moves for ${pokemon}`,
     hm: "HM",
-    skip: "Don't learn",
     leave: "Leave",
     forget: "Choose a move to forget",
     failure: "Could not save the lesson. Nothing changed.",
@@ -56,15 +68,21 @@ const copy = {
     resting: (wait: string) =>
       `教えるのは一度にひとつだけだ。${wait}後に新しいわざを用意しておこう。`,
     greeting: (wait: string) =>
-      `教えるわざは2時間ごとに変わるぞ。今のわざは${wait}後に変わる。だれに教える？`,
-    nothingToTeach: (pokemon: string) =>
-      `${pokemon}には今教えられるわざがないな。ほかのポケモンを選びなさい。`,
+      `教えるわざは2時間ごとに変わるぞ。今のわざは${wait}後に変わる。どのわざを覚えたい？`,
+    notNow: (pokemon: string, move: string) =>
+      `${pokemon}には今${move}を教えられないな。ほかのポケモンを選びなさい。`,
+    changed: "ちょうどわざが変わったところだ。もう一度選びなさい。",
     learned: (pokemon: string, move: string) => `${pokemon}は${move}をおぼえた！`,
-    choose: "だれに教えますか？",
+    moves: "教えるわざを選んでください",
+    learners: (count: number) =>
+      count ? `手持ちの${count}匹がおぼえられる` : "手持ちにおぼえられるポケモンがいない",
+    choose: (move: string) => `${move}をだれに教えますか？`,
+    canLearn: "おぼえられる",
+    cannotLearn: "おぼえられない",
+    alreadyKnows: "もうおぼえている",
+    listFailure: "わざの一覧を読み込めませんでした。",
     loading: "わざを選んでいます…",
-    options: (pokemon: string) => `${pokemon}に教えるわざ`,
     hm: "ひでんマシン",
-    skip: "おぼえない",
     leave: "やめる",
     forget: "わすれるわざを選んでください",
     failure: "記録できませんでした。変更はありません。",

@@ -40,6 +40,7 @@ import {
   MOBILE_FRAME,
   LeagueMobileBattleDock,
   LeagueMobileExploreDock,
+  LeagueMobileTalkDock,
   LeagueMobileWorldTask,
 } from "./mobile-field-shell";
 export function LeagueFieldRuntime({
@@ -235,10 +236,11 @@ export function LeagueFieldRuntime({
             showArrow={fieldClear && !battle && !talking}
           />
         )}
-        {dialogue}
       </div>
       {battle ? (
         <LeagueMobileBattleDock battleStore={resources.battle} copy={copy} inert={talking} />
+      ) : talking ? (
+        <LeagueMobileTalkDock label={copy.mobile.exploreDeckLabel}>{dialogue}</LeagueMobileTalkDock>
       ) : (
         <LeagueMobileExploreDock copy={copy} inert={talking} uiStore={resources.ui}>
           {roam && <GymRoamToast roam={roam} locale={runtime.locale} placement="dock" />}
