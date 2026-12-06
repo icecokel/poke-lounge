@@ -10,6 +10,9 @@ export interface LeagueLessonData {
   tutorCompat: string[];
 }
 
+/** How many machine or tutor moves the tutor offers in a window, besides one hidden machine move. */
+export const TUTOR_GENERAL_MOVES = 4;
+
 export interface LeagueTutorMoves {
   generalMoveIds: number[];
   hmMoveId: number | null;
@@ -22,7 +25,7 @@ function compatibleMoves(moveIds: readonly number[], mask: bigint): number[] {
 const hmMoves = (data: LeagueLessonData) => data.machineMoveIds.slice(TM_COUNT);
 
 /**
- * What the move tutor teaches in one lesson window: two machine or tutor moves and one hidden
+ * What the move tutor teaches in one lesson window: four machine or tutor moves and one hidden
  * machine move. It depends only on the window, so every trainer, the judge and the page agree.
  */
 export function leagueTutorWindowMoves(
@@ -35,7 +38,7 @@ export function leagueTutorWindowMoves(
     .filter(id => !hmIds.has(id))
     .sort((a, b) => a - b);
   const random = createSeededRandom(`tutor-window:v2:${lessonNumber}`);
-  const count = Math.min(2, general.length);
+  const count = Math.min(TUTOR_GENERAL_MOVES, general.length);
   for (let i = 0; i < count; i++) {
     const pick = i + Math.floor(random.next() * (general.length - i));
     [general[i], general[pick]] = [general[pick]!, general[i]!];
