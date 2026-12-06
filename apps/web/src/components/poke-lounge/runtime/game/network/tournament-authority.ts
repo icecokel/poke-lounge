@@ -92,26 +92,6 @@ export function createTournamentStartedAuthorityPayload({
   });
 }
 
-export function canApplyTournamentStartedAuthorityPayload(
-  payload: TournamentStartedRoomPayload | null | undefined,
-  context: {
-    roundIndex: number;
-    participants: ReadonlyArray<TournamentAuthorityParticipant>;
-  },
-): boolean {
-  const normalizedPayload = normalizeTournamentRoomPayload("TOURNAMENT_STARTED", payload);
-  const expectedPayload = createTournamentStartedAuthorityPayload(context);
-
-  return (
-    Boolean(normalizedPayload?.hostPlayerId) &&
-    Boolean(expectedPayload) &&
-    normalizedPayload?.roundIndex === expectedPayload?.roundIndex &&
-    normalizedPayload?.hostPlayerId === expectedPayload?.hostPlayerId &&
-    sameStringArray(normalizedPayload?.participantIds, expectedPayload?.participantIds) &&
-    sameStringArray(normalizedPayload?.matchIds, expectedPayload?.matchIds)
-  );
-}
-
 export function createTournamentMatchResultAuthorityPayload({
   hostPlayerId,
   session,
@@ -148,28 +128,6 @@ export function createTournamentMatchResultAuthorityPayload({
   });
 }
 
-export function canApplyTournamentMatchResultAuthorityPayload(
-  payload: TournamentMatchResultRoomPayload | null | undefined,
-  context: {
-    hostPlayerId: string;
-    session: TournamentSession;
-  },
-): boolean {
-  const normalizedPayload = normalizeTournamentRoomPayload("TOURNAMENT_MATCH_RESULT", payload);
-
-  if (
-    !normalizedPayload?.hostPlayerId ||
-    normalizedPayload.hostPlayerId !== context.hostPlayerId ||
-    normalizedPayload.roundIndex !== context.session.roundIndex
-  ) {
-    return false;
-  }
-
-  const match = findReadyTournamentMatch(context.session, normalizedPayload.matchId);
-
-  return Boolean(match && isMatchParticipant(match, normalizedPayload.winnerPlayerId));
-}
-
 export function createTournamentCompletedAuthorityPayload({
   hostPlayerId,
   session,
@@ -197,30 +155,6 @@ export function createTournamentCompletedAuthorityPayload({
     championPlayerId: session.tournament.championPlayerId,
     standings,
   });
-}
-
-export function canApplyTournamentCompletedAuthorityPayload(
-  payload: TournamentCompletedRoomPayload | null | undefined,
-  context: {
-    hostPlayerId: string;
-    session: TournamentSession;
-    standings?: ReadonlyArray<TournamentAuthorityStanding>;
-  },
-): boolean {
-  const normalizedPayload = normalizeTournamentRoomPayload("TOURNAMENT_COMPLETED", payload);
-
-  if (
-    !normalizedPayload?.hostPlayerId ||
-    normalizedPayload.hostPlayerId !== context.hostPlayerId ||
-    context.session.status !== "completed" ||
-    normalizedPayload.roundIndex !== context.session.roundIndex ||
-    normalizedPayload.championPlayerId !== context.session.tournament.championPlayerId ||
-    !standingsCoverTournamentParticipants(normalizedPayload.standings, context.session)
-  ) {
-    return false;
-  }
-
-  return context.standings ? sameStandings(normalizedPayload.standings, context.standings) : true;
 }
 
 export function createRoundScoreUpdatedAuthorityPayloads({
@@ -257,41 +191,6 @@ export function createRoundScoreUpdatedAuthorityPayloads({
   }
 
   return payloads;
-}
-
-export function canApplyRoundScoreUpdatedAuthorityPayload(
-  payload: RoundScoreUpdatedRoomPayload | null | undefined,
-  context: {
-    roundIndex: number;
-    hostPlayerId: string;
-    participantIds: ReadonlyArray<string>;
-    standings?: ReadonlyArray<TournamentAuthorityStanding>;
-  },
-): boolean {
-  const normalizedPayload = normalizeTournamentRoomPayload("ROUND_SCORE_UPDATED", payload);
-
-  if (
-    !normalizedPayload?.hostPlayerId ||
-    normalizedPayload.hostPlayerId !== context.hostPlayerId ||
-    normalizedPayload.roundIndex !== context.roundIndex ||
-    !context.participantIds.includes(normalizedPayload.playerId)
-  ) {
-    return false;
-  }
-
-  if (!context.standings) {
-    return true;
-  }
-
-  const expectedStanding = context.standings.find(function findItem(standing) {
-    return standing.playerId === normalizedPayload.playerId;
-  });
-
-  return Boolean(
-    expectedStanding &&
-    expectedStanding.rank === normalizedPayload.rank &&
-    expectedStanding.score === normalizedPayload.score,
-  );
 }
 
 function findReadyTournamentMatch(
@@ -337,38 +236,6 @@ function standingsCoverTournamentParticipants(
   });
 
   return sameStringSet(expectedParticipantIds, standingPlayerIds);
-}
-
-function sameStandings(
-  left: ReadonlyArray<TournamentAuthorityStanding>,
-  right: ReadonlyArray<TournamentAuthorityStanding>,
-): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  return left.every(function testItem(leftStanding) {
-    return right.some(function testItem(rightStanding) {
-      return (
-        rightStanding.playerId === leftStanding.playerId &&
-        rightStanding.rank === leftStanding.rank &&
-        rightStanding.score === leftStanding.score
-      );
-    });
-  });
-}
-
-function sameStringArray(
-  left: ReadonlyArray<string> | null | undefined,
-  right: ReadonlyArray<string> | null | undefined,
-): boolean {
-  if (!left || !right || left.length !== right.length) {
-    return false;
-  }
-
-  return left.every(function testItem(value, index) {
-    return value === right[index];
-  });
 }
 
 function sameStringSet(left: ReadonlyArray<string>, right: ReadonlyArray<string>): boolean {

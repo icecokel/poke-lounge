@@ -1,7 +1,4 @@
-import { isTournamentGatheringDue } from "@poke-lounge/battle/tournament-gathering";
 import type { CompetitiveRoomProjectionEvent } from "../network/local-preview-room";
-import { isRoundReadinessDue } from "../network/tournament-projection";
-
 export interface CompetitiveBattleLaunchKey {
   matchId: string;
   assignmentRevision: number;
@@ -19,15 +16,6 @@ export function isCompetitiveAssignmentForPlayer(event: CompetitiveRoomProjectio
     event.projection.status !== "completed" &&
     (event.spectating === true || event.projection.playerIds.includes(event.ownPlayerId))
   );
-}
-
-export function shouldPreemptLocalBattleForRound(
-  roomStatus: Parameters<typeof isRoundReadinessDue>[0],
-  roomRound: Parameters<typeof isRoundReadinessDue>[1],
-  nowMs: number,
-  preemptionQueued: boolean,
-): boolean {
-  return !preemptionQueued && isTournamentGatheringDue(roomStatus, roomRound, nowMs);
 }
 
 export function createCompetitiveBattleLaunchCache(): CompetitiveBattleLaunchCache {

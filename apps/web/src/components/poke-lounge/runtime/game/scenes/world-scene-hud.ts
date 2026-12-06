@@ -1,4 +1,3 @@
-import { getExperienceForLevel } from "../battle/experience";
 import {
   DEFAULT_PREPARATION_DURATION_MS,
   formatRoundTimer,
@@ -14,8 +13,6 @@ import {
 } from "../state/game-state-store";
 import { usesPokeLoungeMobileShell } from "../ui/mobile-ui-capability";
 import type { WorldUiStore } from "../world/world-ui-store";
-
-const PARTY_HUD_NAME_MAX_CHARACTERS = 6;
 
 export interface WorldSceneHud {
   render(): void;
@@ -201,30 +198,10 @@ class DefaultWorldSceneHud implements WorldSceneHudController {
   }
 }
 
-export function formatPartyHudPokemonName(name: string): string {
-  const characters = Array.from(name);
-  return characters.length <= PARTY_HUD_NAME_MAX_CHARACTERS
-    ? name
-    : `${characters.slice(0, PARTY_HUD_NAME_MAX_CHARACTERS - 1).join("")}…`;
-}
-
 function normalizeOptionalPokemonHp(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value)
     ? Math.max(0, Math.floor(value))
     : null;
-}
-
-export function formatPokemonHp(pokemon: PlayerPokemon): string {
-  const currentHp = normalizeOptionalPokemonHp(pokemon.currentHp);
-  const maxHp = normalizeOptionalPokemonHp(pokemon.maxHp);
-  return currentHp === null || maxHp === null ? "- / -" : `${currentHp} / ${maxHp}`;
-}
-
-export function getPokemonHpRatio(pokemon: PlayerPokemon): number {
-  const currentHp = normalizeOptionalPokemonHp(pokemon.currentHp);
-  const maxHp = normalizeOptionalPokemonHp(pokemon.maxHp);
-  if (currentHp === null || maxHp === null || maxHp <= 0) return 0;
-  return Math.max(0, Math.min(1, currentHp / maxHp));
 }
 
 export interface PokemonExperienceProgress {
@@ -232,19 +209,6 @@ export interface PokemonExperienceProgress {
   required: number;
   ratio: number;
   atMaxLevel: boolean;
-}
-
-export function getPokemonExperienceProgress(pokemon: PlayerPokemon): PokemonExperienceProgress {
-  const level = Math.max(1, Math.min(100, Math.floor(pokemon.level)));
-  if (level >= 100) return { current: 0, required: 0, ratio: 1, atMaxLevel: true };
-  const growthRate = pokemon.growthRate ?? 0;
-  const levelStart = getExperienceForLevel(level, growthRate);
-  const required = Math.max(1, getExperienceForLevel(level + 1, growthRate) - levelStart);
-  const totalExperience = Number.isFinite(pokemon.experience)
-    ? Math.max(levelStart, Math.floor(pokemon.experience ?? levelStart))
-    : levelStart;
-  const current = Math.min(required, Math.max(0, totalExperience - levelStart));
-  return { current, required, ratio: current / required, atMaxLevel: false };
 }
 
 export function formatRankScoreHud(

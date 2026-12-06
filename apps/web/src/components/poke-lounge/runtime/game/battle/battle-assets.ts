@@ -6,31 +6,6 @@ export interface LoadedBattleAssetManifest extends BattleAssetManifest {
   byKey: Map<string, BattleAssetManifestEntry>;
 }
 
-export async function loadBattleAssetManifest(
-  fetcher: typeof fetch = fetch,
-): Promise<LoadedBattleAssetManifest> {
-  const response = await fetcher(BATTLE_ASSET_MANIFEST_PATH);
-
-  if (!response.ok) {
-    throw new Error(`Unable to load battle asset manifest: ${response.status}`);
-  }
-
-  const manifest = normalizeBattleAssetManifest(await response.json());
-
-  if (manifest.logicalSize.width !== 256 || manifest.logicalSize.height !== 192) {
-    throw new Error("Battle asset manifest must use a 256x192 logical size.");
-  }
-
-  return {
-    ...manifest,
-    byKey: new Map(
-      manifest.assets.map(function mapItem(asset) {
-        return [asset.key, asset];
-      }),
-    ),
-  };
-}
-
 export function normalizeBattleAssetManifest(value: unknown): BattleAssetManifest {
   if (!isRecord(value)) {
     return { version: 1, logicalSize: { width: 256, height: 192 }, assets: [] };

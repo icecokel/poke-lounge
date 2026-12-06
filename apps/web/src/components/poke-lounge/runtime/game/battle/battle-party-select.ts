@@ -116,22 +116,6 @@ export function createBattlePartySlotViews({
   });
 }
 
-export function getBattlePartySlotIndexAtPoint(
-  point: Pick<BattleRect, "x" | "y">,
-  panel: BattleRect,
-): number | null {
-  const slotIndex = resolveBattlePartySlotRects(panel).findIndex(function findItemIndex(rect) {
-    return (
-      point.x >= rect.x &&
-      point.x < rect.x + rect.width &&
-      point.y >= rect.y &&
-      point.y < rect.y + rect.height
-    );
-  });
-
-  return slotIndex >= 0 ? slotIndex : null;
-}
-
 export function moveBattlePartySelection(
   currentIndex: number,
   direction: BattlePartySelectionDirection,

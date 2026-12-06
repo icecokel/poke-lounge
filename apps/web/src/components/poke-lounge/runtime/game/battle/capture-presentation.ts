@@ -1,11 +1,5 @@
 export { ROM_CAPTURE_ANIMATION_DURATION_MS } from "@poke-lounge/battle/timing";
 
-export const ROM_CAPTURE_PRESENTATION_SOURCE = {
-  romSha1: "5834fb3a2d751c48501d47d6a56898d7af6ccf9e",
-  archivePath: "pbr/batt_obj.narc",
-  archiveMemberCount: 279,
-} as const;
-
 const THROW_END = 0.24;
 const ABSORB_END = 0.39;
 const FALL_END = 0.51;
