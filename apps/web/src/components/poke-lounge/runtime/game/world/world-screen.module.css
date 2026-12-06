@@ -6,8 +6,6 @@
 
 .treeCanopy {
   position: absolute;
-  /* Within the actor layer, behind players south of the root and above the others. */
-  z-index: 22;
   background-repeat: no-repeat;
   background-size: 100% 100%;
   image-rendering: pixelated;

@@ -1,5 +1,6 @@
 import type { PlayerFacing } from "@/components/poke-lounge/runtime/game/network/local-preview-room";
 import type { FieldChallengerOption } from "@/components/poke-lounge/runtime/game/scenes/world-scene";
+import { fieldActorDepth } from "@/components/poke-lounge/runtime/game/world/field-layers";
 import { FIELD_MAP } from "@/components/poke-lounge/runtime/game/world/field-map";
 import type { WorldFrameStore } from "@/components/poke-lounge/runtime/game/world/world-frame-store";
 import type {
@@ -250,6 +251,7 @@ export function createGymRoam({
     const { displaySize } = FIELD_MAP.npcs.soloChallenger;
     image.style.left = `${npc.x - displaySize.width / 2}px`;
     image.style.top = `${npc.y - displaySize.height}px`;
+    image.style.zIndex = String(fieldActorDepth(npc.y));
     if (image.getAttribute("src") !== npc.imageUrl) image.setAttribute("src", npc.imageUrl);
   }
   function playerBlocks(position: Position): boolean {
