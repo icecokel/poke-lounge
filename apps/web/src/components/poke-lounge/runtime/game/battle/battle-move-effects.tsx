@@ -2,12 +2,30 @@
 import { useEffect, useState } from "react";
 import {
   MOVE_ANIMATION_CATALOG,
+  getEffectBackgroundFade,
   getEffectParticles,
   getEffectPhase,
   getMoveAnimationProfile,
 } from "./move-animation-model";
 import type { BattlePresentationState } from "./battle-ui-store";
 import type { BattleStageLayout } from "./battle-stage-layout";
+
+/** The original's background palette fade (FadeBg), drawn between the field and the battlers. */
+export function BattleBackgroundFade({ presentation }: { presentation: BattlePresentationState }) {
+  const effect = presentation.effect;
+  if (!effect || presentation.entrance.active || presentation.evolution || presentation.capture)
+    return null;
+  const fade = getEffectBackgroundFade(effect);
+  if (!fade) return null;
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0"
+      data-battle-background-fade="true"
+      style={{ backgroundColor: fade.color, opacity: fade.alpha }}
+    />
+  );
+}
 
 export function BattleMoveEffects({
   presentation,
