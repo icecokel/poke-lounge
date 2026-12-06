@@ -99,7 +99,8 @@ export function WorldNoticeLayer({
             {ui.nurseMessage}
           </div>
         ) : null}
-        {ui.interactionPrompt ? (
+        {/* The prompt would sit on the line being read while the trainer is busy. */}
+        {ui.interactionPrompt && !ui.fieldMessage ? (
           <div className="max-w-full rounded-[7px] border-2 border-[#304550] bg-[#fffdf0] px-2 py-1 text-center text-xs leading-[1.25] font-bold whitespace-pre-line text-[#304550]">
             {ui.interactionPrompt}
           </div>
