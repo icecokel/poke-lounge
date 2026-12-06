@@ -1,62 +1,9 @@
 "use client";
-import {
-  POKE_LOUNGE_CLOCK_REFRESH_INTERVAL_MS,
-  TOURNAMENT_CELEBRATION_DURATION_MS,
-} from "@poke-lounge/battle/timing";
+import { TOURNAMENT_CELEBRATION_DURATION_MS } from "@poke-lounge/battle/timing";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import type { PokeLoungeCopy } from "../../../poke-lounge-copy";
 import type { GameStateStore } from "../state/game-state-store";
-import { getTournamentCopy } from "./tournament-copy";
-import { getRoundCountdown, getTournamentCelebrationKey } from "./tournament-feedback-model";
-
-export function RoundCountdown({
-  copy,
-  gameStateStore,
-}: {
-  copy: PokeLoungeCopy;
-  gameStateStore: GameStateStore;
-}) {
-  const state = useSyncExternalStore(
-    gameStateStore.subscribe,
-    gameStateStore.getState,
-    gameStateStore.getState,
-  );
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(
-      () => setNow(Date.now()),
-      POKE_LOUNGE_CLOCK_REFRESH_INTERVAL_MS,
-    );
-    return () => window.clearInterval(timer);
-  }, []);
-  const countdown = getRoundCountdown(state, now);
-  const text = getTournamentCopy(copy.locale).round;
-  const label = countdown.waitingForStart
-    ? text.readyToStart
-    : countdown.preparing
-      ? text.countdown
-      : state.round.phase === "tournament"
-        ? text.running
-        : state.round.phase === "round-result" || state.round.phase === "game-result"
-          ? text.result
-          : text.waiting;
-  return (
-    <div
-      className="pointer-events-none absolute top-2 left-1/2 z-80 flex w-max max-w-[48%] -translate-x-1/2 items-center gap-2 rounded-md border-2 border-[var(--pl-color-gold)] bg-[var(--pl-color-ink)] px-3 py-[7px] text-[clamp(10px,1vw,14px)] leading-[1.2] text-white shadow-[0_3px_0_rgb(0_0_0_/_25%)] data-[urgent=true]:border-[#ffae84] [&>span]:text-[0.8em] [&>span]:opacity-85 [&_time]:text-[1.35em] [&_time]:font-black [&_time]:tabular-nums [&_time]:text-[#a7e5ff] data-[urgent=true]:[&_time]:text-[#ffae84]"
-      data-poke-lounge-round-countdown
-      data-urgent={countdown.urgent || undefined}
-    >
-      <span>{text.label(Math.max(1, state.round.roundIndex), state.round.totalRounds)}</span>
-      <strong>{label}</strong>
-      {countdown.preparing ? (
-        <time role="timer" aria-label={`${label} ${countdown.timer}`}>
-          {countdown.timer}
-        </time>
-      ) : null}
-    </div>
-  );
-}
+import { getTournamentCelebrationKey } from "./tournament-feedback-model";
 
 export function TournamentCelebration({ gameStateStore }: { gameStateStore: GameStateStore }) {
   const state = useSyncExternalStore(

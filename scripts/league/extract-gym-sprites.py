@@ -19,7 +19,7 @@ def extract(path, preview):
         raise ValueError("Unexpected ROM SHA-1")
     rom = NintendoDSRom(raw)
     archive = NARC(rom.getFileByName("a/0/8/1"))
-    decode = runpy.run_path(str(ROOT / "scripts/poke-lounge/generate-autumn-field.py"))["decode_member"]
+    decode = runpy.run_path(str(ROOT / "scripts/poke-lounge/nsbtx_textures.py"))["decode_member"]
     color.prepareLUTs()
     sheet = Image.new("RGBA", (128 * 4, 144 * 2), "#e0e0e0") if preview else None
     for leader in range(1, 9):

@@ -77,31 +77,6 @@ export function transitionPreparationIfExpired(
   };
 }
 
-export function completeTournamentRound(state: GameRoundState, nowMs: number): GameRoundState {
-  if (state.phase !== "tournament" && state.phase !== "round-result") {
-    return state;
-  }
-
-  if (state.roundIndex >= state.totalRounds) {
-    return {
-      ...state,
-      phase: "game-result",
-      phaseStartedAtMs: normalizeTimestampMs(nowMs),
-      preparationEndsAtMs: null,
-    };
-  }
-
-  return startPreparationRound(
-    {
-      ...state,
-      phase: "round-result",
-      preparationEndsAtMs: null,
-    },
-    nowMs,
-    state.preparationDurationMs,
-  );
-}
-
 function normalizeDurationMs(durationMs: number): number {
   return Math.max(
     1,

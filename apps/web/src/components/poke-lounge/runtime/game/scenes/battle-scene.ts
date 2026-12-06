@@ -62,23 +62,13 @@ import {
   stopWildBattleBgm,
 } from "../battle/battle-audio";
 import {
-  BATTLE_BACKGROUND_ASSET_KEY,
-  BATTLE_WINDOW_FRAME_ASSET_KEY,
-  ROM_BATTLE_WINDOW_STYLE,
-} from "../battle/battle-design";
-import {
   createAuthoritativeEffectSequence,
   createLocalEffectSequence,
   type EffectHpTargets,
   type QueuedBattleEffect,
 } from "../battle/battle-effect-sequence";
 import { getBattleExperienceProgress } from "../battle/battle-experience";
-import {
-  BATTLE_LAYOUT,
-  getBattleOptionIndexAtPoint,
-  type BattleRect,
-  type BattleSpriteBox,
-} from "../battle/battle-layout";
+import { BATTLE_LAYOUT, type BattleRect, type BattleSpriteBox } from "../battle/battle-layout";
 import {
   BATTLE_END_CONFIRM_MESSAGE,
   canPokemonBattle,
@@ -200,11 +190,6 @@ export { isBattleParticipantDefeated } from "@/features/poke-lounge/domain/battl
 export const BATTLE_COMMAND_LABELS = ["싸운다", "몬스터볼", "포켓몬", "도망"] as const;
 export const BATTLE_SPRITE_CROP = { x: 0, y: 0, ...BATTLE_POKEMON_FRAME_SIZE } as const;
 export const BATTLE_SPRITE_SOURCE_SIZE = BATTLE_POKEMON_FRAME_SIZE;
-export const BATTLE_SPRITE_VISIBLE_ALPHA_THRESHOLD = 8;
-export const BATTLE_SCENE_BACKGROUND_KEY = BATTLE_BACKGROUND_ASSET_KEY;
-export const BATTLE_SCENE_WINDOW_FRAME_KEY = BATTLE_WINDOW_FRAME_ASSET_KEY;
-export const BATTLE_SCENE_WINDOW_STYLE = ROM_BATTLE_WINDOW_STYLE;
-export const BATTLE_HP_PANEL_WINDOW_OPTIONS = { radius: 4, includeFrameMarker: false } as const;
 export const BATTLE_CONFIRM_KEY_CODES = ["Enter", "Space", "KeyZ"] as const;
 interface TournamentProgressionSave {
   party: CompetitivePartyInput;
@@ -323,30 +308,6 @@ export function getCroppedBattleSpriteDisplaySize(
   };
 }
 
-export function getCroppedBattleSpriteRenderBox(
-  sprite: Pick<BattleSpriteBox, "x" | "y" | "width" | "height">,
-): BattleRect {
-  const displaySize = getCroppedBattleSpriteDisplaySize(sprite);
-
-  return {
-    x: sprite.x + (displaySize.width - sprite.width) / 2,
-    y: sprite.y + (displaySize.height - sprite.height) / 2,
-    width: displaySize.width,
-    height: displaySize.height,
-  };
-}
-
-export function getSingleFrameBattleSpriteRenderBox(
-  sprite: Pick<BattleSpriteBox, "x" | "y" | "width" | "height">,
-): BattleRect {
-  return {
-    x: sprite.x,
-    y: sprite.y,
-    width: sprite.width,
-    height: sprite.height,
-  };
-}
-
 export function getVisibleBoundsAlignedBattleSpriteRenderBox(
   sprite: Pick<BattleSpriteBox, "x" | "y" | "width" | "height">,
   visibleBounds: BattleSpriteVisibleBounds,
@@ -446,18 +407,6 @@ export function createEvolutionPresentation(
     },
   };
 }
-
-export function formatBattleMoveMeta(move: BattleMove): string {
-  if (move.competitiveEffectSupport === "unsupported-primary") {
-    return "효과 미지원";
-  }
-  if (move.competitiveEffectSupport === "unsupported-secondary") {
-    return "부가 효과 미지원";
-  }
-  return `PP ${move.pp}/${move.maxPp} ${move.type}`;
-}
-
-export const getBattleCommandIndexAtPoint = getBattleOptionIndexAtPoint;
 
 const COMMANDS: Array<{ label: (typeof BATTLE_COMMAND_LABELS)[number]; command: BattleCommand }> = [
   { label: "싸운다", command: "fight" },

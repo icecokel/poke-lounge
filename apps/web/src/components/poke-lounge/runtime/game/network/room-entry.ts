@@ -48,17 +48,6 @@ export function normalizeRoomInstanceId(value: unknown): string | null {
     : null;
 }
 
-export function createRoomCode(random: () => number = Math.random): string {
-  return Array.from({ length: ROOM_CODE_LENGTH }, function callback() {
-    const index = Math.min(
-      ROOM_CODE_ALPHABET.length - 1,
-      Math.floor(Math.max(0, Math.min(0.999999, random())) * ROOM_CODE_ALPHABET.length),
-    );
-
-    return ROOM_CODE_ALPHABET[index];
-  }).join("");
-}
-
 export function normalizeTemporaryPassword(value: string): string {
   return value
     .normalize("NFKC")

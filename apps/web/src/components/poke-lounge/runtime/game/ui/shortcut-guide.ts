@@ -201,18 +201,3 @@ export function createShortcutGuideFooter(
 ): string {
   return SHORTCUT_GUIDE_COPY[resolvePokeLoungeLocale(locale)].footer[inputMode];
 }
-
-export function createInventoryControlFooter(
-  focus: "items" | "party",
-  inputMode: ShortcutGuideInputMode,
-  locale?: string | null,
-): string {
-  return SHORTCUT_GUIDE_COPY[resolvePokeLoungeLocale(locale)].inventory[inputMode][focus];
-}
-
-export function createPcBoxControlFooter(
-  inputMode: ShortcutGuideInputMode,
-  locale?: string | null,
-): string {
-  return SHORTCUT_GUIDE_COPY[resolvePokeLoungeLocale(locale)].pc[inputMode];
-}

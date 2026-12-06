@@ -12,7 +12,6 @@ import type {
   PokeLoungeSfxManifestItem,
 } from "./poke-lounge-audio.types";
 
-export const POKE_LOUNGE_AUDIO_MANIFEST_CACHE_KEY = "pokeLoungeAudioManifest";
 export const POKE_LOUNGE_AUDIO_MANIFEST_PATH = "/assets/poke-lounge/audio/audio-manifest.json";
 const MAX_PRELOADED_BYTES = 1_000_000;
 const HTML_BGM_LOOP_POLL_MS = 100;
@@ -63,7 +62,6 @@ let manifestPromise: Promise<PokeLoungeAudioManifest> | null = null;
 let audioContext: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 const unlockedAudioContexts = new WeakSet<AudioContext>();
-let muted = false;
 let masterVolume = 1;
 let playbackGeneration = 0;
 let bgmRequestGeneration = 0;
@@ -164,7 +162,7 @@ export async function primePokeLoungeAudio(): Promise<void> {
   }
 
   const failedRetry = failedBgmRetry;
-  if (failedRetry && !muted) {
+  if (failedRetry) {
     failedBgmRetry = null;
     playPokeLoungeBgm(failedRetry.id, failedRetry.options);
   } else if (
@@ -178,7 +176,7 @@ export async function primePokeLoungeAudio(): Promise<void> {
 }
 
 export function playPokeLoungeSfx(id: PokeLoungeSfxId, options: { volume?: number } = {}): void {
-  if (muted || typeof window === "undefined") {
+  if (typeof window === "undefined") {
     return;
   }
   void playPokeLoungeSfxAsync(id, options, playbackGeneration);
@@ -190,7 +188,6 @@ export function playPokeLoungeSfx(id: PokeLoungeSfxId, options: { volume?: numbe
  */
 export function playPokeLoungeCry(speciesId: number, options: { volume?: number } = {}): void {
   if (
-    muted ||
     typeof window === "undefined" ||
     !Number.isInteger(speciesId) ||
     speciesId < 1 ||
@@ -208,7 +205,7 @@ export function playPokeLoungeCry(speciesId: number, options: { volume?: number 
 }
 
 export function playPokeLoungeBgm(id: PokeLoungeBgmId, options: { volume?: number } = {}): void {
-  if (muted || typeof window === "undefined") {
+  if (typeof window === "undefined") {
     return;
   }
 
@@ -277,14 +274,6 @@ export function stopAllPokeLoungeAudio(): void {
   appleMobileBgmPrimed = false;
 }
 
-export function setPokeLoungeAudioMuted(nextMuted: boolean): void {
-  muted = nextMuted;
-
-  if (muted) {
-    stopPokeLoungeBgm();
-  }
-}
-
 export function setPokeLoungeMasterVolume(nextVolume: number): void {
   masterVolume = clampVolume(nextVolume);
 
@@ -298,10 +287,6 @@ export function setPokeLoungeMasterVolume(nextVolume: number): void {
     }
     activeBgm.audio.volume = resolveVolume(activeBgm.baseVolume, 1);
   }
-}
-
-export function getPokeLoungeAudioMuted(): boolean {
-  return muted;
 }
 
 export function parsePokeLoungeAudioManifest(value: unknown): PokeLoungeAudioManifest | null {
@@ -1079,10 +1064,6 @@ function createHtmlAudioElement(item: PokeLoungeAudioManifestItem): HTMLAudioEle
 }
 
 function primeAppleMobileBgmFromUserGesture(): void {
-  if (muted) {
-    return;
-  }
-
   if (appleMobileBgmPrimed) {
     return;
   }

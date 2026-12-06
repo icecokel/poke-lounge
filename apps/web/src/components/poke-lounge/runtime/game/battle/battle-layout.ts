@@ -96,14 +96,6 @@ export function getBattleStatusTextView(status: BattlePokemonStatus): BattleStat
   }
 }
 
-export function rectRight(rect: BattleRect): number {
-  return rect.x + rect.width;
-}
-
-export function rectBottom(rect: BattleRect): number {
-  return rect.y + rect.height;
-}
-
 export function hpRatio(currentHp: number, maxHp: number): number {
   if (maxHp <= 0) {
     return 0;

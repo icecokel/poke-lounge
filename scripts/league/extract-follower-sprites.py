@@ -39,7 +39,7 @@ def extract(path: Path) -> None:
         raise ValueError("Unexpected follower offset table")
 
     archive = NARC(rom.getFileByName("a/0/8/1"))
-    decode = runpy.run_path(str(DECODERS / "generate-autumn-field.py"))["decode_member"]
+    decode = runpy.run_path(str(DECODERS / "nsbtx_textures.py"))["decode_member"]
     color.prepareLUTs()
     DESTINATION.mkdir(parents=True, exist_ok=True)
     large_species = []

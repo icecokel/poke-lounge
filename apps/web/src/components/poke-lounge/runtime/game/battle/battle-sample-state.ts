@@ -6,8 +6,6 @@ import { getBattlePokemonAssets } from "./battle-pokemon-assets";
 import { getExperienceForLevel } from "./experience";
 import { createMaxIndividualValues } from "./individual-values";
 
-export const BATTLE_LOGICAL_SIZE = { width: 256, height: 192 } as const;
-
 const CHIKORITA_BASE_STATS = {
   hp: 45,
   attack: 49,

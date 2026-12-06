@@ -1,6 +1,4 @@
 import { BATTLE_INTRO_TIMING } from "@poke-lounge/battle/timing";
-import { GAME_VIEWPORT_SIZE } from "../game-viewport";
-
 export interface BattleIntroStripe {
   readonly x: number;
   readonly y: number;
@@ -10,9 +8,6 @@ export interface BattleIntroStripe {
 }
 
 export { BATTLE_INTRO_TIMING } from "@poke-lounge/battle/timing";
-
-export const BATTLE_INTRO_SCREEN_SIZE = GAME_VIEWPORT_SIZE;
-export const BATTLE_INTRO_STRIPE_COUNT = 8;
 
 export function getBattleIntroDurationMs(): number {
   return (
