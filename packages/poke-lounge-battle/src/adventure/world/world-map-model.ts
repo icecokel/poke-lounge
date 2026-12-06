@@ -21,7 +21,22 @@ export interface WorldMapNpcModel {
   y: number;
 }
 
+/**
+ * A tall tree drawn among the trainers rather than in the map tiles, so a trainer can walk behind
+ * it. Only its trunk blocks (a collision tile in "World"); `rootY` is where the trunk meets the
+ * ground, and trainers whose feet are south of it pass in front.
+ */
+export interface WorldCanopyModel {
+  imageUrl: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rootY: number;
+}
+
 export interface WorldMapModel {
+  canopies: WorldCanopyModel[];
   collisionBounds: ReadonlyMap<
     string,
     { left: number; top: number; right: number; bottom: number }
@@ -176,6 +191,28 @@ export function createWorldMapModel(value: unknown): WorldMapModel {
       return { gid, key: `${layer}-${coordinate}`, x, y };
     });
 
+  // A map without tall trees has no Canopies layer.
+  const canopyLayer = layers.find(function findItem(layer) {
+    return layer.name === "Canopies" && layer.type === "objectgroup";
+  });
+  const canopies = readArray<TiledObject>(canopyLayer?.objects ?? [], "canopy objects").map(
+    function mapItem(object) {
+      const properties = readProperties(object.properties);
+      const imageUrl = readOptionalProperty(properties, "image");
+      const rootY = properties.get("rootY");
+      if (!imageUrl?.startsWith("/") || typeof rootY !== "number" || !Number.isFinite(rootY))
+        throw new Error("Canopy needs an image path and a rootY.");
+      return {
+        imageUrl,
+        x: readFiniteNumber(object.x, "canopy x"),
+        y: readFiniteNumber(object.y, "canopy y"),
+        width: readFiniteNumber(object.width, "canopy width"),
+        height: readFiniteNumber(object.height, "canopy height"),
+        rootY,
+      };
+    },
+  );
+
   const npcLayer = findLayer(layers, "Npcs", "objectgroup");
   const npcs = readArray<TiledObject>(npcLayer.objects, "world NPC objects").map(
     function mapItem(object) {
@@ -255,6 +292,7 @@ export function createWorldMapModel(value: unknown): WorldMapModel {
   );
 
   return {
+    canopies,
     collisionBounds,
     collisionGids,
     fishingCoordinates,

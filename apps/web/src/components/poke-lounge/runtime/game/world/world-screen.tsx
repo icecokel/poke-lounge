@@ -14,7 +14,13 @@ import { FIELD_ACTOR_TIE, FIELD_LAYER_DEPTH, fieldActorDepth } from "./field-lay
 import { FIELD_MAP } from "./field-map";
 import { pixelToTile } from "./tile-steps";
 import type { PokeLoungeRuntimeAssets } from "../assets/poke-lounge-runtime-assets";
-import { createCanopyOverlapCheck, isInFrontOfTree } from "./world-tree-canopy";
+import {
+  CANOPY_FADED_OPACITY,
+  isInFrontOfCanopy,
+  loadCanopyPixels,
+  overlapsCanopy,
+  readImagePixels,
+} from "./world-tree-canopy";
 import type { WorldFrameStore } from "./world-frame-store";
 import grassEffect from "../../../../../../public/assets/poke-lounge/world/original-rice/step.json";
 import {
@@ -66,8 +72,7 @@ export function WorldScreen({
   const viewportRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
-  const canopyRef = useRef<HTMLDivElement>(null);
-  const tree = FIELD_MAP.christmasTree;
+  const canopyRefs = useRef(new Map<number, HTMLDivElement>());
   const localPlayerRef = useRef<HTMLDivElement>(null);
   const remotePlayerRefs = useRef(new Map<string, HTMLDivElement>());
   const localGrassStepRef = useRef<HTMLDivElement>(null);
@@ -89,7 +94,14 @@ export function WorldScreen({
 
   useEffect(
     function runEffect() {
-      const overlapsCanopy = createCanopyOverlapCheck(assets);
+      const player = readImagePixels(assets.playerAtlas.image);
+      const crowns: (ImageData | null)[] = model.canopies.map(() => null);
+      let disposed = false;
+      model.canopies.forEach((tree, index) => {
+        void loadCanopyPixels(tree.imageUrl).then(pixels => {
+          if (!disposed) crowns[index] = pixels;
+        });
+      });
       let animationFrame = 0;
       const renderFrame = (now: number) => {
         const viewport = viewportRef.current;
@@ -112,13 +124,15 @@ export function WorldScreen({
             atlas,
             FIELD_ACTOR_TIE.localPlayer,
           );
-          const canopy = canopyRef.current;
-          if (canopy && sprite && tree) {
+          model.canopies.forEach((tree, index) => {
+            const crown = canopyRefs.current.get(index);
+            if (!crown || !sprite) return;
             const occluded =
-              !isInFrontOfTree(frame.localPlayer) && overlapsCanopy(frame.localPlayer, sprite);
-            const opacity = occluded ? String(tree.canopyOpacity) : "1";
-            if (canopy.style.opacity !== opacity) canopy.style.opacity = opacity;
-          }
+              !isInFrontOfCanopy(frame.localPlayer, tree) &&
+              overlapsCanopy(tree, crowns[index] ?? null, player, frame.localPlayer, sprite);
+            const opacity = occluded ? String(CANOPY_FADED_OPACITY) : "1";
+            if (crown.style.opacity !== opacity) crown.style.opacity = opacity;
+          });
           updateGrassStepStyle(localGrassStepRef.current, frame.localPlayer, model);
           const labels = [];
           for (const remote of frame.remotePlayers) {
@@ -152,10 +166,11 @@ export function WorldScreen({
       };
       animationFrame = requestAnimationFrame(renderFrame);
       return function callback() {
+        disposed = true;
         return cancelAnimationFrame(animationFrame);
       };
     },
-    [assets, atlas, frameStore, model, tree],
+    [assets, atlas, frameStore, model],
   );
 
   return (
@@ -200,9 +215,13 @@ export function WorldScreen({
                   />
                 );
               })}
-              {tree ? (
+              {model.canopies.map((tree, index) => (
                 <div
-                  ref={canopyRef}
+                  key={`${tree.x},${tree.y}`}
+                  ref={element => {
+                    if (element) canopyRefs.current.set(index, element);
+                    else canopyRefs.current.delete(index);
+                  }}
                   className={styles.treeCanopy}
                   style={{
                     // The crown stands where its trunk does: trainers south of the root pass in front.
@@ -211,10 +230,10 @@ export function WorldScreen({
                     top: tree.y,
                     width: tree.width,
                     height: tree.height,
-                    backgroundImage: `url(${tree.canopyUrl})`,
+                    backgroundImage: `url(${tree.imageUrl})`,
                   }}
                 />
-              ) : null}
+              ))}
             </WorldActorLayer>
             <TallGrassForegroundLayer model={model} />
             <div

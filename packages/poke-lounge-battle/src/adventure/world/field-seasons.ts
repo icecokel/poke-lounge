@@ -11,16 +11,6 @@ export type FieldSeason = {
   tilesetUrl: string;
   grassTilesUrl: string;
   grassStepUrl: string;
-  /** A tall tree whose crown is drawn among the trainers so they can walk behind it. */
-  christmasTree?: {
-    canopyUrl: string;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    rootY: number;
-    canopyOpacity: number;
-  };
 };
 
 /** A season with no entry here has no map yet and shows FIELD_SEASON_FALLBACK's instead. */
@@ -40,15 +30,6 @@ export const FIELD_SEASONS: Partial<Record<FieldSeasonId, FieldSeason>> = {
     tilesetUrl: "/assets/poke-lounge/world/winter/town-atlas.png",
     grassTilesUrl: "/assets/poke-lounge/world/winter/snow-grass-atlas.png",
     grassStepUrl: "/assets/poke-lounge/world/winter/snow-grass-step.png",
-    christmasTree: {
-      canopyUrl: "/assets/poke-lounge/world/winter/north-christmas-tree-canopy.png",
-      x: 480,
-      y: 32,
-      width: 160,
-      height: 160,
-      rootY: 180,
-      canopyOpacity: 0.45,
-    },
   },
 };
 

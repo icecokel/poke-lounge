@@ -1,5 +1,5 @@
 // Holds the field map file to the layer rules in FIELD_LAYERS.md.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { inflateSync } from "node:zlib";
 
@@ -121,12 +121,26 @@ function check(mapUrl) {
   if (!map.properties?.some(p => p.name === "source"))
     return { errors, layers: map.layers.length, built: false };
 
+  // Tall trees drawn among the trainers: each names its picture, which must be published.
+  const canopyImages = new Set();
+  for (const tree of map.layers.find(l => l.name === "Canopies")?.objects ?? []) {
+    const image = tree.properties?.find(p => p.name === "image")?.value;
+    const rootY = tree.properties?.find(p => p.name === "rootY")?.value;
+    if (typeof image !== "string" || typeof rootY !== "number")
+      errors.push(`canopy "${tree.name}" needs an image and a rootY`);
+    else if (!existsSync(resolve(root, "apps/web/public", `.${image}`)))
+      errors.push(`canopy "${tree.name}" names ${image}, which is not published`);
+    else canopyImages.add(image);
+  }
+
   // Only what the game loads is published: a built map's art folder holds no leftover files.
   const artFolder = dirname(resolve(root, "apps/web/public/maps/pokemmo-reference", tileset.image));
   for (const name of readdirSync(artFolder)) {
     const url = `/${relative(resolve(root, "apps/web/public"), resolve(artFolder, name))}`;
-    if (!seasons.includes(`"${url}"`))
-      errors.push(`${url} is published but field-seasons.ts does not use it; remove it`);
+    if (!seasons.includes(`"${url}"`) && !canopyImages.has(url))
+      errors.push(
+        `${url} is published but neither field-seasons.ts nor the map uses it; remove it`,
+      );
   }
 
   // Terrain is decided per tile: the art, the collision and the fishing zone must name the same tiles.
