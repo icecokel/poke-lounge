@@ -334,14 +334,20 @@ export function BattlePokemonLayer({
             ) : null}
             {combatant.healing ? (
               <span
-                className="absolute rounded-full bg-[radial-gradient(ellipse,rgb(183_216_151_/_70%),transparent_70%)] text-[#42713d] [&_i]:absolute [&_i]:bottom-0 [&_i]:left-[15%] [&_i]:animate-[battle-heal-rise_560ms_ease-out_infinite] [&_i]:not-italic [&_i]:font-black [&_i]:[text-shadow:0_0_2px_white] [&_i:nth-child(2)]:left-[40%] [&_i:nth-child(2)]:[animation-delay:-140ms] [&_i:nth-child(3)]:left-[65%] [&_i:nth-child(3)]:[animation-delay:-280ms] [&_i:nth-child(4)]:left-[85%] [&_i:nth-child(4)]:[animation-delay:-420ms]"
+                className="absolute"
                 data-poke-lounge-healing={side}
                 style={toCenteredBattleActorRectStyle(combatant.sprite, layout)}
               >
-                <i>+</i>
-                <i>+</i>
-                <i>+</i>
-                <i>+</i>
+                <span className="absolute inset-[-15%] animate-[battle-heal-glow_700ms_ease-in-out_infinite] rounded-full bg-[radial-gradient(ellipse,rgb(214_255_190_/_85%),rgb(140_214_120_/_45%)_45%,transparent_70%)] motion-reduce:animate-none" />
+                {["10%", "32%", "54%", "76%", "22%", "64%"].map((left, index) => (
+                  <i
+                    key={left}
+                    className="absolute bottom-[10%] animate-[battle-heal-rise_700ms_ease-out_infinite] text-[1.6em] leading-none font-black text-[#2f9e44] not-italic [text-shadow:0_0_3px_white,0_0_6px_white] motion-reduce:animate-none"
+                    style={{ left, animationDelay: `${-index * 117}ms` }}
+                  >
+                    +
+                  </i>
+                ))}
               </span>
             ) : null}
           </div>

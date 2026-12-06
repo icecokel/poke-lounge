@@ -392,14 +392,27 @@ body {
 @keyframes battle-heal-rise {
   0% {
     opacity: 0;
-    transform: translateY(0);
+    transform: translateY(20%) scale(0.6);
   }
-  25% {
+  20% {
     opacity: 1;
+    transform: translateY(0) scale(1.15);
   }
   100% {
     opacity: 0;
-    transform: translateY(-160%);
+    transform: translateY(-220%) scale(0.9);
+  }
+}
+
+@keyframes battle-heal-glow {
+  0%,
+  100% {
+    opacity: 0.35;
+    scale: 0.9;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.1;
   }
 }
 
@@ -410,15 +423,47 @@ body {
 }
 
 @keyframes world-nurse-sparkle {
-  from {
-    opacity: 1;
-    translate: 0 40px;
-    scale: 1;
-  }
-  to {
+  0% {
     opacity: 0;
-    translate: 0 -24px;
-    scale: 1.8;
+    translate: 0 24px;
+    scale: 0.6;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -72px;
+    scale: 1.4;
+  }
+}
+
+/* The field glows twice while the party is healed. */
+@keyframes world-nurse-flash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  58% {
+    opacity: 0.5;
+  }
+  38% {
+    opacity: 0.12;
+  }
+}
+
+@keyframes world-nurse-ring {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1;
   }
 }
 

@@ -143,17 +143,43 @@ export function WorldNoticeLayer({
   );
 }
 
+// Sparkles rise around the trainer: [left, bottom, colour, delay ms].
+const NURSE_SPARKLES: readonly (readonly [string, string, string, number])[] = [
+  ["30%", "38%", "#fff176", 0],
+  ["70%", "40%", "#81d4fa", 80],
+  ["42%", "30%", "#f8bbd0", 160],
+  ["58%", "32%", "#c5e1a5", 240],
+  ["24%", "46%", "#ffffff", 360],
+  ["76%", "48%", "#fff176", 440],
+  ["36%", "52%", "#81d4fa", 560],
+  ["64%", "54%", "#f8bbd0", 640],
+  ["50%", "36%", "#ffffff", 720],
+  ["46%", "50%", "#c5e1a5", 820],
+];
+
+/** The party is healed: the field glows twice, rings spread from the trainer and sparkles rise. */
 export function NurseHealingEffect() {
   return (
     <div
-      className="absolute top-[40%] left-1/2 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse,rgb(183_216_151_/_75%),transparent_70%)] shadow-[0_0_32px_rgb(183_216_151_/_50%)] [&_i]:absolute [&_i]:size-2 [&_i]:rotate-45 [&_i]:bg-[#fff176] [&_i]:animate-[world-nurse-sparkle_1000ms_ease-out_forwards] [&_i:nth-child(2)]:left-6 [&_i:nth-child(2)]:bg-[#81d4fa] [&_i:nth-child(2)]:[animation-delay:60ms] [&_i:nth-child(3)]:left-12 [&_i:nth-child(3)]:bg-[#f8bbd0] [&_i:nth-child(3)]:[animation-delay:100ms] [&_i:nth-child(4)]:left-[70px] [&_i:nth-child(4)]:bg-[#c5e1a5] [&_i:nth-child(4)]:[animation-delay:140ms]"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
       data-poke-lounge-nurse-effect="true"
       aria-hidden="true"
     >
-      <i />
-      <i />
-      <i />
-      <i />
+      <div className="absolute inset-0 animate-[world-nurse-flash_1200ms_ease-in-out_forwards] bg-[radial-gradient(circle_at_50%_50%,#f4ffe8_0%,#c9f2b0_45%,#8fd6a0_100%)] mix-blend-screen motion-reduce:animate-none motion-reduce:opacity-30" />
+      {[0, 380].map(delay => (
+        <div
+          key={delay}
+          className="absolute top-1/2 left-1/2 size-56 -translate-x-1/2 -translate-y-1/2 animate-[world-nurse-ring_900ms_ease-out_both] rounded-full border-[6px] border-[#f4ffe8] opacity-0 shadow-[0_0_24px_#a5e88a,inset_0_0_24px_#a5e88a] motion-reduce:hidden"
+          style={{ animationDelay: `${delay}ms` }}
+        />
+      ))}
+      {NURSE_SPARKLES.map(([left, bottom, color, delay]) => (
+        <i
+          key={`${left}${bottom}`}
+          className="absolute size-3 rotate-45 animate-[world-nurse-sparkle_900ms_ease-out_both] opacity-0 shadow-[0_0_8px_white] motion-reduce:hidden"
+          style={{ left, bottom, background: color, animationDelay: `${delay}ms` }}
+        />
+      ))}
     </div>
   );
 }
