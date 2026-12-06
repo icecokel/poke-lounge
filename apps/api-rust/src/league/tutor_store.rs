@@ -147,7 +147,8 @@ impl League {
             .await
             .map_err(badge_start_error)?;
         let draw: TutorDraw = serde_json::from_value(draw).map_err(|_| LeagueError::corrupt())?;
-        if draw.general_move_ids.len() > 2
+        // Four machine or tutor moves a window (league/growth/tutor-moves.ts), plus one hidden machine.
+        if draw.general_move_ids.len() > 4
             || draw
                 .general_move_ids
                 .iter()
