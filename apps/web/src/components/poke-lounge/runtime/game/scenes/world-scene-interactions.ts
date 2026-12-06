@@ -2,6 +2,7 @@ import { withDirectionParticle } from "@poke-lounge/battle/battle-message-text";
 import { transferPcPokemon } from "@/features/poke-lounge/application/world/pc-transfer";
 import type { DeferredMoveLearning } from "@/features/poke-lounge/contracts/game-state";
 import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/player-helpers";
+import { FISHING_ACTION_LABEL } from "../world/fishing";
 import { formatFieldInteractionKey } from "@/features/poke-lounge/presentation/world/interaction-copy";
 import { formatPcTransferResult } from "@/features/poke-lounge/presentation/world/pc-transfer-message";
 import { FIELD_AREA_ANNOUNCEMENT_DURATION_MS } from "@poke-lounge/battle/timing";
@@ -90,6 +91,8 @@ export interface WorldSceneInteractionsDependencies {
   /** True while the room still accepts party changes for the coming tournament. */
   canOfferDeferredMoveLearning(): boolean;
   startSoloChallenge(): void;
+  canFish(): boolean;
+  startFishing(): void;
   getSoloChallengerHint?(): string | undefined;
   getSoloChallengerPosition?(): WorldScenePlayerPosition | null | undefined;
   consumeSoloChallengerContact?(): boolean;
@@ -828,6 +831,10 @@ class DefaultWorldSceneInteractions implements WorldSceneInteractionsController 
       this.dependencies.startSoloChallenge();
       return;
     }
+
+    if (this.dependencies.canFish()) {
+      this.dependencies.startFishing();
+    }
   }
 
   private updateFieldGuidance(nowMs = Date.now()): void {
@@ -896,6 +903,10 @@ class DefaultWorldSceneInteractions implements WorldSceneInteractionsController 
       this.isPlayerNearSoloChallenger(playerPosition)
     ) {
       return `${interactionKey} · ${this.dependencies.getSoloChallengerHint?.() ?? "솔로 챌린지"}`;
+    }
+
+    if (this.dependencies.canFish()) {
+      return `${interactionKey} · ${FISHING_ACTION_LABEL}`;
     }
 
     return "";

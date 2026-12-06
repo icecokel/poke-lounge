@@ -27,6 +27,8 @@ export interface WorldMapModel {
     { left: number; top: number; right: number; bottom: number }
   >;
   collisionGids: ReadonlySet<number>;
+  /** Water tiles ("x,y") that can be fished in from a neighbouring tile. */
+  fishingCoordinates: ReadonlySet<string>;
   height: number;
   heightInPixels: number;
   layers: WorldMapLayerModel[];
@@ -137,23 +139,37 @@ export function createWorldMapModel(value: unknown): WorldMapModel {
     };
   });
 
-  const grassLayer = findLayer(layers, FIELD_MAP.tallGrass.regionLayerName, "objectgroup");
-  const grassObjects = readArray<TiledObject>(grassLayer.objects, "tall grass objects");
-  const tallGrassCoordinates = new Set<string>();
-  for (const object of grassObjects) {
-    const x = readGridNumber(object.x, tileWidth, "tall grass x");
-    const y = readGridNumber(object.y, tileHeight, "tall grass y");
-    const regionWidth = readGridNumber(object.width, tileWidth, "tall grass width");
-    const regionHeight = readGridNumber(object.height, tileHeight, "tall grass height");
-    if (regionWidth <= 0 || regionHeight <= 0) {
-      throw new Error("Tall grass region dimensions must be positive.");
-    }
-    for (let tileY = y; tileY < y + regionHeight; tileY += 1) {
-      for (let tileX = x; tileX < x + regionWidth; tileX += 1) {
-        tallGrassCoordinates.add(`${tileX},${tileY}`);
+  const readZoneCoordinates = (objects: TiledObject[], label: string) => {
+    const coordinates = new Set<string>();
+    for (const object of objects) {
+      const x = readGridNumber(object.x, tileWidth, `${label} x`);
+      const y = readGridNumber(object.y, tileHeight, `${label} y`);
+      const regionWidth = readGridNumber(object.width, tileWidth, `${label} width`);
+      const regionHeight = readGridNumber(object.height, tileHeight, `${label} height`);
+      if (regionWidth <= 0 || regionHeight <= 0) {
+        throw new Error(`${label} region dimensions must be positive.`);
+      }
+      for (let tileY = y; tileY < y + regionHeight; tileY += 1) {
+        for (let tileX = x; tileX < x + regionWidth; tileX += 1) {
+          coordinates.add(`${tileX},${tileY}`);
+        }
       }
     }
-  }
+    return coordinates;
+  };
+  const grassLayer = findLayer(layers, FIELD_MAP.tallGrass.regionLayerName, "objectgroup");
+  const tallGrassCoordinates = readZoneCoordinates(
+    readArray<TiledObject>(grassLayer.objects, "tall grass objects"),
+    "Tall grass",
+  );
+  // A map without water simply has no fishing.
+  const fishingLayer = layers.find(function findItem(layer) {
+    return layer.name === FIELD_MAP.fishing.regionLayerName && layer.type === "objectgroup";
+  });
+  const fishingCoordinates = readZoneCoordinates(
+    fishingLayer ? readArray<TiledObject>(fishingLayer.objects, "fishing objects") : [],
+    "Fishing",
+  );
   const createGrassTiles = (gid: number, layer: string) =>
     [...tallGrassCoordinates].map(function mapItem(coordinate) {
       const [x, y] = coordinate.split(",").map(Number) as [number, number];
@@ -241,6 +257,7 @@ export function createWorldMapModel(value: unknown): WorldMapModel {
   return {
     collisionBounds,
     collisionGids,
+    fishingCoordinates,
     height,
     heightInPixels: height * tileHeight,
     layers: tileLayers,

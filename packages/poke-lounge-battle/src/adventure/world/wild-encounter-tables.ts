@@ -10,8 +10,12 @@ export interface WildEncounterTableData {
   tables: WildEncounterTable[];
 }
 
+/** How the player meets the table's Pokémon. A table without a method is for tall grass. */
+export type WildEncounterMethod = "grass" | "fishing";
+
 export interface WildEncounterTable {
   id: string;
+  method: WildEncounterMethod;
   mapKeys: string[];
   areaIds?: string[];
   encounterRate?: number;
@@ -40,8 +44,9 @@ export function selectWildEncounterConfig(
   mapKey: string,
   areaId?: string | null,
   pokemonData?: unknown,
+  method: WildEncounterMethod = "grass",
 ): WildEncounterConfig | undefined {
-  const table = selectWildEncounterTable(data, mapKey, areaId, pokemonData);
+  const table = selectWildEncounterTable(data, mapKey, areaId, pokemonData, method);
 
   return table
     ? {
@@ -56,12 +61,21 @@ function selectWildEncounterTable(
   mapKey: string,
   areaId?: string | null,
   pokemonData?: unknown,
+  method: WildEncounterMethod = "grass",
 ): WildEncounterTable | undefined {
-  const tableData = normalizeWildEncounterTableData(data, pokemonData);
+  const allTables = normalizeWildEncounterTableData(data, pokemonData);
 
-  if (!tableData) {
+  if (!allTables) {
     return undefined;
   }
+
+  // Each method only ever draws from its own tables: water never yields grass Pokémon.
+  const tableData = {
+    ...allTables,
+    tables: allTables.tables.filter(function filterItem(table) {
+      return table.method === method;
+    }),
+  };
 
   const areaTable = areaId
     ? tableData.tables.find(function findItem(table) {
@@ -135,6 +149,7 @@ function normalizeWildEncounterTable(
       ? normalizeExplicitEncounterSlots(data.slots)
       : expandEncounterSpeciesRanges(
           data.speciesRanges,
+          data.nationalDexIds,
           pokemonRecords,
           data.commonNationalDexIds,
           data.rarePoolWeight,
@@ -146,6 +161,7 @@ function normalizeWildEncounterTable(
 
   return {
     id: data.id,
+    method: data.method === "fishing" ? "fishing" : "grass",
     ...(Array.isArray(data.areaIds)
       ? {
           areaIds: data.areaIds.filter(function filterItem(areaId): areaId is string {
@@ -179,31 +195,31 @@ function normalizeExplicitEncounterSlots(data: unknown): WildEncounterSlot[] {
 
 function expandEncounterSpeciesRanges(
   data: unknown,
+  nationalDexIdsData: unknown,
   pokemonRecords: ReadonlyArray<EncounterPokemonRecord>,
   commonNationalDexIdsData: unknown,
   rarePoolWeightData: unknown,
 ): WildEncounterSlot[] {
-  if (!Array.isArray(data)) {
-    return [];
-  }
-
-  const ranges = data
+  const ranges = (Array.isArray(data) ? data : [])
     .map(normalizeEncounterSpeciesRange)
     .filter(function filterItem(range): range is WildEncounterSpeciesRange {
       return range !== null;
     });
-
-  if (ranges.length === 0) {
-    return [];
-  }
+  // A table may also name its species one by one.
+  const listed = new Set(
+    Array.isArray(nationalDexIdsData) ? nationalDexIdsData.filter(isPositiveInteger) : [],
+  );
 
   const records = pokemonRecords.filter(function filterItem(record) {
-    return ranges.some(function testItem(range) {
-      return (
-        record.nationalDexId >= range.startNationalDexId &&
-        record.nationalDexId <= range.endNationalDexId
-      );
-    });
+    return (
+      listed.has(record.nationalDexId) ||
+      ranges.some(function testItem(range) {
+        return (
+          record.nationalDexId >= range.startNationalDexId &&
+          record.nationalDexId <= range.endNationalDexId
+        );
+      })
+    );
   });
   const commonNationalDexIds = Array.isArray(commonNationalDexIdsData)
     ? new Set(commonNationalDexIdsData.filter(isPositiveInteger))

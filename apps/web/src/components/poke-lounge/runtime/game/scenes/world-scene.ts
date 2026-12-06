@@ -204,6 +204,9 @@ export class WorldController {
       getPlayerFacing: () => this.facing,
       hasTallGrassAt: tile =>
         this.options.worldModel.tallGrassCoordinates.has(`${tile.x},${tile.y}`),
+      hasFishingAt: tile => this.options.worldModel.fishingCoordinates.has(`${tile.x},${tile.y}`),
+      showFieldMessage: fieldMessage =>
+        this.options.worldUiStore.publishPresentation({ fieldMessage }),
       stopPlayer: () => {},
       getEncounterTableData: () =>
         this.options.runtimeAssets.json.get(WILD_ENCOUNTER_TABLES_JSON_ASSET[0]),
@@ -235,6 +238,8 @@ export class WorldController {
         this.options.fieldChallenger
           ? this.options.fieldChallenger.onInteract()
           : this.startSoloChallenge(),
+      canFish: () => this.encounters.canFish(),
+      startFishing: () => this.encounters.startFishing(),
       getSoloChallengerHint: () => this.options.fieldChallenger?.hint,
       getSoloChallengerPosition: () => this.options.fieldChallenger?.getPosition?.(),
       consumeSoloChallengerContact: () => this.options.fieldChallenger?.consumeContact?.() ?? false,
@@ -1031,7 +1036,10 @@ export class WorldController {
     let input: WorldMovementInput = { down: false, left: false, right: false, up: false };
     if (!inputLocked) {
       this.updateRoundClock(Date.now());
-      inputLocked = this.tournamentGatheringKey !== null || this.encounters.isBattleIntroPlaying();
+      inputLocked =
+        this.tournamentGatheringKey !== null ||
+        this.encounters.isBattleIntroPlaying() ||
+        this.encounters.isFishing();
       if (!inputLocked) inputLocked = this.interactions.handleInput();
       if (!inputLocked) input = this.readMovementInput();
     }

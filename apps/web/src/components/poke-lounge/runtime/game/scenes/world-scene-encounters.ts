@@ -8,6 +8,16 @@ import {
   type LocalPlayerState,
 } from "../state/game-state-store";
 import { FIELD_MAP, resolveFieldEncounterAreaId } from "../world/field-map";
+import {
+  FISHING_BITE_MESSAGE,
+  FISHING_BITE_MESSAGE_MS,
+  FISHING_BITE_RATE,
+  FISHING_CAST_MESSAGE,
+  FISHING_MISS_MESSAGE,
+  FISHING_MISS_MESSAGE_MS,
+  findFishingTile,
+  rollFishingWaitMs,
+} from "../world/fishing";
 import { isTallGrassStep } from "../world/tall-grass";
 import {
   consumeCompletedTileSteps,
@@ -19,6 +29,7 @@ import {
 import {
   selectWildEncounterConfig,
   type WildEncounterConfig,
+  type WildEncounterMethod,
 } from "../world/wild-encounter-tables";
 import {
   createWildEncounterLevelRange,
@@ -36,6 +47,11 @@ export interface WorldSceneEncounters {
 export interface WorldSceneEncounterController extends WorldSceneEncounters {
   initialize(position: { x: number; y: number }): void;
   isBattleIntroPlaying(): boolean;
+  /** Whether the trainer stands beside water and is free to cast. */
+  canFish(): boolean;
+  startFishing(): void;
+  /** True from the cast until the line comes back empty or the battle starts. */
+  isFishing(): boolean;
   cancelForTournament(): void;
   playBattleIntroTransition(onComplete: () => void): void;
 }
@@ -45,6 +61,8 @@ export interface WorldSceneEncountersDependencies {
   getPlayerPosition(): { x: number; y: number } | null;
   getPlayerFacing(): PlayerFacing;
   hasTallGrassAt(tile: TileCoordinate): boolean;
+  hasFishingAt(tile: TileCoordinate): boolean;
+  showFieldMessage(text: string | null): void;
   stopPlayer(): void;
   getEncounterTableData(): unknown;
   getPokemonData(): unknown;
@@ -63,12 +81,14 @@ class DefaultWorldSceneEncounters implements WorldSceneEncounterController {
   private stepTracker: TileStepTracker | null = null;
   private encounterLocked = false;
   private battleIntroPlaying = false;
+  private fishing = false;
   private lifecycleGeneration = 0;
   private readonly wildEncounterConfigCache = new Map<string, WildEncounterConfig | undefined>();
 
   constructor(private readonly dependencies: WorldSceneEncountersDependencies) {}
 
   initialize(position: { x: number; y: number }): void {
+    this.stopFishing();
     this.lifecycleGeneration += 1;
     this.stepTracker = createTileStepTracker(position);
     this.encounterLocked = false;
@@ -122,6 +142,86 @@ class DefaultWorldSceneEncounters implements WorldSceneEncounterController {
     return this.battleIntroPlaying;
   }
 
+  canFish(): boolean {
+    return (
+      !this.encounterLocked &&
+      this.findFishingTile() !== null &&
+      hasBattleCapablePartyPokemon(this.dependencies.gameStateStore.getCurrentLocalPlayer())
+    );
+  }
+
+  isFishing(): boolean {
+    return this.fishing;
+  }
+
+  startFishing(): void {
+    const position = this.dependencies.getPlayerPosition();
+    const water = this.findFishingTile();
+    if (!position || !water || !this.stepTracker || !this.canFish()) {
+      return;
+    }
+
+    const lifecycleGeneration = this.lifecycleGeneration;
+    const current = () => this.lifecycleGeneration === lifecycleGeneration && this.fishing;
+    const tileSize = this.stepTracker.tileSize;
+    this.encounterLocked = true;
+    this.fishing = true;
+    this.dependencies.stopPlayer();
+    this.dependencies.showFieldMessage(FISHING_CAST_MESSAGE);
+    this.dependencies.delay(rollFishingWaitMs(Math.random), () => {
+      if (!current()) return;
+      const shore = {
+        x: Math.floor(position.x / tileSize),
+        y: Math.floor(position.y / tileSize),
+      };
+      // Only the fishing table: without one, nothing lives in this water.
+      const slots = this.getWildEncounterConfigInput(position, "fishing").slots ?? [];
+      const encounter =
+        slots.length > 0 && Math.random() < FISHING_BITE_RATE
+          ? rollWildEncounter({
+              ...this.getWildEncounterLevelRangeInput(),
+              slots,
+              rate: 1,
+              mapKey: FIELD_MAP.key,
+              step: { from: shore, to: water },
+              random: () => Math.random(),
+            })
+          : null;
+      this.dependencies.showFieldMessage(encounter ? FISHING_BITE_MESSAGE : FISHING_MISS_MESSAGE);
+      this.dependencies.delay(encounter ? FISHING_BITE_MESSAGE_MS : FISHING_MISS_MESSAGE_MS, () => {
+        if (!current()) return;
+        this.fishing = false;
+        this.encounterLocked = false;
+        this.dependencies.showFieldMessage(null);
+        if (encounter) {
+          this.startWildBattle({
+            encounter,
+            x: Math.round(position.x),
+            y: Math.round(position.y),
+            facing: this.dependencies.getPlayerFacing(),
+          });
+        }
+      });
+    });
+  }
+
+  private findFishingTile(): TileCoordinate | null {
+    const position = this.dependencies.getPlayerPosition();
+    if (!position || !this.stepTracker) return null;
+    return findFishingTile(
+      position,
+      this.dependencies.getPlayerFacing(),
+      this.stepTracker.tileSize,
+      this.dependencies.hasFishingAt,
+    );
+  }
+
+  private stopFishing(): void {
+    if (!this.fishing) return;
+    this.fishing = false;
+    this.dependencies.showFieldMessage(null);
+  }
+
   playBattleIntroTransition(onComplete: () => void): void {
     const lifecycleGeneration = this.lifecycleGeneration;
 
@@ -140,12 +240,14 @@ class DefaultWorldSceneEncounters implements WorldSceneEncounterController {
   }
 
   cancelForTournament(): void {
+    this.stopFishing();
     this.lifecycleGeneration += 1;
     this.battleIntroPlaying = false;
     this.encounterLocked = true;
   }
 
   destroy(): void {
+    this.stopFishing();
     this.lifecycleGeneration += 1;
     this.stepTracker = null;
     this.encounterLocked = false;
@@ -161,12 +263,15 @@ class DefaultWorldSceneEncounters implements WorldSceneEncounterController {
     return averageLevel === null ? {} : { levelRange: createWildEncounterLevelRange(averageLevel) };
   }
 
-  private getWildEncounterConfigInput(position: { x: number; y: number }): {
+  private getWildEncounterConfigInput(
+    position: { x: number; y: number },
+    method: WildEncounterMethod = "grass",
+  ): {
     rate?: number;
     slots?: ReadonlyArray<WildEncounterSlot>;
   } {
     const areaId = resolveFieldEncounterAreaId(position);
-    const configCacheKey = areaId ?? "";
+    const configCacheKey = `${method}:${areaId ?? ""}`;
     let config = this.wildEncounterConfigCache.get(configCacheKey);
 
     if (!this.wildEncounterConfigCache.has(configCacheKey)) {
@@ -175,6 +280,7 @@ class DefaultWorldSceneEncounters implements WorldSceneEncounterController {
         FIELD_MAP.key,
         areaId,
         this.dependencies.getPokemonData(),
+        method,
       );
       this.wildEncounterConfigCache.set(configCacheKey, config);
     }

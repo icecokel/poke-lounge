@@ -27,6 +27,10 @@ export const FIELD_MAP = {
     baseTileIndex: 757,
     foregroundTileIndex: 758,
   },
+  /** Optional object layer of water rectangles the player can fish in from the shore. */
+  fishing: {
+    regionLayerName: "FishingZones",
+  },
   player: {
     textureKey: "currentPlayer",
     atlasUrl: "/assets/poke-lounge/player/hero-atlas.png",

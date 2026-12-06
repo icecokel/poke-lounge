@@ -31,6 +31,7 @@ export function WorldUiLayer({
     interactionPrompt: rawUi.interactionPrompt
       ? localizeRuntimeText(rawUi.interactionPrompt, copy.locale)
       : null,
+    fieldMessage: rawUi.fieldMessage ? localizeRuntimeText(rawUi.fieldMessage, copy.locale) : null,
     nurseMessage: rawUi.nurseMessage ? localizeRuntimeText(rawUi.nurseMessage, copy.locale) : null,
     tournamentAnnouncement: rawUi.tournamentAnnouncement
       ? localizeRuntimeText(rawUi.tournamentAnnouncement, copy.locale)
@@ -83,6 +84,14 @@ export function WorldNoticeLayer({
         {ui.areaAnnouncement ? (
           <div className="justify-self-center rounded-[7px] border-[3px] border-[#304550] bg-[#fffdf0] px-3 py-2 text-center text-sm leading-[1.25] font-black whitespace-pre-line text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0,inset_0_0_0_4px_#a8bcb1]">
             {ui.areaAnnouncement}
+          </div>
+        ) : null}
+        {ui.fieldMessage ? (
+          <div
+            role="status"
+            className="justify-self-center rounded-[7px] border-[3px] border-[#304550] bg-[#fffdf0] px-3 py-2 text-center text-sm leading-[1.25] font-black whitespace-pre-line text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0,inset_0_0_0_4px_#a8bcb1]"
+          >
+            {ui.fieldMessage}
           </div>
         ) : null}
         {ui.nurseMessage ? (
