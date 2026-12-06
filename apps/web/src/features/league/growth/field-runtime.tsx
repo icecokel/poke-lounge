@@ -206,6 +206,7 @@ export function LeagueFieldRuntime({
         <div className={battle ? "hidden" : "absolute inset-0"} inert={talking}>
           <WorldScreen
             atlas={resources.atlas}
+            assets={runtime.runtimeAssets}
             competitiveRoundsEnabled={false}
             showRankScoreHud={false}
             frameStore={resources.frame}

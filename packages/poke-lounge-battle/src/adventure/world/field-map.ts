@@ -16,10 +16,19 @@ export const FIELD_NPC_BASE = {
 
 export const FIELD_MAP = {
   key: "town",
-  mapUrl: "/maps/pokemmo-reference/town.json",
-  tilesetKey: "autumn-forest-32px-extruded",
-  tilesetName: "autumn-forest-32px-extruded",
-  tilesetUrl: "/assets/poke-lounge/world/autumn-forest-32px-extruded.png",
+  mapUrl: "/maps/pokemmo-reference/winter-town.json",
+  tilesetKey: "winter-town",
+  tilesetName: "winter-town",
+  tilesetUrl: "/assets/poke-lounge/world/winter/town-atlas.png",
+  christmasTree: {
+    canopyUrl: "/assets/poke-lounge/world/winter/north-christmas-tree-canopy.png",
+    x: 480,
+    y: 32,
+    width: 160,
+    height: 160,
+    rootY: 180,
+    canopyOpacity: 0.45,
+  },
   tallGrass: {
     regionLayerName: "TallGrassZones",
     baseLayerName: "Tall Grass",

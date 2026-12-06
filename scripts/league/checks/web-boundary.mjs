@@ -206,6 +206,7 @@ for (const [name, expected] of [
     left: npc.x - config.displaySize.width / 2,
     top: npc.y - config.displaySize.height,
     width: config.displaySize.width,
+    zIndex: fieldActorDepth(npc.y),
   }`,
   ],
 ]) {

@@ -1,4 +1,5 @@
 import type { FieldChallengerOption } from "@/components/poke-lounge/runtime/game/scenes/world-scene";
+import { fieldActorDepth } from "@/components/poke-lounge/runtime/game/world/field-layers";
 import { FIELD_MAP } from "@/components/poke-lounge/runtime/game/world/field-map";
 import type {
   WorldMapModel,
@@ -29,12 +30,13 @@ export function mountTutorNpc(mount: HTMLElement) {
   image.dataset.leagueMoveTutor = "true";
   image.src = tutor.imageUrl;
   image.draggable = false;
-  image.className = "absolute z-[18] block object-fill [image-rendering:pixelated]";
+  image.className = "absolute block object-fill [image-rendering:pixelated]";
   Object.assign(image.style, {
     width: `${width}px`,
     height: `${height}px`,
     left: `${tutor.x - width / 2}px`,
     top: `${tutor.y - height}px`,
+    zIndex: String(fieldActorDepth(tutor.y)),
   });
   trainer.before(image);
   return () => image.remove();

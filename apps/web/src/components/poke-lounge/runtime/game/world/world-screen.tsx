@@ -10,8 +10,11 @@ import { BATTLE_INTRO_TIMING, createBattleIntroStripes } from "../battle/battle-
 import { localizeTrainerName } from "../i18n/runtime-game-localization";
 import { RoundStartController } from "../round/round-start-controller";
 import type { GameStateStore } from "../state/game-state-store";
+import { FIELD_ACTOR_TIE, FIELD_LAYER_DEPTH, fieldActorDepth } from "./field-layers";
 import { FIELD_MAP } from "./field-map";
 import { pixelToTile } from "./tile-steps";
+import type { PokeLoungeRuntimeAssets } from "../assets/poke-lounge-runtime-assets";
+import { createCanopyOverlapCheck, isInFrontOfTree } from "./world-tree-canopy";
 import type { WorldFrameStore } from "./world-frame-store";
 import grassEffect from "../../../../../../public/assets/poke-lounge/world/original-rice/step.json";
 import {
@@ -33,6 +36,7 @@ import styles from "./world-screen.module.css";
 
 export function WorldScreen({
   atlas,
+  assets,
   competitiveRoundsEnabled,
   onPreparationReady,
   frameStore,
@@ -44,6 +48,7 @@ export function WorldScreen({
   uiStore,
 }: {
   atlas: WorldPlayerAtlasModel;
+  assets: PokeLoungeRuntimeAssets;
   competitiveRoundsEnabled: boolean;
   /** @deprecated The desktop rank/score HUD was removed; this prop is ignored. */
   showRankScoreHud?: boolean;
@@ -61,6 +66,8 @@ export function WorldScreen({
   const viewportRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
+  const canopyRef = useRef<HTMLDivElement>(null);
+  const tree = FIELD_MAP.christmasTree;
   const localPlayerRef = useRef<HTMLDivElement>(null);
   const remotePlayerRefs = useRef(new Map<string, HTMLDivElement>());
   const localGrassStepRef = useRef<HTMLDivElement>(null);
@@ -82,6 +89,7 @@ export function WorldScreen({
 
   useEffect(
     function runEffect() {
+      const overlapsCanopy = createCanopyOverlapCheck(assets);
       let animationFrame = 0;
       const renderFrame = (now: number) => {
         const viewport = viewportRef.current;
@@ -98,7 +106,19 @@ export function WorldScreen({
           stage.style.height = `${frame.camera.height}px`;
           stage.style.transform = `scale(${scale})`;
           map.style.transform = `translate3d(${-frame.camera.x}px, ${-frame.camera.y}px, 0)`;
-          updatePlayerStyle(localPlayer, frame.localPlayer, atlas);
+          const sprite = updatePlayerStyle(
+            localPlayer,
+            frame.localPlayer,
+            atlas,
+            FIELD_ACTOR_TIE.localPlayer,
+          );
+          const canopy = canopyRef.current;
+          if (canopy && sprite) {
+            const occluded =
+              !isInFrontOfTree(frame.localPlayer) && overlapsCanopy(frame.localPlayer, sprite);
+            const opacity = occluded ? String(tree.canopyOpacity) : "1";
+            if (canopy.style.opacity !== opacity) canopy.style.opacity = opacity;
+          }
           updateGrassStepStyle(localGrassStepRef.current, frame.localPlayer, model);
           const labels = [];
           for (const remote of frame.remotePlayers) {
@@ -117,7 +137,7 @@ export function WorldScreen({
           placeRemotePlayerLabels(labels);
           for (const remote of frame.remotePlayers) {
             const node = remotePlayerRefs.current.get(remote.sessionId);
-            if (node) updatePlayerStyle(node, remote, atlas);
+            if (node) updatePlayerStyle(node, remote, atlas, FIELD_ACTOR_TIE.remotePlayer);
             updateGrassStepStyle(remoteGrassStepRefs.current.get(remote.sessionId), remote, model);
           }
         }
@@ -135,7 +155,7 @@ export function WorldScreen({
         return cancelAnimationFrame(animationFrame);
       };
     },
-    [atlas, frameStore, model],
+    [assets, atlas, frameStore, model, tree],
   );
 
   return (
@@ -146,9 +166,21 @@ export function WorldScreen({
       <WorldViewport ref={viewportRef} aria-hidden="true">
         <div ref={stageRef} className="absolute inset-0 origin-top-left">
           <WorldMap ref={mapRef} model={model}>
-            <WorldTileLayer model={model} layer={model.layers[0]} depth={0} />
-            <WorldTileLayer model={model} layer={model.layers[3]} depth={5} />
-            <WorldTileLayer model={model} layer={model.layers[1]} depth={10} />
+            <WorldTileLayer
+              model={model}
+              layer={model.layers[0]}
+              depth={FIELD_LAYER_DEPTH.ground}
+            />
+            <WorldTileLayer
+              model={model}
+              layer={model.layers[3]}
+              depth={FIELD_LAYER_DEPTH.groundDecor}
+            />
+            <WorldTileLayer
+              model={model}
+              layer={model.layers[1]}
+              depth={FIELD_LAYER_DEPTH.structures}
+            />
             <TallGrassBaseLayer model={model} />
             <WorldActorLayer>
               {model.npcs.map(function mapItem(npc) {
@@ -168,9 +200,25 @@ export function WorldScreen({
                   />
                 );
               })}
+              <div
+                ref={canopyRef}
+                className={styles.treeCanopy}
+                style={{
+                  // The crown stands where its trunk does: trainers south of the root pass in front.
+                  zIndex: fieldActorDepth(tree.rootY, FIELD_ACTOR_TIE.localPlayer),
+                  left: tree.x,
+                  top: tree.y,
+                  width: tree.width,
+                  height: tree.height,
+                  backgroundImage: `url(${tree.canopyUrl})`,
+                }}
+              />
             </WorldActorLayer>
             <TallGrassForegroundLayer model={model} />
-            <div className="absolute inset-auto z-[21] size-full">
+            <div
+              className="absolute inset-auto size-full"
+              style={{ zIndex: FIELD_LAYER_DEPTH.grassStep }}
+            >
               <GrassStepEffect ref={localGrassStepRef} />
               {remotePlayers.map(function mapItem(player) {
                 return (
@@ -181,7 +229,11 @@ export function WorldScreen({
                 );
               })}
             </div>
-            <WorldTileLayer model={model} layer={model.layers[2]} depth={40} />
+            <WorldTileLayer
+              model={model}
+              layer={model.layers[2]}
+              depth={FIELD_LAYER_DEPTH.overhead}
+            />
           </WorldMap>
           <WorldEffectLayer>
             <WorldBattleTransition
@@ -266,13 +318,20 @@ export const WorldTileLayer = memo(function WorldTileLayer({
 });
 
 export function TallGrassBaseLayer({ model }: { model: WorldMapModel }) {
-  return <WorldGrassLayer depth={15} model={model} name="Tall Grass" tiles={model.tallGrassBase} />;
+  return (
+    <WorldGrassLayer
+      depth={FIELD_LAYER_DEPTH.grassBase}
+      model={model}
+      name="Tall Grass"
+      tiles={model.tallGrassBase}
+    />
+  );
 }
 
 export function TallGrassForegroundLayer({ model }: { model: WorldMapModel }) {
   return (
     <WorldGrassLayer
-      depth={18}
+      depth={FIELD_LAYER_DEPTH.grassForeground}
       model={model}
       name="Tall Grass Foreground"
       tiles={model.tallGrassForeground}
@@ -401,14 +460,18 @@ function updateGrassStepStyle(
 }
 
 export function WorldActorLayer({ children }: { children: React.ReactNode }) {
-  return <div className="absolute inset-auto z-20 size-full">{children}</div>;
+  return (
+    <div className="absolute inset-auto size-full" style={{ zIndex: FIELD_LAYER_DEPTH.actors }}>
+      {children}
+    </div>
+  );
 }
 
 export const LocalPlayerActor = forwardRef<HTMLDivElement>(function LocalPlayerActor(_, ref) {
   return (
     <div
       ref={ref}
-      className="absolute z-20 block size-10 bg-no-repeat [image-rendering:pixelated] [will-change:transform,background-position]"
+      className="absolute block size-10 bg-no-repeat [image-rendering:pixelated] [will-change:transform,background-position]"
       data-world-local-player="true"
     />
   );
@@ -419,7 +482,7 @@ export const RemotePlayerActor = forwardRef<HTMLDivElement, { displayName: strin
     return (
       <div
         ref={ref}
-        className="absolute z-[19] block size-10 bg-no-repeat [image-rendering:pixelated] [will-change:transform,background-position] [filter:sepia(0.18)_saturate(1.45)_hue-rotate(174deg)_brightness(1.08)]"
+        className="absolute block size-10 bg-no-repeat [image-rendering:pixelated] [will-change:transform,background-position] [filter:sepia(0.18)_saturate(1.45)_hue-rotate(174deg)_brightness(1.08)]"
       >
         <PlayerNameLabel>{displayName}</PlayerNameLabel>
       </div>
@@ -442,7 +505,7 @@ export function NpcActor({ npc }: { npc: WorldMapNpcModel }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img
       alt=""
-      className="absolute z-[18] block object-fill [image-rendering:pixelated]"
+      className="absolute block object-fill [image-rendering:pixelated]"
       data-world-npc={npc.name}
       draggable={false}
       src={npc.imageUrl}
@@ -451,6 +514,7 @@ export function NpcActor({ npc }: { npc: WorldMapNpcModel }) {
         left: npc.x - config.displaySize.width / 2,
         top: npc.y - config.displaySize.height,
         width: config.displaySize.width,
+        zIndex: fieldActorDepth(npc.y),
       }}
     />
   );
@@ -529,16 +593,20 @@ function updatePlayerStyle(
   node: HTMLDivElement,
   frame: { frameName: string; x: number; y: number },
   atlas: WorldPlayerAtlasModel,
+  tie: typeof FIELD_ACTOR_TIE.localPlayer | typeof FIELD_ACTOR_TIE.remotePlayer,
 ) {
   const source =
     atlas.frames.get(frame.frameName) ?? atlas.frames.get(FIELD_MAP.player.frameNames.front);
   if (!source) return;
+  const depth = String(fieldActorDepth(frame.y + FIELD_MAP.player.displaySize.height / 2, tie));
+  if (node.style.zIndex !== depth) node.style.zIndex = depth;
   const scaleX = FIELD_MAP.player.displaySize.width / source.width;
   const scaleY = FIELD_MAP.player.displaySize.height / source.height;
   node.style.backgroundImage = `url(${atlas.imageUrl})`;
   node.style.backgroundPosition = `${-source.x * scaleX}px ${-source.y * scaleY}px`;
   node.style.backgroundSize = `${atlas.width * scaleX}px ${atlas.height * scaleY}px`;
   node.style.transform = `translate3d(${frame.x - FIELD_MAP.player.displaySize.width / 2}px, ${frame.y - FIELD_MAP.player.displaySize.height / 2}px, 0)`;
+  return source;
 }
 
 function registerMapRef(

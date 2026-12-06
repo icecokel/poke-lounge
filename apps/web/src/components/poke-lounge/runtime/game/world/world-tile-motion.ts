@@ -2,12 +2,12 @@ import type { WorldMapTile } from "./world-map-model";
 
 export const WORLD_GRASS_TILES_ASSET = {
   key: "world-grass-tiles",
-  path: "/assets/poke-lounge/world/autumn-forest-grass.png",
+  path: "/assets/poke-lounge/world/winter/snow-grass-atlas.png",
 } as const;
 
 export const WORLD_GRASS_STEP_ASSET = {
   key: "world-grass-step",
-  path: "/assets/poke-lounge/world/original-rice/14-tall-golden-grass-step.png",
+  path: "/assets/poke-lounge/world/winter/snow-grass-step.png",
 } as const;
 
 export function getWorldGrassSource(tile: WorldMapTile, coordinates: ReadonlySet<string>) {
