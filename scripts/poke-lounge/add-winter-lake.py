@@ -1,57 +1,45 @@
 #!/usr/bin/env python3
-"""Fills the winter town's north-west corner with water and lays the road along its shore.
+"""Puts a lake in the winter town's north-west corner and a road along its shore.
 
 Usage: add-winter-lake.py <extracted HeartGold texture directory>
 
-The corner was left as open snow for this. Water comes from the game's own sea textures (the
-`sea_un` floor with the first `sea_on` wave frame over it) and is painted on the ground art inside
-a curved shore; the road that used to stop short of it now runs along the south shore. Only the
-ground tiles that changed get new atlas tiles. Forest standing in the water is removed, an
-invisible blocking tile on the structure layer keeps trainers out of it, and FishingZones
-rectangles let them fish from the bank (see FIELD_LAYERS.md).
+Terrain is decided tile by tile, as FIELD_LAYERS.md requires: the lists below say which tiles are
+water and which become road, and the edges are then worn with the same recipe that drew the
+town's roads (generate-autumn-map.py), so a tile's art and what the game does on it agree.
+Water comes from the game's own sea textures (the `sea_un` floor with the first `sea_on` wave
+frame). Forest standing in the water is removed, an invisible blocking tile on the structure
+layer keeps trainers out, and FishingZones rectangles let them fish from the tile beside it.
 """
 import json
 import sys
 from pathlib import Path
+from random import Random
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 MAP = ROOT / "apps/web/public/maps/pokemmo-reference/winter-town.json"
 ATLAS = ROOT / "apps/web/public/assets/poke-lounge/world/winter/town-atlas.png"
+GROUND = Path(__file__).resolve().parent / "winter-ground"
+MEADOW = ROOT / "apps/web/public/assets/poke-lounge/world/original-ground/01-meadow-grass.png"
 TILE, CELL, COLUMNS, BASE_ROWS = 32, 34, 24, 72
-# The shore, clockwise from the map's corner, in map pixels.
-SHORE = [(0, 0), (455, 0), (454, 51), (443, 77), (436, 89), (435, 107), (425, 132), (415, 148),
-         (385, 158), (327, 164), (260, 167), (168, 164), (0, 180)]  # fmt: skip
-# The lakeside road: from the old road's end it follows the south shore, then turns up the east
-# shore to meet the road by the big tree.
-ROAD = [(62, 202), (64, 192), (112, 184), (130, 168), (188, 167), (204, 177), (260, 178), (327, 175), (385, 169),
-        (418, 157), (433, 139), (441, 116), (462, 110), (466, 150), (448, 174), (420, 190),
-        (385, 200), (327, 207), (260, 209), (200, 208), (192, 216), (128, 216), (118, 208),
-        (76, 212)]  # fmt: skip
+
+
+def cells(x0, y0, x1, y1):
+    return {(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
+
+
+# Tiles are (column, row) from the map's top-left corner.
+WATER = cells(0, 0, 12, 3) | cells(0, 4, 11, 4)
+# The lakeside road: along the south shore from the old road's end, then up to the road by the tree.
+ROAD = cells(2, 5, 13, 5) | cells(13, 4, 14, 4)
 # What stood where the road now runs: a lone tree, and a bush the water cut in half.
-CLEARED = ((12, 4), (13, 4), (12, 5), (13, 5), (1, 5), (2, 5))
-# A stretch of plain road to take the earth texture from.
-EARTH = (560, 368, 592, 400)
+CLEARED = cells(12, 4, 13, 5) | {(1, 5)}
+# Only this corner is redrawn; the rest of the map keeps its tiles untouched.
+REDRAWN = cells(0, 0, 16, 6)
 SHORE_LINE = (169, 222, 255, 255)
 # How many pixels to trim along a tree edge the water cut, so it reads as foliage.
 RAGGED = (3, 1, 2, 4, 2, 0, 1, 3, 5, 2, 1, 0, 2, 4, 3, 1)
-
-
-def smooth(points):
-    """A closed outline through the points, rounded like the hand-drawn roads."""
-    track = []
-    for i in range(len(points)):
-        a, b, c, d = (points[(i + k) % len(points)] for k in (-1, 0, 1, 2))
-        for step in range(8):
-            t = step / 8
-            track.append(tuple(
-                0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t
-                       + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3)
-                for k in (0, 1)
-            ))  # fmt: skip
-    return track
-
 
 textures = Path(sys.argv[1])
 floor = Image.open(textures / "a_2_6_2/0100_sea_un.png").convert("RGBA")
@@ -75,81 +63,135 @@ def read_tile(tile_id):
     return atlas.crop((x, y, x + TILE, y + TILE))
 
 
-def cell_box(cell):
-    x, y = cell % columns * TILE, cell // columns * TILE
-    return (x, y, x + TILE, y + TILE)
+def box(cell):
+    return (cell[0] * TILE, cell[1] * TILE, (cell[0] + 1) * TILE, (cell[1] + 1) * TILE)
 
 
+def index(cell):
+    return cell[1] * columns + cell[0]
+
+
+every_cell = cells(0, 0, columns - 1, rows - 1)
 ground_ids = layers["Below Player"]["data"]
 structures = layers["World"]["data"]
 before = Image.new("RGBA", size)
-for cell, gid in enumerate(ground_ids):
-    before.paste(read_tile(gid - first_gid), cell_box(cell)[:2])
+for cell in every_cell:
+    before.paste(read_tile(ground_ids[index(cell)] - first_gid), box(cell)[:2])
 
-# Road first, then water over it, so the shore is one clean line.
-ground = before.copy()
-road_mask = Image.new("L", size, 0)
-ImageDraw.Draw(road_mask).polygon(smooth(ROAD), fill=255)
-earth = Image.new("RGBA", size)
-patch = before.crop(EARTH)
-# Shuffle small blocks of it so the copy shows no repeat and no seams.
-blocks = [patch.crop((x, y, x + 4, y + 4)) for y in range(0, patch.height, 4) for x in range(0, patch.width, 4)]
-for y in range(0, size[1], 4):
-    for x in range(0, size[0], 4):
-        earth.paste(blocks[(x * 7 + y * 13 + x * y // 16) % len(blocks)], (x, y))
+
+def is_earth(pixel):
+    return pixel[0] > pixel[1] + 25 and pixel[0] < 200
+
+
+def share(mask, cell):
+    return sum(mask.crop(box(cell)).getdata()) / 255 / TILE / TILE
+
+
+earth_now = Image.new("L", size)
+earth_now.putdata([255 if is_earth(pixel) else 0 for pixel in before.getdata()])
+old_road = {cell for cell in every_cell if share(earth_now, cell) >= 0.5}
+
+
+def surface(patch_path):
+    """A terrain's texture over the whole map: a 128px patch mirrored into a 256px pattern."""
+    patch = Image.open(patch_path).convert("RGBA")
+    pattern = Image.new("RGBA", (256, 256))
+    for x, y in ((0, 0), (128, 0), (0, 128), (128, 128)):
+        tile = patch
+        if x:
+            tile = tile.transpose(Image.FLIP_LEFT_RIGHT)
+        if y:
+            tile = tile.transpose(Image.FLIP_TOP_BOTTOM)
+        pattern.paste(tile, (x, y))
+    whole = Image.new("RGBA", size)
+    for y in range(0, size[1], 256):
+        for x in range(0, size[0], 256):
+            whole.paste(pattern, (x, y))
+    return whole
+
+
+# The winter town's own snow and road textures, and the meadow whose grain shaped the road edges.
+snow, earth = surface(GROUND / "snow.png"), surface(GROUND / "earth.png")
+meadow = surface(MEADOW)
+verge = Random(241024)
+variation = Image.new("L", (columns * 2 + 1, rows * 2 + 1))
+variation.putdata([verge.randrange(32, 225) for _ in range(variation.width * variation.height)])
+variation = variation.resize(size, Image.BICUBIC)
+
+
+def worn(terrain):
+    """The terrain's tiles with their outline worn exactly as generate-autumn-map.py wears roads."""
+    mask = Image.new("L", size)
+    draw = ImageDraw.Draw(mask)
+    for cell in terrain:
+        draw.rectangle((*box(cell)[:2], box(cell)[2] - 1, box(cell)[3] - 1), fill=255)
+    soft = mask.filter(ImageFilter.GaussianBlur(6))
+    rounded = Image.frombytes("L", size, bytes(
+        255 if alpha >= 128 + (noise - 128) * 0.5 else 0
+        for alpha, noise in zip(soft.getdata(), variation.getdata())
+    ))  # fmt: skip
+    edge = rounded.filter(ImageFilter.GaussianBlur(1.6))
+    edge.putdata([
+        255 if alpha == 255
+        else min(255, max(0, (alpha - 170 + (pixel[1] - 150) * 3) * 5)) if inside else 0
+        for alpha, inside, pixel in zip(edge.getdata(), rounded.getdata(), meadow.getdata())
+    ])  # fmt: skip
+    return edge.point(lambda alpha: 255 if alpha >= 128 else 0)
+
+
+road_mask = worn((old_road | ROAD) - WATER)
+water_mask = worn(WATER)
+ground = snow.copy()
 ground.paste(earth, (0, 0), road_mask)
-
-# Water stops a few pixels inside the outline, leaving a strip of snowy bank.
-outline = Image.new("L", size, 0)
-ImageDraw.Draw(outline).polygon(SHORE, fill=255)
-bank = Image.new("L", (size[0] + 32, size[1] + 32), 255)
-bank.paste(outline, (16, 16))
-water_mask = bank.filter(ImageFilter.MinFilter(13)).crop((16, 16, size[0] + 16, size[1] + 16))
 water = Image.new("RGBA", size)
-for y in range(0, size[1], TILE):
-    for x in range(0, size[0], TILE):
-        water.paste(water_tile, (x, y))
+for cell in every_cell:
+    water.paste(water_tile, box(cell)[:2])
 ground.paste(water, (0, 0), water_mask)
-shore_line = ImageChops.subtract(water_mask, water_mask.filter(ImageFilter.MinFilter(5)))
-ground.paste(Image.new("RGBA", size, SHORE_LINE), (0, 0), shore_line)
+shore = Image.new("L", size)
+shore.putdata([
+    255 if wet and not deeper else 0
+    for wet, deeper in zip(water_mask.getdata(), water_mask.filter(ImageFilter.MinFilter(5)).getdata())
+])  # fmt: skip
+ground.paste(Image.new("RGBA", size, SHORE_LINE), (0, 0), shore)
+
+# The rule this script exists to keep: every redrawn tile is clearly one terrain.
+for cell in REDRAWN:
+    wet, dirt = share(water_mask, cell), share(road_mask, cell) if cell not in WATER else 0
+    kind = "water" if cell in WATER else "road" if cell in old_road | ROAD else "snow"
+    cover = {"water": wet, "road": dirt, "snow": 1 - max(wet, min(1, wet + dirt))}[kind]
+    assert cover >= 0.7, f"tile {cell} is only {cover:.0%} {kind}"
 
 new_tiles = []
 
 
-def add_tile(tile, like=None):
-    new_tiles.append((tile, like))
+def add_tile(tile, like=None, properties=()):
+    new_tiles.append((tile, like, dict(properties)))
     return first_gid + first_new + len(new_tiles) - 1
 
 
-for cell in range(columns * rows):
-    box = cell_box(cell)
-    if before.crop(box).tobytes() != ground.crop(box).tobytes():
-        ground_ids[cell] = add_tile(ground.crop(box))
+for cell in sorted(REDRAWN, key=index):
+    tile = ground.crop(box(cell))
+    if cell in WATER or tile.tobytes() != before.crop(box(cell)).tobytes():
+        ground_ids[index(cell)] = add_tile(tile, properties={"water": cell in WATER})
 
-# A tile is water when most of it is: trainers stand on the bank, never in the lake.
-wet = {
-    cell
-    for cell in range(columns * rows)
-    if sum(water_mask.crop(cell_box(cell)).getdata()) >= 255 * TILE * TILE / 2
-}
-for x, y in CLEARED:
-    structures[y * columns + x] = 0
-    layers["Above Player"]["data"][y * columns + x] = 0
-felled = {cell for cell in wet if structures[cell]}
-for cell in wet:
-    layers["Above Player"]["data"][cell] = 0
+for cell in CLEARED:
+    structures[index(cell)] = 0
+    layers["Above Player"]["data"][index(cell)] = 0
+felled = {cell for cell in WATER if structures[index(cell)]}
+for cell in WATER:
+    layers["Above Player"]["data"][index(cell)] = 0
 # Trees left beside the water lose the straight edge where their neighbour was cut away.
-sides = {-columns: "top", -1: "left", columns: "bottom", 1: "right"}
-for cell in range(columns * rows):
-    if cell in wet or not structures[cell]:
+sides = {(0, -1): "top", (-1, 0): "left", (0, 1): "bottom", (1, 0): "right"}
+for cell in sorted(every_cell - WATER, key=index):
+    if not structures[index(cell)]:
         continue
-    cut = [side for step, side in sides.items() if cell + step in felled]
+    cut = [side for step, side in sides.items() if (cell[0] + step[0], cell[1] + step[1]) in felled]
     if not cut:
         continue
-    source = structures[cell] - first_gid
+    source = structures[index(cell)] - first_gid
     tile = read_tile(source)
     if sum(1 for pixel in tile.getdata() if pixel[3]) < 120:
-        structures[cell] = 0  # only scraps of a felled bush or branch
+        structures[index(cell)] = 0  # only scraps of a felled bush or branch
         continue
     for side in cut:
         for step in range(TILE):
@@ -160,18 +202,31 @@ for cell in range(columns * rows):
                      "right": (far, step), "bottom": (step, far)}[side],
                     (0, 0, 0, 0),
                 )  # fmt: skip
-    structures[cell] = add_tile(tile, like=source)
-barrier = add_tile(Image.new("RGBA", (TILE, TILE)))
-for cell in wet:
-    structures[cell] = barrier
+    structures[index(cell)] = add_tile(tile, like=source)
+barrier = add_tile(Image.new("RGBA", (TILE, TILE)), properties={"collides": True})
+for cell in WATER:
+    structures[index(cell)] = barrier
 
 extra_rows = -(-len(new_tiles) // COLUMNS)
-sheet = Image.new("RGBA", (atlas.width, BASE_ROWS * CELL + extra_rows * CELL))
+sheet = Image.new("RGBA", (atlas.width, (BASE_ROWS + extra_rows) * CELL))
 sheet.paste(atlas.crop((0, 0, atlas.width, BASE_ROWS * CELL)), (0, 0))
 originals = {tile["id"]: tile for tile in tileset["tiles"]}
 tileset["tiles"] = [tile for tile in tileset["tiles"] if tile["id"] < first_new]
-for index, (tile, like) in enumerate(new_tiles):
-    left, top = index % COLUMNS * CELL, (BASE_ROWS + index // COLUMNS) * CELL
+for number in range(extra_rows * COLUMNS):
+    tile, like, properties = new_tiles[number] if number < len(new_tiles) else (None, None, {})
+    described = {"collides": False, **properties}
+    entry = {
+        "properties": [
+            {"name": name, "type": "bool", "value": value}
+            for name, value in sorted(described.items())
+            if value or name == "collides"
+        ]
+    }
+    # A trimmed tree blocks exactly as the tree it was cut from.
+    tileset["tiles"].append({**entry, **originals.get(like, {}), "id": first_new + number})
+    if tile is None:
+        continue
+    left, top = number % COLUMNS * CELL, (BASE_ROWS + number // COLUMNS) * CELL
     # Repeat the border pixels into the 1px gutter, like every other atlas tile.
     sheet.paste(tile.resize((CELL, CELL), Image.NEAREST), (left, top))
     sheet.paste(tile.crop((0, 0, TILE, 1)), (left + 1, top))
@@ -182,16 +237,6 @@ for index, (tile, like) in enumerate(new_tiles):
         for cy, sy in ((0, 0), (CELL - 1, TILE - 1)):
             sheet.putpixel((left + cx, top + cy), tile.getpixel((sx, sy)))
     sheet.paste(tile, (left + 1, top + 1))
-    tile_id = first_new + index
-    blocks = {"properties": [{"name": "collides", "type": "bool", "value": False}]}
-    if first_gid + tile_id == barrier:
-        blocks["properties"][0]["value"] = True
-    # A trimmed tree blocks exactly as the tree it was cut from.
-    tileset["tiles"].append({**blocks, **originals.get(like, {}), "id": tile_id})
-for tile_id in range(first_new + len(new_tiles), first_new + extra_rows * COLUMNS):
-    tileset["tiles"].append(
-        {"id": tile_id, "properties": [{"name": "collides", "type": "bool", "value": False}]}
-    )
 sheet.save(ATLAS, optimize=True)
 tileset.update(imageheight=sheet.height, tilecount=first_new + extra_rows * COLUMNS)
 
@@ -200,11 +245,11 @@ next_id = map_data.get("nextobjectid", 1)
 for y in range(rows):
     x = 0
     while x < columns:
-        if y * columns + x not in wet:
+        if (x, y) not in WATER:
             x += 1
             continue
         start = x
-        while x < columns and y * columns + x in wet:
+        while (x, y) in WATER:
             x += 1
         zones.append(
             {
@@ -235,4 +280,4 @@ map_data["layers"].append(
 map_data["nextobjectid"] = next_id + len(zones)
 map_data["nextlayerid"] = map_data["layers"][-1]["id"] + 1
 MAP.write_text(json.dumps(map_data, ensure_ascii=False, indent=2) + "\n")
-print(f"{len(wet)} water tiles, {len(felled)} forest tiles removed, {len(new_tiles)} new atlas tiles.")
+print(f"{len(WATER)} water tiles, {len(felled)} forest tiles removed, {len(new_tiles)} new atlas tiles.")
