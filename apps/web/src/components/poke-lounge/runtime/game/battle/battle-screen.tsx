@@ -11,7 +11,7 @@ import { OpponentPartyIndicator } from "./opponent-party-indicator";
 import { BATTLE_BAG_PAGE_SIZE } from "./battle-bag-selection";
 
 import { LearnedMoveNotice, MoveLearningPanel } from "../ui/move-learning-panel";
-import { BattleMoveEffects } from "./battle-move-effects";
+import { BattleBackgroundFade, BattleMoveEffects } from "./battle-move-effects";
 
 import { createTournamentBriefingText } from "@/features/poke-lounge/presentation/tournament/tournament-view-model";
 import { POKE_LOUNGE_CLOCK_REFRESH_INTERVAL_MS } from "@poke-lounge/battle/timing";
@@ -221,6 +221,7 @@ export function BattleStage({
         <BattleEvolutionScene evolution={presentation.evolution} />
       ) : (
         <>
+          <BattleBackgroundFade presentation={presentation} />
           <BattlePokemonLayer presentation={presentation} layout={layout} />
           <BattleMoveEffects presentation={presentation} layout={layout} />
           <BattleCaptureEffect capture={presentation.capture} layout={layout} />

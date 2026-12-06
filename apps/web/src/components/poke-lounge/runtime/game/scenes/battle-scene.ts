@@ -369,9 +369,10 @@ export function applyBattleEffectMotion(
       effectOriginX: sprite.x,
       effectOriginY: sprite.y,
       x: sprite.x + motion.x,
-      y: sprite.y + motion.y,
-      width: sprite.width * motion.scale,
-      height: sprite.height * motion.scale,
+      // Squash and stretch keep the battler's feet in place.
+      y: sprite.y + motion.y + (sprite.height * motion.scale * (1 - motion.scaleY)) / 2,
+      width: sprite.width * motion.scale * motion.scaleX,
+      height: sprite.height * motion.scale * motion.scaleY,
       alpha: sprite.alpha * motion.alpha,
       effectRotation: motion.rotation,
       effectTint: motion.tint,
@@ -2404,9 +2405,23 @@ export class BattleController {
       },
       onComplete: () => {
         if (this.battleEffectTween !== tween || !this.isSceneLifecycleCurrent(generation)) return;
-        this.activeBattleEffect = null;
-        this.battleEffectTween = null;
-        this.playNextBattleEffect();
+        const finish = () => {
+          this.activeBattleEffect = null;
+          this.battleEffectTween = null;
+          this.playNextBattleEffect();
+        };
+        if (timing.holdMs <= 0) return finish();
+        // The animation keeps its original proportions; a message it raised stays readable after.
+        const hold = animateRuntimeValue({
+          duration: timing.holdMs,
+          onUpdate: () => {},
+          onComplete: () => {
+            if (this.battleEffectTween !== hold || !this.isSceneLifecycleCurrent(generation))
+              return;
+            finish();
+          },
+        });
+        this.battleEffectTween = hold;
       },
     });
     this.battleEffectTween = tween;
