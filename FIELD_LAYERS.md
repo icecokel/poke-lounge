@@ -24,21 +24,14 @@
 - 물 칸은 타일셋에서 `water`가 켜진 타일을 쓴다. 물 칸, `World`의 충돌 칸, `FishingZones`가 덮는 칸은 정확히 같아야 한다.
 - 길과 물가의 가장자리는 빌더가 기존 길과 같은 방식으로 다듬는다.
 
-### 지도는 데이터에서 만든다
+### 지도는 지도 편집기에서 만든다
 
-지도 파일(`winter-town.json`)과 타일셋 그림(`town-atlas.png`)은 결과물이다. 직접 고치지 않는다. [scripts/poke-lounge/field-maps/winter-town](scripts/poke-lounge/field-maps/winter-town)의 데이터를 고치고 `pnpm build:field-map`으로 다시 만든다.
+지도 파일(`winter-town.json`)과 타일셋 그림(`town-atlas.png`)은 결과물이다. 이 저장소에서 직접 고치지 않는다. 지도의 칸 데이터, 에셋 원화, 빌더는 저장소 바깥의 지도 편집기(`poke-lounge-map-editor`)에 있다. 편집기에서 고치고 빌드하면 게임이 읽는 파일만 이 저장소로 들어온다.
 
-| 파일          | 내용                                                                                             |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| `map.json`    | 칸 격자(`cells`, 한 글자가 한 칸), 사물 배치(`objects`: 에셋 이름과 왼쪽 위 칸), NPC·시작 위치   |
-| `assets.json` | 지형마다 쓰는 그림과 성질(막힘·구역), 사물마다 쓰는 그림과 막는 칸(`blocks`의 `#`), 세부 충돌 틀 |
-| `assets/`     | 지형 무늬와 사물 그림(32px 칸에 맞춘 PNG). 머리 위를 덮는 부분은 `이름.overhead.png`             |
-
-- `cells`의 글자 뜻은 `map.json`의 `legend`에 있다. 지금은 `.` 눈밭, `=` 길, `~` 물(막힘·낚시 구역), `w` 풀숲이 있는 눈밭이다.
-- 길을 내거나 물을 넓히려면 글자를 바꾼다. 나무를 옮기려면 `objects`의 칸 좌표를 바꾼다. 새 사물은 그림을 `assets/`에 넣고 `assets.json`에 등록한 뒤 배치한다.
-- 구역(`TallGrassZones`, `FishingZones`)과 물의 충돌은 빌더가 칸 격자에서 만든다. 따로 그리지 않는다.
-- 데이터를 고치고 다시 만들지 않으면 검사에서 실패한다.
-- 숲 테두리는 아직 통째로 된 그림 한 장(`forest-border.png`)이다. 나무 한 그루씩 배치하는 방식은 아니다.
+- 들어오는 것: 지도 JSON, 그 지도에 실제로 놓인 타일만 담은 타일셋, 풀숲 그림 등 게임이 그대로 읽는 그림.
+- 들어오지 않는 것: 원화, 칸 격자, 사물 배치, 안 쓰는 에셋. 이 저장소와 운영 서버에 두지 않는다.
+- 편집기가 만든 지도는 지도 파일의 `source` 속성으로 표시된다. 이런 지도의 그림 폴더(예: `world/winter/`)에는 [field-seasons.ts](packages/poke-lounge-battle/src/adventure/world/field-seasons.ts)가 쓰는 파일만 있어야 한다. 남는 파일이 있으면 검사에서 실패한다.
+- 구역(`TallGrassZones`, `FishingZones`)과 물의 충돌은 빌더가 칸 격자에서 만든다.
 
 ## 2. 전체 그리는 순서
 
@@ -72,17 +65,17 @@
 
 계절별 지도·타일셋·풀숲 그림은 [field-seasons.ts](packages/poke-lounge-battle/src/adventure/world/field-seasons.ts)에 등록한다. 한국 시각의 달에 따라 자동으로 고른다.
 
-| 계절 | 기간   | 지도                                      |
-| ---- | ------ | ----------------------------------------- |
-| 여름 | 3–8월  | 아직 없음. 등록 전까지 가을 지도가 나온다 |
-| 가을 | 9–11월 | `town.json` (손으로 구운 예전 방식)       |
-| 겨울 | 12–2월 | `winter-town.json` (데이터에서 만든다)    |
+| 계절 | 기간   | 지도                                        |
+| ---- | ------ | ------------------------------------------- |
+| 여름 | 3–8월  | 아직 없음. 등록 전까지 가을 지도가 나온다   |
+| 가을 | 9–11월 | `town.json` (손으로 구운 예전 방식)         |
+| 겨울 | 12–2월 | `winter-town.json` (지도 편집기에서 만든다) |
 
 - 계절은 페이지를 열 때 정해진다. 열어 둔 탭은 새로 고칠 때까지 이전 계절 지도를 쓴다.
 - 저장된 위치가 새 계절 지도에서 물이나 나무 속이면 복귀 지점에서 시작한다.
 - 새 계절은 지도와 그림을 만들고 `FIELD_SEASONS`에 한 항목을 추가하면 켜진다. 기간은 `FIELD_SEASON_BY_MONTH`에서 바꾼다.
 - 로컬 개발에서는 `NEXT_PUBLIC_FIELD_SEASON=autumn`처럼 지정해 다른 계절을 볼 수 있다. 운영 빌드에는 이 값을 넘기지 않는다.
-- `pnpm check:field-map`은 등록된 모든 계절 지도를 검사한다. 데이터에서 만들지 않은 지도는 레이어 규칙만 본다.
+- `pnpm check:field-map`은 등록된 모든 계절 지도를 검사한다. 편집기에서 만들지 않은 지도는 레이어 규칙만 본다.
 
 모든 계절 지도가 똑같이 지켜야 하는 것:
 
@@ -95,5 +88,5 @@
 
 ## 6. 바꾼 뒤 확인
 
-1. `pnpm check:field-map` — Claude Code에서는 지도·타일셋·지도 생성 스크립트를 바꾼 직후 훅([field-map-hook.sh](scripts/poke-lounge/field-map-hook.sh))이 자동으로 돌려, 어긴 칸을 바로 알려 준다.
+1. `pnpm check:field-map` — Claude Code에서는 지도·타일셋을 바꾼 직후 훅([field-map-hook.sh](scripts/poke-lounge/field-map-hook.sh))이 자동으로 돌려, 어긴 칸을 바로 알려 준다.
 2. [플레이어 테스트 지침](PLAYER_TESTING.md)대로 화면에서: 막힌 곳을 지나가지 못하는지, 나무와 NPC의 앞뒤를 지날 때 가려지는 방향이 맞는지, 풀숲 가장자리에서 다리가 가려지는지

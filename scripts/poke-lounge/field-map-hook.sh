@@ -1,6 +1,6 @@
 #!/bin/sh
 # Claude Code hook (.claude/settings.json, PostToolUse): after a tool call that changed the field
-# map, its tile atlas or the scripts that draw them, runs check:field-map and hands any broken
+# map or its tile atlas (a build from the map editor, usually), runs check:field-map and hands any broken
 # rule from FIELD_LAYERS.md straight back to Claude. Reads the hook's JSON on stdin.
 cwd=$(jq -r '.cwd // empty' 2>/dev/null)
 root=$(git -C "${cwd:-.}" rev-parse --show-toplevel 2>/dev/null) || exit 0
