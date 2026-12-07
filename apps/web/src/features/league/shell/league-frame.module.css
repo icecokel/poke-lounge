@@ -199,10 +199,10 @@
   user-select: none;
 }
 
-/* Not yet earned: a faded grey silhouette of the badge. */
+/* Not yet earned: a light grey, slightly faded copy that still reads on the dark case. */
 .badge[data-earned="false"] img {
-  opacity: 0.45;
-  filter: grayscale(1) brightness(0.85);
+  opacity: 0.7;
+  filter: grayscale(1) contrast(0.75) brightness(1.15);
 }
 
 /* Earned: full colour with a one-pixel gold rim and a soft glow. */
