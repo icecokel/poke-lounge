@@ -124,7 +124,7 @@ const messages = {
     "To enter the League, leave the field by its east edge and talk to the gatekeeper on the League Plateau.",
     "リーグへの入場は、フィールドの東の端から出て、リーグ高原の門番に話しかけて行います。",
   ],
-  grow: ["성장 시작", "Start training", "育成を開始"],
+  grow: ["리그 시작", "Start the League", "リーグを始める"],
   continueGrowth: ["성장 계속", "Continue training", "育成を続ける"],
   unnamed: ["이름 없음", "No name", "名前なし"],
   badges: ["배지", "Badges", "バッジ"],

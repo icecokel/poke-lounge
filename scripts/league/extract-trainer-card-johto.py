@@ -173,9 +173,7 @@ def extract_page(files):
     background = [band.getpixel((BAND_COLUMN, y)) for y in range(BAND_HEIGHT)]
     if any(colour[3] == 0 for colour in background):
         raise ValueError("Unexpected transparent band")
-    strip = Image.new("RGBA", (1, BAND_HEIGHT))
-    strip.putdata(background)
-    parts = {"band": strip}
+    parts = {}
     for index, leader in enumerate(LEADERS):
         x = CARD_ORIGIN[0] + index % 4 * CARD_STEP[0]
         y = CARD_ORIGIN[1] + index // 4 * CARD_STEP[1]

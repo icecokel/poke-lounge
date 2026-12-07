@@ -251,42 +251,36 @@ export function LeagueHome({
           </div>
           <p className={styles.meta}>
             <span className="inline-block">
-              {text.badges} {badges}/8
-            </span>
-            {" · "}
-            <span className="inline-block">
               {text.bestRank}: {me.best?.bestRank ?? "—"}
             </span>
           </p>
-          <div className={styles.actions}>
-            {resumeButton}
-            {growthButton}
+          <div className={styles.actionRow}>
+            <div className={styles.actions}>
+              {resumeButton}
+              {growthButton}
+            </div>
+            <ChallengeLetter locale={locale} sender={name ?? undefined} />
           </div>
           {activeRun && !activeAttempt && !versionMismatch && phase === "open" && (
             <p className={styles.hint}>{text.gatekeeperGuide}</p>
           )}
-          {!canEnter && !activeAttempt && (
-            <p className={styles.hint} role={cooldownSeconds > 0 ? "timer" : undefined}>
-              {versionMismatch
-                ? text.version
-                : phase !== "open"
-                  ? text.closed
-                  : cooldownSeconds > 0
-                    ? leagueText(
+          {/* Missing badges show in the badge row above, so only other reasons are written out. */}
+          {!canEnter &&
+            !activeAttempt &&
+            (versionMismatch || phase !== "open" || cooldownSeconds > 0) && (
+              <p className={styles.hint} role={cooldownSeconds > 0 ? "timer" : undefined}>
+                {versionMismatch
+                  ? text.version
+                  : phase !== "open"
+                    ? text.closed
+                    : leagueText(
                         locale,
                         `다시 입장까지 ${formatClock(cooldownSeconds)}`,
                         `Re-entry in ${formatClock(cooldownSeconds)}`,
                         `再入場まで ${formatClock(cooldownSeconds)}`,
-                      )
-                    : leagueText(
-                        locale,
-                        `배지 ${requiredBadges}개가 필요합니다(현재 ${badges})`,
-                        `${requiredBadges === 8 ? "Eight" : requiredBadges} ${requiredBadges === 1 ? "badge" : "badges"} required (currently ${badges}).`,
-                        `バッジ${requiredBadges}個が必要です（現在${badges}個）。`,
                       )}
-            </p>
-          )}
-          <ChallengeLetter locale={locale} sender={name ?? undefined} />
+              </p>
+            )}
         </section>
         <section className={styles.panel} aria-labelledby="league-season">
           <h2 id="league-season" className={styles.panelTitle}>

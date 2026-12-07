@@ -55,9 +55,13 @@ export function ChallengeLetter({ locale, sender }: { locale: LeagueLocale; send
   }
 
   return (
-    <div className={styles.challenge}>
-      <p className={styles.challengeLabel}>{copy.inviteFriend}</p>
-      <PixelButton type="button" className={styles.small} onClick={() => void send()}>
+    <>
+      <PixelButton
+        type="button"
+        className={styles.invite}
+        aria-label={`${copy.inviteFriend} · ${copy.sendChallenge}`}
+        onClick={() => void send()}
+      >
         <Send size={14} aria-hidden="true" />
         {copy.sendChallenge}
       </PixelButton>
@@ -67,6 +71,6 @@ export function ChallengeLetter({ locale, sender }: { locale: LeagueLocale; send
       >
         {message}
       </p>
-    </div>
+    </>
   );
 }
