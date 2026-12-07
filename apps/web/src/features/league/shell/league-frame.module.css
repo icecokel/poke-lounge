@@ -176,8 +176,13 @@
 .badgeBand {
   --scale: 1;
   border-radius: 4px;
-  background: url("/assets/poke-lounge/league/trainer-card/band.png") repeat-x 0 0 /
-    calc(1px * var(--scale)) calc(86px * var(--scale));
+  /* The original band is 86px tall; ours is 108px, its plain middle widened between the two edges. */
+  background:
+    url("/assets/poke-lounge/league/trainer-card/band.png") repeat-x 0 0 / calc(1px * var(--scale))
+      calc(86px * var(--scale)),
+    url("/assets/poke-lounge/league/trainer-card/band.png") repeat-x 0 100% /
+      calc(1px * var(--scale)) calc(86px * var(--scale)),
+    rgb(139 189 189);
   image-rendering: pixelated;
 }
 
@@ -188,7 +193,7 @@
 }
 
 .badgeBoard {
-  height: calc(86px * var(--scale));
+  height: calc(108px * var(--scale));
 }
 
 .badgeBoard img {
@@ -238,30 +243,34 @@
   filter: grayscale(1) contrast(0.75) brightness(1.15);
 }
 
-/* The invite row closes the trainer card. */
-.challenge {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 10px;
-  padding-top: 10px;
-  border-top: 2px dashed rgb(23 35 28 / 22%);
-}
-
-.challengeLabel {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 800;
-}
-
 .challengeStatus {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
+  margin: 0;
 }
 
 .actions {
   display: grid;
   gap: 10px;
+}
+
+/* League button and the invite side by side, 7:3. */
+.actionRow {
+  display: grid;
+  grid-template-columns: 7fr 3fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.invite.invite {
+  justify-content: center;
+  height: 100%;
+  min-height: 50px;
+  padding: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
 }
 
 .primary.primary,
@@ -737,10 +746,10 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     padding: 8px;
   }
-  .body [aria-labelledby="league-trainer-card"] > :not(.actions) {
+  .body [aria-labelledby="league-trainer-card"] > :not(.actionRow) {
     grid-column: 1;
   }
-  .body [aria-labelledby="league-trainer-card"] > .actions {
+  .body [aria-labelledby="league-trainer-card"] > .actionRow {
     grid-column: 2;
     grid-row: 1 / 5;
     grid-template-columns: 1fr;
