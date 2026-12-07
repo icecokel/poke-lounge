@@ -6,11 +6,6 @@ export function leagueText(locale: LeagueLocale, ko: string, en: string, ja: str
 const messages = {
   title: ["리그", "League", "リーグ"],
   loading: ["불러오는 중…", "Loading…", "読み込み中…"],
-  demo: [
-    "프리리그 · 마감 없음. 정식 시즌이 시작되면 기록이 초기화됩니다",
-    "Pre-league · No deadline. Records will be reset when the official season begins.",
-    "プレリーグ · 締切なし。正式シーズンが始まると記録はリセットされます。",
-  ],
   guest: ["게스트", "Guest", "ゲスト"],
   guestStart: ["로그인 없이 시작", "Start without logging in", "ログインせずに始める"],
   guestStarting: ["시작하는 중…", "Starting…", "開始中…"],
@@ -102,7 +97,6 @@ const messages = {
     "The pre-league is not settled, so it has no hall of fame or final ranks.",
     "プレリーグは集計を行わないため、殿堂入りと最終順位は記録されません。",
   ],
-  demoClose: ["안내 닫기", "Dismiss notice", "お知らせを閉じる"],
   closed: ["리그가 열려 있지 않습니다", "The league is not open.", "リーグは開催されていません。"],
   firstScreen: ["첫 화면으로", "Back to start", "最初の画面へ"],
   home: ["홈으로", "League home", "ホームへ"],
@@ -134,6 +128,10 @@ const messages = {
   continueGrowth: ["성장 계속", "Continue training", "育成を続ける"],
   unnamed: ["이름 없음", "No name", "名前なし"],
   badges: ["배지", "Badges", "バッジ"],
+  badgeEarned: ["획득", "earned", "獲得"],
+  badgeMissing: ["미획득", "not earned", "未獲得"],
+  inviteFriend: ["친구를 리그로 부르자", "Invite a friend", "友だちをリーグに呼ぼう"],
+  sendChallenge: ["도전장 보내기", "Send a challenge", "挑戦状を送る"],
   bestRank: ["시즌 최고 순위", "Season best rank", "シーズン最高順位"],
   standings: ["상위 5", "Top five", "上位5人"],
   records: ["순위·기록", "Standings & records", "順位・記録"],
@@ -153,6 +151,21 @@ const messages = {
     "ブラウザーで対戦できるように、相手のパーティと試合中の偶然を決める値（シード）が公開されます。公平な対戦のため、試合ごとに急所に当たった回数や技が外れた回数を記録し、特異な結果を確認します。",
   ],
 } as const;
+/** Johto badges in gym order, matching the pictures under /assets/poke-lounge/league/badges. */
+export const LEAGUE_BADGES = [
+  { key: "zephyr", names: ["윙배지", "Zephyr Badge", "ウイングバッジ"] },
+  { key: "hive", names: ["인섹트배지", "Hive Badge", "インセクトバッジ"] },
+  { key: "plain", names: ["레귤러배지", "Plain Badge", "レギュラーバッジ"] },
+  { key: "fog", names: ["팬텀배지", "Fog Badge", "ファントムバッジ"] },
+  { key: "storm", names: ["쇼크배지", "Storm Badge", "ショックバッジ"] },
+  { key: "mineral", names: ["스틸배지", "Mineral Badge", "スチールバッジ"] },
+  { key: "glacier", names: ["아이스배지", "Glacier Badge", "アイスバッジ"] },
+  { key: "rising", names: ["라이징배지", "Rising Badge", "ライジングバッジ"] },
+] as const;
+export function leagueBadgeName(index: number, locale: LeagueLocale): string {
+  const [ko, en, ja] = LEAGUE_BADGES[index]!.names;
+  return leagueText(locale, ko, en, ja);
+}
 export function getLeagueCopy(locale: LeagueLocale) {
   const index = locale === "ko-KR" ? 0 : locale === "ja-JP" ? 2 : 1;
   return Object.fromEntries(

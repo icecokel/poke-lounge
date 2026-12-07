@@ -34,7 +34,6 @@ import { AttemptFlow } from "../attempt/attempt-flow";
 import { clearEntryKey } from "../attempt/entry-key";
 import { LeagueGuestLoginPanel } from "../guest/guest-login-panel";
 import { LeagueHome } from "./league-home";
-import { LeagueDemoToast } from "./league-demo-toast";
 import { LeagueAccountScreen } from "./league-account-screen";
 import { LeagueGuide, LeagueGuideScene } from "./league-guide";
 import { LeagueBootPanel } from "./league-loading";
@@ -61,7 +60,6 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   const [screen, setScreen] = useState<Screen>("boot");
   const [status, setStatus] = useState<StatusView | null>(null);
   const [account, setAccount] = useState<AccountSession | null>(null);
-  const [demoNotice, setDemoNotice] = useState(true);
   const [me, setMe] = useState<MeView | null>(null);
   const [standings, setStandings] = useState<StandingsView | null>(null);
   const [attempt, setAttempt] = useState<AttemptView | null>(null);
@@ -253,10 +251,6 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
         data-league-screen-wide={wide || undefined}
       >
         {reception && <LeagueGuideScene locale={locale} />}
-        {/* Only home shows it, and it stays until closed, so nothing moves by itself. */}
-        {status?.season?.openEnded && screen === "home" && demoNotice && (
-          <LeagueDemoToast locale={locale} onClose={() => setDemoNotice(false)} />
-        )}
         {screen === "boot" && <LeagueBootPanel locale={locale} />}
         {screen === "closed" && (
           <div className={frame.content}>

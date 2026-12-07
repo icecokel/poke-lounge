@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { Send } from "lucide-react";
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
 import type { LeagueLocale } from "../contract";
-import { leagueText } from "./copy";
+import { getLeagueCopy, leagueText } from "./copy";
 import styles from "./league-frame.module.css";
 
-/** Invites a friend to the league: the share sheet on a phone, a copied link elsewhere. */
+/** The trainer card's invite row: the share sheet on a phone, a copied link elsewhere. */
 export function ChallengeLetter({ locale, sender }: { locale: LeagueLocale; sender?: string }) {
+  const copy = getLeagueCopy(locale);
   const [message, setMessage] = useState("");
   const lastMessage = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -54,22 +55,18 @@ export function ChallengeLetter({ locale, sender }: { locale: LeagueLocale; send
   }
 
   return (
-    <section className={styles.panel} aria-labelledby="league-challenge-letter">
-      <h2 id="league-challenge-letter" className={styles.panelTitle}>
-        <span>
-          {leagueText(locale, "친구를 리그로 부르자", "Invite a friend", "友だちをリーグに呼ぼう")}
-        </span>
-        <PixelButton type="button" className={styles.small} onClick={() => void send()}>
-          <Send size={14} aria-hidden="true" />
-          {leagueText(locale, "도전장 보내기", "Send a challenge", "挑戦状を送る")}
-        </PixelButton>
-      </h2>
+    <div className={styles.challenge}>
+      <p className={styles.challengeLabel}>{copy.inviteFriend}</p>
+      <PixelButton type="button" className={styles.small} onClick={() => void send()}>
+        <Send size={14} aria-hidden="true" />
+        {copy.sendChallenge}
+      </PixelButton>
       <p
         role="status"
-        className={`${styles.meta} select-text [overflow-wrap:anywhere] empty:sr-only`}
+        className={`${styles.meta} ${styles.challengeStatus} select-text [overflow-wrap:anywhere] empty:sr-only`}
       >
         {message}
       </p>
-    </section>
+    </div>
   );
 }

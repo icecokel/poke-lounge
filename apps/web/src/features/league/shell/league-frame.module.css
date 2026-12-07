@@ -166,28 +166,70 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A badge case: the original 24px pictures at twice their size, four to a row on a phone
+   and all eight in one row when the card is wide enough. */
+.badgeCase {
+  container-type: inline-size;
+}
+
 .badges {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 40px));
-  justify-content: space-between;
-  gap: 6px;
+  grid-template-columns: repeat(4, 48px);
+  justify-content: space-around;
+  gap: 8px 6px;
+  margin: 0;
   padding: 8px;
+  list-style: none;
   border: 2px solid var(--pl-color-ink);
   border-radius: 4px;
   background: var(--pl-color-johto-deep);
 }
 
-.badge {
-  aspect-ratio: 1;
-  border: 2px solid rgb(0 0 0 / 35%);
-  border-radius: 50%;
-  background: rgb(255 255 255 / 12%);
+@container (min-width: 446px) {
+  .badges {
+    grid-template-columns: repeat(8, 48px);
+  }
 }
 
-.badge[data-earned="true"] {
-  border-color: var(--pl-color-ink);
-  background: radial-gradient(circle at 35% 30%, #fff8cc 0 18%, var(--pl-color-gold) 20% 100%);
-  box-shadow: 0 0 0 2px rgb(244 207 88 / 35%);
+.badge img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+  user-select: none;
+}
+
+/* Not yet earned: a faded grey silhouette of the badge. */
+.badge[data-earned="false"] img {
+  opacity: 0.45;
+  filter: grayscale(1) brightness(0.85);
+}
+
+/* Earned: full colour with a one-pixel gold rim and a soft glow. */
+.badge[data-earned="true"] img {
+  filter: drop-shadow(2px 0 0 #f8e070) drop-shadow(-2px 0 0 #f8e070) drop-shadow(0 2px 0 #f8e070)
+    drop-shadow(0 -2px 0 #f8e070) drop-shadow(0 0 4px rgb(255 236 140 / 70%));
+}
+
+/* The invite row closes the trainer card. */
+.challenge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-top: 10px;
+  border-top: 2px dashed rgb(23 35 28 / 22%);
+}
+
+.challengeLabel {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.challengeStatus {
+  flex-basis: 100%;
 }
 
 .actions {
@@ -421,28 +463,6 @@
   margin-inline: auto;
   translate: none !important;
 }
-.demoToast {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-  margin: 0 14px;
-  padding: 8px 12px;
-  font-size: 13px;
-  font-weight: 700;
-}
-.demoToast p {
-  flex: 1;
-  min-width: 0;
-}
-.demoClose.demoClose {
-  pointer-events: auto;
-  width: 44px;
-  min-height: 44px;
-  flex-shrink: 0;
-  font-size: 20px;
-}
-
 /* Landscape phone layouts also need a phone-landscape width: an open on-screen keyboard
    leaves a portrait phone shorter than it is wide, which alone would match "landscape". */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
@@ -512,14 +532,6 @@
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
   .content > section[aria-labelledby="league-trainer-card"] {
     gap: 6px;
-    padding: 10px;
-  }
-  .content > section[aria-labelledby="league-trainer-card"] .actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .content > section[aria-labelledby="league-trainer-card"] .badges {
-    grid-template-columns: repeat(8, minmax(0, 32px));
-    padding: 4px;
   }
 }
 
@@ -614,11 +626,6 @@
 }
 
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
-  .body > .demoToast {
-    grid-column: 1 / -1;
-    font-size: 12px;
-    padding-block: 4px;
-  }
   .agentLogin {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 110px auto;
@@ -693,19 +700,20 @@
   min-height: 0;
 }
 
+/* Landscape home: the card's details on the left, its buttons on the right. */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
-  .body:has(> .demoToast) .menuIntro {
+  .body:has([aria-labelledby="league-trainer-card"]) .menuIntro {
     display: flex;
     align-items: baseline;
   }
-  .body:has(> .demoToast) [aria-labelledby="league-trainer-card"] {
+  .body [aria-labelledby="league-trainer-card"] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     padding: 8px;
   }
-  .body:has(> .demoToast) [aria-labelledby="league-trainer-card"] > :not(.actions) {
+  .body [aria-labelledby="league-trainer-card"] > :not(.actions) {
     grid-column: 1;
   }
-  .body:has(> .demoToast) [aria-labelledby="league-trainer-card"] > .actions {
+  .body [aria-labelledby="league-trainer-card"] > .actions {
     grid-column: 2;
     grid-row: 1 / 5;
     grid-template-columns: 1fr;

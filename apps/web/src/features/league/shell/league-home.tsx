@@ -7,7 +7,7 @@ import { getBattlePokemonAssets } from "@/components/poke-lounge/runtime/game/ba
 import type { LeagueLocale, MeView, StatusView } from "../contract";
 import type { StandingsView } from "../api/league";
 import { ChallengeLetter } from "./challenge-letter";
-import { getLeagueCopy, leagueText } from "./copy";
+import { getLeagueCopy, LEAGUE_BADGES, leagueBadgeName, leagueText } from "./copy";
 import { formatKst } from "./kst";
 import { leagueOpponentName } from "../npc-name";
 import styles from "./league-frame.module.css";
@@ -201,10 +201,26 @@ export function LeagueHome({
               {text.account}
             </PixelButton>
           </h2>
-          <div className={styles.badges} role="img" aria-label={`${text.badges} ${badges}/8`}>
-            {Array.from({ length: 8 }, (_, index) => (
-              <span key={index} className={styles.badge} data-earned={index < badges} />
-            ))}
+          <div className={styles.badgeCase}>
+            <ul className={styles.badges} aria-label={`${text.badges} ${badges}/8`}>
+              {LEAGUE_BADGES.map(({ key }, index) => {
+                const earned = index < badges;
+                const label = `${leagueBadgeName(index, locale)} ${earned ? text.badgeEarned : text.badgeMissing}`;
+                return (
+                  <li key={key} className={styles.badge} data-earned={earned}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 24px pixel art is scaled by whole pixels */}
+                    <img
+                      src={`/assets/poke-lounge/league/badges/${key}.png`}
+                      alt={label}
+                      title={label}
+                      width={24}
+                      height={24}
+                      draggable={false}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
           </div>
           <p className={styles.meta}>
             <span className="inline-block">
@@ -243,8 +259,8 @@ export function LeagueHome({
                       )}
             </p>
           )}
+          <ChallengeLetter locale={locale} sender={name ?? undefined} />
         </section>
-        <ChallengeLetter locale={locale} sender={name ?? undefined} />
         <section className={styles.panel} aria-labelledby="league-season">
           <h2 id="league-season" className={styles.panelTitle}>
             <span>
