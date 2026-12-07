@@ -15,6 +15,8 @@ export function createLeagueWorldUiView(
   base: WorldUiStore,
   hideAfterMs: number,
   locale: LeagueLocale,
+  /** Shown in place of every area name, for a map whose areas the town's names do not fit. */
+  areaName?: string,
 ): WorldUiStore {
   const listeners = new Set<() => void>();
   let unsubscribe: (() => void) | null = null;
@@ -64,10 +66,15 @@ export function createLeagueWorldUiView(
             /^대화 · /,
             `${localizeRuntimeText("대화", locale)} · `,
           ) ?? null;
+        const areaAnnouncement =
+          areaName && snapshot.areaAnnouncement ? areaName : snapshot.areaAnnouncement;
         cachedView =
-          hidden || interactionPrompt !== snapshot.interactionPrompt
+          hidden ||
+          interactionPrompt !== snapshot.interactionPrompt ||
+          areaAnnouncement !== snapshot.areaAnnouncement
             ? {
                 ...snapshot,
+                areaAnnouncement,
                 interactionPrompt,
                 nurseMessage: hidden ? null : snapshot.nurseMessage,
               }

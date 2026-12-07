@@ -58,7 +58,7 @@ const CONFIRM_KEYS = ["Enter", "Space", "KeyZ"];
 const BACK_KEYS = ["Escape", "KeyX"];
 
 /** The tutor talks in the control dock: the trainer cannot move while talking anyway. */
-function TutorPanel({
+export function TutorPanel({
   labelId,
   onBack,
   children,

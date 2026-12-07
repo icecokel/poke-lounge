@@ -20,6 +20,7 @@ import {
   createWorldPlayerAtlasModel,
   type WorldMapModel,
 } from "@/components/poke-lounge/runtime/game/world/world-map-model";
+import type { WorldMapExitModel } from "@/components/poke-lounge/runtime/game/world/world-map-model";
 import { createWorldRuntime } from "@/components/poke-lounge/runtime/game/world/world-runtime";
 import { worldPlayerCollides } from "@/components/poke-lounge/runtime/game/world/world-runtime-motion";
 import { resetVirtualGamepad } from "@/components/poke-lounge/runtime/game/input/virtual-gamepad";
@@ -31,6 +32,8 @@ import { createLeagueOfflineRoom } from "./offline-room";
 import type { GymRoam } from "./gym-roam";
 import { createLeagueFieldChallenger, mountTutorNpc, withTutorNpc } from "./tutor-npc";
 import { tutorCopy } from "./tutor-copy";
+import { gatekeeperCopy } from "./gatekeeper-copy";
+import { findLeagueFieldExit, LEAGUE_FIELD_MAP_KEYS, type LeagueFieldPlace } from "./plateau";
 import { mountLeadFollower } from "./lead-follower";
 import { GymRoamToast } from "./gym-roam-toast";
 import { GrowthGymHud } from "./growth-hud";
@@ -44,6 +47,7 @@ import {
   LeagueMobileWorldTask,
 } from "./mobile-field-shell";
 export function LeagueFieldRuntime({
+  place = "town",
   runtime,
   gymName,
   dialogue,
@@ -54,8 +58,12 @@ export function LeagueFieldRuntime({
   roam,
   stopRef,
   onTutorInteract,
+  onGatekeeperInteract,
+  onTravel,
   onExit,
 }: {
+  /** The town has the move tutor and the roaming gym leader; the plateau has the gatekeeper. */
+  place?: LeagueFieldPlace;
   runtime: LeagueRuntime;
   gymName?: string;
   dialogue?: ReactNode;
@@ -66,12 +74,16 @@ export function LeagueFieldRuntime({
   roam?: GymRoam;
   stopRef: RefObject<(() => void) | null>;
   onTutorInteract(): void;
+  onGatekeeperInteract?(): void;
+  /** The trainer stepped into an exit to the other map; true once the field is leaving. */
+  onTravel?(exit: WorldMapExitModel): boolean;
   onExit(): void;
 }) {
+  const plateau = place === "plateau";
   const mount = useRef<HTMLDivElement>(null);
   const resources = useMemo(() => {
     const model = injectedModel ?? createWorldMapModel(runtime.runtimeAssets.tilemap);
-    const collisionModel = withTutorNpc(model);
+    const collisionModel = plateau ? model : withTutorNpc(model);
     const frame = createWorldFrameStore();
     const ui = createWorldUiStore();
     return {
@@ -80,11 +92,17 @@ export function LeagueFieldRuntime({
       collisionModel,
       world: createWorldRuntime(collisionModel, frame),
       ui,
-      uiView: createLeagueWorldUiView(ui, LEAGUE_NURSE_MESSAGE_MS, runtime.locale),
+      uiView: createLeagueWorldUiView(
+        ui,
+        LEAGUE_NURSE_MESSAGE_MS,
+        runtime.locale,
+        // The town's area names follow coordinates, which mean nothing on the plateau.
+        plateau ? gatekeeperCopy(runtime.locale).place : undefined,
+      ),
       battle: battleStore,
       atlas: createWorldPlayerAtlasModel(runtime.runtimeAssets.playerAtlas.data),
     };
-  }, [runtime, injectedModel, battleStore]);
+  }, [runtime, injectedModel, battleStore, plateau]);
   const snapshot = useSyncExternalStore(
     resources.battle.subscribe,
     resources.battle.getSnapshot,
@@ -108,8 +126,8 @@ export function LeagueFieldRuntime({
     () => false,
   );
   useLayoutEffect(() => {
-    if (mount.current) return mountTutorNpc(mount.current);
-  }, []);
+    if (mount.current && !plateau) return mountTutorNpc(mount.current);
+  }, [plateau]);
   useEffect(() => {
     if (!mount.current) return;
     resetVirtualGamepad();
@@ -121,17 +139,28 @@ export function LeagueFieldRuntime({
       competitiveRoundsEnabled: false,
       persistResolvedWildBattles: true,
       battleExperiencePolicy: leagueWildExperiencePolicy(expMultiplierPermille),
-      fieldChallenger: createLeagueFieldChallenger({
-        gym: roam?.challenger,
-        tutorHint: tutorCopy(runtime.locale).name,
-        getPlayerPosition: () => resources.world.readLocalPlayer().position,
-        pauseField() {
-          game.pause();
-          roam?.setFieldActive(false);
-          resetVirtualGamepad();
-        },
-        onTutorInteract,
-      }),
+      fieldMapKey: LEAGUE_FIELD_MAP_KEYS[place],
+      // The plateau's gatekeeper stands where its map's Npcs layer puts him.
+      fieldChallenger: plateau
+        ? {
+            hint: gatekeeperCopy(runtime.locale).name,
+            onInteract() {
+              game.pause();
+              resetVirtualGamepad();
+              onGatekeeperInteract?.();
+            },
+          }
+        : createLeagueFieldChallenger({
+            gym: roam?.challenger,
+            tutorHint: tutorCopy(runtime.locale).name,
+            getPlayerPosition: () => resources.world.readLocalPlayer().position,
+            pauseField() {
+              game.pause();
+              roam?.setFieldActive(false);
+              resetVirtualGamepad();
+            },
+            onTutorInteract,
+          }),
       worldModel: resources.collisionModel,
       worldFrameStore: resources.frame,
       worldRuntime: resources.world,
@@ -181,10 +210,32 @@ export function LeagueFieldRuntime({
     };
     stopRef.current = stop;
     return stop;
-  }, [runtime, store, resources, expMultiplierPermille, roam, stopRef, onTutorInteract]);
+  }, [
+    runtime,
+    store,
+    resources,
+    expMultiplierPermille,
+    roam,
+    stopRef,
+    onTutorInteract,
+    onGatekeeperInteract,
+    place,
+    plateau,
+  ]);
   useEffect(() => roam?.setFieldActive(!battle && !talking), [roam, battle, talking]);
   useEffect(watchFieldFreezes, []);
   const followerActive = !battle && !talking;
+  const travelRef = useRef(onTravel);
+  travelRef.current = onTravel;
+  useEffect(() => {
+    if (!followerActive || !resources.model.exits.length) return;
+    let frame = requestAnimationFrame(function check() {
+      const exit = findLeagueFieldExit(resources.model, resources.world.readLocalPlayer().position);
+      if (exit && travelRef.current?.(exit)) return;
+      frame = requestAnimationFrame(check);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [resources, followerActive]);
   useLayoutEffect(() => {
     if (!mount.current || !followerActive) return;
     return mountLeadFollower({

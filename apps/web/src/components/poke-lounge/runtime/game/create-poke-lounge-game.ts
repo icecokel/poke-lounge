@@ -39,6 +39,8 @@ export interface PokeLoungeGameResult {
 
 export interface PokeLoungeGameOptions {
   fieldChallenger?: FieldChallengerOption;
+  /** See WorldSceneOptions.fieldMapKey. */
+  fieldMapKey?: string;
   persistResolvedWildBattles?: boolean;
   battleExperiencePolicy?: {
     experienceMultiplier: number;
@@ -115,6 +117,7 @@ export function createPokeLoungeGame(
 
   const worldController = new WorldController(gameStateStore, multiplayerRoom, {
     fieldChallenger: options.fieldChallenger,
+    fieldMapKey: options.fieldMapKey,
     competitiveRoundsEnabled: options.competitiveRoundsEnabled,
     roundDurationMs: options.roundDurationMs,
     keyboard,

@@ -49,7 +49,11 @@ import {
   createBattleUiStore,
   type BattleUiStore,
 } from "@/components/poke-lounge/runtime/game/battle/battle-ui-store";
-import { createWorldMapModel } from "@/components/poke-lounge/runtime/game/world/world-map-model";
+import {
+  createWorldMapModel,
+  type WorldMapExitModel,
+  type WorldMapModel,
+} from "@/components/poke-lounge/runtime/game/world/world-map-model";
 import { localizeGymName } from "./gym-name";
 import { BadgeFlow, BadgeMoveLearning } from "./badge-flow";
 import { nextGym, withGymNpc, gymFrameUrl } from "./gym-npc";
@@ -60,6 +64,14 @@ import { toTutorClock, type LeagueTutorLesson, type TutorClock } from "../api/tu
 import { TutorFlow } from "./tutor-flow";
 import { withTutorNpc } from "./tutor-npc";
 import { applyTutorLessons } from "./tutor-save";
+import { GatekeeperFlow } from "./gatekeeper-flow";
+import {
+  leagueFieldArrival,
+  leagueFieldPlace,
+  loadLeaguePlateau,
+  townBesidePlateau,
+  type LeagueFieldPlace,
+} from "./plateau";
 
 let preloadedGymFrames: HTMLImageElement[] = [];
 const subscribeAbsentStore = () => () => {};
@@ -133,7 +145,7 @@ function initialSave(
   };
 }
 export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
-  const { runtime, status, me, onExit } = props;
+  const { runtime, status, me, onExit, onEnterLeague } = props;
   const copy = growthCopy(runtime.locale);
   const exitRef = useRef(onExit);
   exitRef.current = onExit;
@@ -149,10 +161,17 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     remote: LeagueSaveEnvelope;
     tutorLessons: readonly LeagueTutorLesson[];
   } | null>(null);
-  const [stage, setStage] = useState<"field" | "dialogue" | "badge" | "tutor">("field");
+  const [stage, setStage] = useState<"field" | "dialogue" | "badge" | "tutor" | "gatekeeper">(
+    "field",
+  );
+  const [place, setPlace] = useState<LeagueFieldPlace>("town");
+  const [plateau, setPlateau] = useState<WorldMapModel | "failed" | null>(null);
+  const [plateauLoads, setPlateauLoads] = useState(0);
+  const plateauFailedAt = useRef(0);
   const [tutorVisits, setTutorVisits] = useState(0);
   const [tutorClock, setTutorClock] = useState<TutorClock>({ changeAt: 0, learned: false });
   const openTutor = useCallback(() => setStage("tutor"), []);
+  const openGatekeeper = useCallback(() => setStage("gatekeeper"), []);
   const closeTutor = () => {
     // The field runtime can pause but has no resume method.
     setTutorVisits(count => count + 1);
@@ -179,17 +198,18 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const gym = useMemo(() => nextGym(badges), [badges]);
   const timing = gymRoamTiming(status);
   const gymName = gym ? localizeGymName(gym.displayName, runtime.locale) : undefined;
-  const talking = stage === "tutor" || (stage === "dialogue" && gym !== null);
+  const talking =
+    stage === "tutor" || stage === "gatekeeper" || (stage === "dialogue" && gym !== null);
   const hint = gymName ? `${copy.gym} ${gymName}` : "";
   const onInteract = useCallback(() => {
     setStage("dialogue");
   }, []);
+  const town = useMemo(() => createWorldMapModel(runtime.runtimeAssets.tilemap), [runtime]);
   const { model, roam } = useMemo(() => {
-    const base = createWorldMapModel(runtime.runtimeAssets.tilemap);
-    if (!gym) return { model: base, roam: null };
-    const roam = createGymRoam({ model: withTutorNpc(base), gym, timing, hint, onInteract });
-    return { model: withGymNpc(base, roam.npc), roam };
-  }, [runtime, gym, timing, hint, onInteract]);
+    if (!gym) return { model: town, roam: null };
+    const roam = createGymRoam({ model: withTutorNpc(town), gym, timing, hint, onInteract });
+    return { model: withGymNpc(town, roam.npc), roam };
+  }, [town, gym, timing, hint, onInteract]);
   useEffect(() => {
     preloadedGymFrames = gym
       ? Array.from({ length: 16 }, (_, index) => {
@@ -203,6 +223,48 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const closed = useCallback(() => {
     exitRef.current("run-changed");
   }, []);
+  const sessionReady = !!session;
+  useEffect(() => {
+    if (!sessionReady) return;
+    let cancelled = false;
+    setPlateau(null);
+    loadLeaguePlateau().then(
+      model => !cancelled && setPlateau(model),
+      () => {
+        plateauFailedAt.current = Date.now();
+        if (!cancelled) setPlateau("failed");
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionReady, plateauLoads]);
+  useEffect(() => {
+    // Without its map the plateau cannot be shown; the trainer waits beside its exit instead.
+    if (!session || place !== "plateau" || plateau !== "failed") return;
+    session.store.setLocalPlayerPosition(townBesidePlateau(town));
+    setPlace("town");
+  }, [session, place, plateau, town]);
+  const travel = useCallback(
+    (exit: WorldMapExitModel) => {
+      const to = leagueFieldPlace(exit.target);
+      const destination = to === "town" ? town : to === "plateau" ? plateau : null;
+      // A trainer kept at the exit by a failed load tries again now and then.
+      if (destination === "failed" && Date.now() - plateauFailedAt.current > 10_000)
+        setPlateauLoads(count => count + 1);
+      if (!session || !to || !destination || destination === "failed") return false;
+      // Stopping the field records where it left the trainer; the arrival then replaces it.
+      stopFieldRef.current?.();
+      session.store.setLocalPlayerPosition(leagueFieldArrival(destination, exit, to));
+      setPlace(to);
+      return true;
+    },
+    [session, town, plateau],
+  );
+  const closeGatekeeper = () => {
+    setTutorVisits(count => count + 1);
+    setStage("field");
+  };
   const activate = useCallback(
     (
       save: LeagueSaveEnvelope,
@@ -213,9 +275,12 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
       const recovered = applyTutorLessons(save, tutorLessons);
       if (recovered !== save) storage.replace(recovered, true);
       setSaving("idle");
+      const store = createGameStateStore({ storage });
+      // A trainer who left the page on the plateau comes back there.
+      setPlace(leagueFieldPlace(store.getCurrentLocalPlayer().position.mapKey) ?? "town");
       setSession({
         storage,
-        store: createGameStateStore({ storage }),
+        store,
         battle: createBattleUiStore(),
         initialSaveTrigger: resolved ? "resolve" : "checkpoint",
       });
@@ -464,21 +529,41 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
             setStage("field");
           }}
         />
+      ) : place === "plateau" && !(plateau && plateau !== "failed") ? (
+        <p role="status" className="px-[14px]">
+          {copy.loading}
+        </p>
       ) : (
         <LeagueFieldRuntime
-          key={tutorVisits}
+          key={`${place}:${tutorVisits}`}
+          place={place}
           onTutorInteract={openTutor}
+          onGatekeeperInteract={openGatekeeper}
+          onTravel={travel}
           runtime={runtime}
-          gymName={gymName}
-          model={model}
-          roam={roam ?? undefined}
+          gymName={place === "town" ? gymName : undefined}
+          model={place === "plateau" && plateau && plateau !== "failed" ? plateau : model}
+          roam={place === "town" ? (roam ?? undefined) : undefined}
           stopRef={stopFieldRef}
           store={session.store}
           battleStore={session.battle}
           expMultiplierPermille={session.storage.getEnvelope().league.growth.expMultiplierPermille}
           onExit={() => onExit("home")}
           dialogue={
-            stage === "tutor" ? (
+            stage === "gatekeeper" ? (
+              <GatekeeperFlow
+                locale={runtime.locale}
+                status={status}
+                me={me}
+                save={session.storage.getEnvelope()}
+                confirmLabel={copy.confirm}
+                onEnter={() => {
+                  void primePokeLoungeAudio();
+                  onEnterLeague();
+                }}
+                onClose={closeGatekeeper}
+              />
+            ) : stage === "tutor" ? (
               <TutorFlow
                 session={session}
                 locale={runtime.locale}
