@@ -51,9 +51,10 @@ export function SiteGnbRoot({ children }: { children: ReactNode }) {
   );
   if (isDocumentPage(path)) return children;
   const config = registered ?? fallbackFor(path, locale);
+  // Keep the same wrapper either way: swapping it would remount the running game.
   return (
-    <div className={styles.root} data-site-gnb-root>
-      <SiteGnbBar locale={locale} config={config} />
+    <div className={config.hidden ? styles.rootHidden : styles.root} data-site-gnb-root>
+      {config.hidden ? null : <SiteGnbBar locale={locale} config={config} />}
       {children}
     </div>
   );

@@ -9,6 +9,8 @@ export type SiteGnbBack =
 
 /** What a screen shows in the site bar. Without `back` the bar shows the logo (first screen). */
 export interface SiteGnbConfig {
+  /** In-game screens (field, battle, league match) keep the whole screen: no bar at all. */
+  hidden?: boolean;
   back?: SiteGnbBack;
   parent?: string;
   current?: string;

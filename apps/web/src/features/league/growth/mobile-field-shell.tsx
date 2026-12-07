@@ -7,9 +7,11 @@ import {
   type ReactNode,
 } from "react";
 import {
+  MOBILE_PAD_VOLUME_BUTTON,
   MobileExploreDeck,
   MobileWorldScreen,
 } from "@/components/poke-lounge/mobile/mobile-game-shell";
+import { LeagueVolumeButton } from "../shell/league-volume";
 import { MobileBattleDeck } from "@/components/poke-lounge/mobile/mobile-battle-deck";
 import { bindMobileViewport } from "@/components/poke-lounge/mobile/mobile-viewport";
 import { GAME_FULLSCREEN_STATE_EVENT } from "@/components/poke-lounge/runtime/web-fullscreen";
@@ -26,6 +28,7 @@ import type { PokeLoungeCopy } from "@/components/poke-lounge/poke-lounge-copy";
 import type { GameStateStore } from "@/features/poke-lounge/contracts/game-state";
 
 import { cn } from "@/lib/utils";
+import { useSiteGnb } from "@/components/poke-lounge/ui/site-gnb";
 import { growthCopy } from "./copy";
 import {
   MOBILE_SHELL_BASE,
@@ -51,6 +54,8 @@ export function LeagueMobileFieldNotice({ children }: { children: ReactNode }) {
 
 export function LeagueMobileFieldShell({ children }: { children: ReactNode }) {
   const shell = useRef<HTMLDivElement>(null);
+  // The field and its battles are in game: no site bar while the shell is up.
+  useSiteGnb({ hidden: true }, 1);
   useLayoutEffect(() => {
     if (!shell.current) return;
     const binding = bindMobileViewport(shell.current, {
@@ -196,6 +201,9 @@ export function LeagueMobileExploreDock({
         copy={props.copy}
         input={virtualGamepadController}
         onAction={dispatch}
+        volume={
+          <LeagueVolumeButton locale={props.copy.locale} className={MOBILE_PAD_VOLUME_BUTTON} />
+        }
         activePokemon={activePokemon}
         interactStatus={interactStatus}
       />

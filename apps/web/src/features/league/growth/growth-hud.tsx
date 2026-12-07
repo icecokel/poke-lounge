@@ -2,11 +2,8 @@
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 import type { LeagueLocale, LeagueTestModeView } from "../contract";
-import { LeagueVolumeButton } from "../shell/league-volume";
 import { LeagueTestModeChip } from "../test-mode/banner";
 import { growthCopy, type GrowthCopy } from "./copy";
-import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "@/components/poke-lounge/ui/site-gnb";
-import { getSiteGnbCopy } from "@/components/poke-lounge/ui/site-gnb-copy";
 import type { LeagueSaveStorage } from "./league-save";
 import type { LeagueSaveSyncStatus } from "./server-save-sync";
 import type { GymBearing, GymRoam } from "./gym-roam";
@@ -130,10 +127,7 @@ export function GrowthMobileStatus({
   notice,
   onDismissNotice,
   inert,
-  place,
 }: GrowthStatusProps & {
-  /** Where the player is now, shown after "League ›" in the site bar. */
-  place: string;
   locale: LeagueLocale;
   test?: LeagueTestModeView;
   notice: string;
@@ -152,24 +146,13 @@ export function GrowthMobileStatus({
       : status === "error"
         ? copy.saveError
         : "";
-  const gnb = getSiteGnbCopy(locale);
-  // The field sits over the league frame, so it speaks for the site bar above the frame.
-  useSiteGnb(
-    {
-      back: { onClick: onExit, disabled: inert },
-      parent: gnb.league,
-      current: place,
-      actions: <LeagueVolumeButton locale={locale} className={SITE_GNB_ICON_BUTTON} />,
-    },
-    1,
-  );
   return (
     <header
       data-poke-lounge-play-status="true"
       inert={inert}
       aria-live="polite"
       className={cn(
-        "relative z-[70] grid grid-cols-[minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 border-b-2 border-[#17231c] bg-[#fffdf0] px-3 py-1.5 text-sm text-[#17231c] shadow-[inset_0_2px_0_#fffdf0,inset_0_-3px_0_#d7e6d7]",
+        "relative z-[70] grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 border-b-2 border-[#17231c] bg-[#fffdf0] px-3 py-1.5 text-sm text-[#17231c] shadow-[inset_0_2px_0_#fffdf0,inset_0_-3px_0_#d7e6d7]",
         compact &&
           "[@media(max-height:540px)]:min-h-12 [@media(max-height:540px)]:gap-y-0 [@media(max-height:540px)]:py-0",
       )}
@@ -184,6 +167,12 @@ export function GrowthMobileStatus({
       >
         {summary}
       </p>
+      <button
+        onClick={onExit}
+        className="row-span-2 min-h-11 rounded-[10px] border-2 border-[#17231c] bg-[#f8fbf0] px-2.5 text-xs font-black shadow-[0_2px_0_#17231c] active:translate-y-[2px] active:shadow-none"
+      >
+        {copy.home}
+      </button>
       <p
         className={cn(
           "flex min-w-0 flex-wrap gap-x-2 text-xs font-bold text-[#4a5b4d]",

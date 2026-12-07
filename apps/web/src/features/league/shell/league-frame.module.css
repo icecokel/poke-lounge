@@ -3,7 +3,8 @@
 .page {
   min-height: calc(100dvh - var(--site-gnb-height, 0px));
   /* The league route uses viewport-fit=cover; keep content clear of the notch and home bar. */
-  padding: 12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+  padding: max(12px, calc(env(safe-area-inset-top, 0px) - var(--site-gnb-height, 0px)))
+    max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
     max(12px, env(safe-area-inset-left));
   background: var(--rom-screen-background, var(--pl-color-ink));
 }
@@ -494,7 +495,8 @@
    leaves a portrait phone shorter than it is wide, which alone would match "landscape". */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
   .page {
-    padding: 12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    padding: max(12px, calc(env(safe-area-inset-top, 0px) - var(--site-gnb-height, 0px)))
+      max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
       max(12px, env(safe-area-inset-left));
   }
   .frame {
@@ -627,7 +629,8 @@
 
 @media (max-height: 700px) {
   .page {
-    padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    padding: max(8px, calc(env(safe-area-inset-top, 0px) - var(--site-gnb-height, 0px)))
+      max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
       max(8px, env(safe-area-inset-left));
   }
   .frame {
@@ -692,8 +695,8 @@
 }
 
 .page:has([data-screen="league-starter-selection"]) {
-  padding: 16px env(safe-area-inset-right) max(16px, env(safe-area-inset-bottom))
-    env(safe-area-inset-left);
+  padding: max(16px, calc(env(safe-area-inset-top, 0px) - var(--site-gnb-height, 0px)))
+    env(safe-area-inset-right) max(16px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
   background: #17201a;
 }
 

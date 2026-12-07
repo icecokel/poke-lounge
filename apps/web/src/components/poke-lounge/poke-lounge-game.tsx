@@ -1180,6 +1180,7 @@ export function PokeLoungeGame() {
             roomLeaveLabel,
             volumeAriaLabel,
             volumeLabel,
+            volumePercent,
           }}
         />
       ) : null}

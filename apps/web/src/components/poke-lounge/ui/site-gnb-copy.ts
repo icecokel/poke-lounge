@@ -12,15 +12,11 @@ type SiteGnbCopy = {
   error: string;
   lobby(code: string): string;
   field: string;
-  battle: string;
   league: string;
   records: string;
   account: string;
   leagueEntry: string;
   leagueChallenge: string;
-  gymBattle: string;
-  leaveBattleTitle: string;
-  leaveBattleDescription: string;
   leaveChallengeTitle: string;
   leaveChallengeDescription: string;
   leaveConfirm: string;
@@ -40,15 +36,11 @@ const copy: Record<PokeLoungeLocale, SiteGnbCopy> = {
     error: "오류",
     lobby: code => (code ? `대기실 ${code}` : "대기실"),
     field: "필드",
-    battle: "전투",
     league: "리그",
     records: "순위·기록",
     account: "계정",
     leagueEntry: "리그 입장",
     leagueChallenge: "리그 도전",
-    gymBattle: "체육관전",
-    leaveBattleTitle: "리그 홈으로 갈까요?",
-    leaveBattleDescription: "지금 하던 전투는 이어지지 않습니다.",
     leaveChallengeTitle: "리그 홈으로 갈까요?",
     leaveChallengeDescription:
       "도전은 그대로 남아 리그 홈의 '도전 이어 하기'로 돌아올 수 있습니다. 지금 경기는 선두 선택부터 다시 시작합니다.",
@@ -67,15 +59,11 @@ const copy: Record<PokeLoungeLocale, SiteGnbCopy> = {
     error: "Error",
     lobby: code => (code ? `Lobby ${code}` : "Lobby"),
     field: "Field",
-    battle: "Battle",
     league: "League",
     records: "Standings & records",
     account: "Account",
     leagueEntry: "Enter league",
     leagueChallenge: "League challenge",
-    gymBattle: "Gym battle",
-    leaveBattleTitle: "Go to League home?",
-    leaveBattleDescription: "The current battle will not continue.",
     leaveChallengeTitle: "Go to League home?",
     leaveChallengeDescription:
       "Your challenge stays open; use “Resume challenge” on League home to return. This match starts again from choosing your lead.",
@@ -94,15 +82,11 @@ const copy: Record<PokeLoungeLocale, SiteGnbCopy> = {
     error: "エラー",
     lobby: code => (code ? `待機室 ${code}` : "待機室"),
     field: "フィールド",
-    battle: "バトル",
     league: "リーグ",
     records: "順位・記録",
     account: "アカウント",
     leagueEntry: "リーグに入場",
     leagueChallenge: "リーグ挑戦",
-    gymBattle: "ジム戦",
-    leaveBattleTitle: "リーグホームへ戻りますか？",
-    leaveBattleDescription: "今のバトルは続きません。",
     leaveChallengeTitle: "リーグホームへ戻りますか？",
     leaveChallengeDescription:
       "挑戦はそのまま残り、リーグホームの「挑戦を再開」から戻れます。今の試合は先頭選びからやり直しになります。",

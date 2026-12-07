@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useSiteGnb } from "@/components/poke-lounge/ui/site-gnb";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -73,6 +74,14 @@ export function AttemptFlow({
     );
   }, [phase, onGuardChange]);
   useEffect(() => () => onGuardChange?.(null), [onGuardChange]);
+  // Matches, lead choice and results between them are in game; the site bar returns once
+  // the challenge has ended or stopped on an error.
+  useSiteGnb(
+    phase === "battle" || phase === "submitting" || phase === "loading" || phase === "result"
+      ? { hidden: true }
+      : null,
+    1,
+  );
   const current = attempt.current;
   const opponent = current ? attempt.opponents[current.index] : undefined;
   const judgedOpponent = pending ? attempt.opponents[pending.index] : undefined;

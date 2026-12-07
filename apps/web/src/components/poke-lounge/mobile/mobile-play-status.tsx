@@ -13,8 +13,6 @@ import {
 } from "../runtime/game/scenes/world-scene-hud";
 import { localizeRuntimeText } from "../runtime/game/i18n/runtime-game-localization";
 import { getMobileUiCopy } from "./mobile-ui-copy";
-import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "../ui/site-gnb";
-import { getSiteGnbCopy } from "../ui/site-gnb-copy";
 
 const noSubscription = () => () => {};
 const noState = () => null;
@@ -82,7 +80,6 @@ export function MobilePlayStatus({
   competitive = false,
   activeScene,
   onMenu,
-  onBack,
 }: {
   copy: PokeLoungeCopy;
   gameStateStore?: GameStateStore;
@@ -90,8 +87,6 @@ export function MobilePlayStatus({
   competitive?: boolean;
   activeScene: "world" | "battle" | null;
   onMenu(): void;
-  /** The game's existing leave flow; the site bar never leaves a room by itself. */
-  onBack(): void;
 }) {
   // Select only the deadline: the battle store publishes on every animation frame.
   const turnEndsAtMs = useSyncExternalStore(
@@ -107,24 +102,6 @@ export function MobilePlayStatus({
   const [now, setNow] = useState(Date.now);
   const deadline = activeScene === "battle" ? turnEndsAtMs : null;
   const text = getMobileUiCopy(copy.locale);
-  const gnb = getSiteGnbCopy(copy.locale);
-  useSiteGnb({
-    back: { onClick: onBack },
-    parent: gnb.lounge,
-    current: activeScene === "battle" ? gnb.battle : gnb.field,
-    actions: (
-      <button
-        type="button"
-        className={SITE_GNB_ICON_BUTTON}
-        onClick={onMenu}
-        aria-label={copy.settingsOpenLabel}
-        title={copy.settingsOpenLabel}
-        data-poke-lounge-mobile-menu="true"
-      >
-        <Menu size={22} aria-hidden="true" />
-      </button>
-    ),
-  });
   useEffect(() => {
     if (deadline == null) return;
     const timer = window.setInterval(
@@ -159,6 +136,15 @@ export function MobilePlayStatus({
                 : copy.connectionDisconnected}
           </span>
         ) : null}
+        <button
+          type="button"
+          className="grid min-h-12 min-w-12 shrink-0 touch-manipulation place-items-center border-0 bg-transparent p-2 font-bold focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3"
+          onClick={onMenu}
+          aria-label={copy.settingsOpenLabel}
+          data-poke-lounge-mobile-menu="true"
+        >
+          <Menu size={24} />
+        </button>
       </div>
     </header>
   );

@@ -5,6 +5,11 @@
   padding-top: var(--site-gnb-height);
 }
 
+/* In game: no bar, and every offset that subtracts the bar falls back to zero. */
+.rootHidden {
+  --site-gnb-height: 0px;
+}
+
 .bar {
   position: fixed;
   z-index: 75;
