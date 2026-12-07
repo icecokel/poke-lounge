@@ -35,6 +35,19 @@ export interface WorldCanopyModel {
   rootY: number;
 }
 
+/**
+ * A way off this map into another (the `Worlds` layer): stepping into the rectangle leads to the
+ * map `target`, at its spawn point `spawnPoint`. A field that does not know `target` ignores it.
+ */
+export interface WorldMapExitModel {
+  target: string;
+  spawnPoint: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface WorldMapModel {
   canopies: WorldCanopyModel[];
   collisionBounds: ReadonlyMap<
@@ -42,6 +55,7 @@ export interface WorldMapModel {
     { left: number; top: number; right: number; bottom: number }
   >;
   collisionGids: ReadonlySet<number>;
+  exits: WorldMapExitModel[];
   /** Water tiles ("x,y") that can be fished in from a neighbouring tile. */
   fishingCoordinates: ReadonlySet<string>;
   height: number;
@@ -115,7 +129,14 @@ interface TiledTileset {
 
 const TILE_LAYER_NAMES = ["Below Player", "World", "Above Player", "Ground Leaves"] as const;
 
-export function createWorldMapModel(value: unknown): WorldMapModel {
+/**
+ * `tilesetUrl` names the tileset picture of a map other than the season's town map, whose own
+ * tileset path is relative to where the map file lies.
+ */
+export function createWorldMapModel(
+  value: unknown,
+  { tilesetUrl = FIELD_MAP.tilesetUrl }: { tilesetUrl?: string } = {},
+): WorldMapModel {
   const map = asRecord(value, "world map");
   const width = readPositiveInteger(map.width, "world map width");
   const height = readPositiveInteger(map.height, "world map height");
@@ -130,7 +151,7 @@ export function createWorldMapModel(value: unknown): WorldMapModel {
   const tilesetModel = {
     columns: readPositiveInteger(tileset.columns, "world map tileset columns"),
     firstGid,
-    imageUrl: FIELD_MAP.tilesetUrl,
+    imageUrl: tilesetUrl,
     margin: readNonNegativeInteger(tileset.margin, "world map tileset margin"),
     spacing: readNonNegativeInteger(tileset.spacing, "world map tileset spacing"),
     tileHeight: readPositiveInteger(tileset.tileheight, "world map tileset tile height"),
@@ -244,6 +265,25 @@ export function createWorldMapModel(value: unknown): WorldMapModel {
       ];
     }),
   );
+  // A map without a Worlds layer has no exits. Only the League field follows them, so an exit it
+  // cannot read is left out rather than failing the map for everyone.
+  const exitLayer = layers.find(function findItem(layer) {
+    return layer.name === "Worlds" && layer.type === "objectgroup";
+  });
+  const exits = (
+    Array.isArray(exitLayer?.objects) ? (exitLayer.objects as TiledObject[]) : []
+  ).flatMap(function mapItem(object) {
+    const spawnPoint = Array.isArray(object.properties)
+      ? readOptionalProperty(readProperties(object.properties), "spawnPoint")
+      : null;
+    const { name, x, y, width, height } = object;
+    return typeof name === "string" &&
+      name &&
+      spawnPoint &&
+      [x, y, width, height].every(n => typeof n === "number" && Number.isFinite(n))
+      ? [{ target: name, spawnPoint, x, y, width, height } as WorldMapExitModel]
+      : [];
+  });
   const collisionGids = new Set<number>();
   const tileCollisionBounds = new Map<
     number,
@@ -295,6 +335,7 @@ export function createWorldMapModel(value: unknown): WorldMapModel {
     canopies,
     collisionBounds,
     collisionGids,
+    exits,
     fishingCoordinates,
     height,
     heightInPixels: height * tileHeight,

@@ -26,7 +26,6 @@ export function LeagueHome({
   standings,
   versionMismatch,
   onGrowth,
-  onEntry,
   onResume,
   onRecords,
   onRefresh,
@@ -39,7 +38,6 @@ export function LeagueHome({
   standings: StandingsView;
   versionMismatch: boolean;
   onGrowth(): void;
-  onEntry(): void;
   onResume(): void;
   onRecords(): void;
   onRefresh(): void;
@@ -125,11 +123,11 @@ export function LeagueHome({
           : canEnter
             ? leagueText(
                 locale,
-                `배지 ${requiredBadges}개를 다 모았구나! 이제 리그에 도전할 수 있어!`,
+                `배지 ${requiredBadges}개를 다 모았구나! 필드 동쪽 리그 고원의 문지기를 찾아가 봐!`,
                 requiredBadges === 1
-                  ? "You earned the badge! You can now take on the League!"
-                  : `All ${requiredBadges} badges! You can now take on the League!`,
-                `バッジ${requiredBadges}個そろったね！リーグに挑戦できるよ！`,
+                  ? "You earned the badge! Visit the gatekeeper on the League Plateau, east of the field!"
+                  : `All ${requiredBadges} badges! Visit the gatekeeper on the League Plateau, east of the field!`,
+                `バッジ${requiredBadges}個そろったね！フィールドの東、リーグ高原の門番を訪ねてみよう！`,
               )
             : activeRun && cooldownSeconds > 0 && (me.run?.badges ?? 0) >= requiredBadges
               ? leagueText(
@@ -155,7 +153,7 @@ export function LeagueHome({
   const clock = formatClock(seconds);
   const growthButton = me.run?.status !== "challenging" && (
     <PixelButton
-      className={canEnter ? styles.secondary : styles.primary}
+      className={activeAttempt ? styles.secondary : styles.primary}
       disabled={!activeRun && phase !== "open"}
       onClick={onGrowth}
     >
@@ -163,18 +161,10 @@ export function LeagueHome({
       <ChevronRight size={18} aria-hidden="true" />
     </PixelButton>
   );
-  const challengeButton = activeAttempt ? (
+  // Entering the League happens in the field, at the plateau's gatekeeper; home only resumes.
+  const resumeButton = activeAttempt && (
     <PixelButton className={styles.primary} disabled={versionMismatch} onClick={onResume}>
       {text.resume}
-      <ChevronRight size={18} aria-hidden="true" />
-    </PixelButton>
-  ) : (
-    <PixelButton
-      className={canEnter ? styles.primary : styles.secondary}
-      disabled={!canEnter}
-      onClick={onEntry}
-    >
-      {text.enter}
       <ChevronRight size={18} aria-hidden="true" />
     </PixelButton>
   );
@@ -226,18 +216,12 @@ export function LeagueHome({
             </span>
           </p>
           <div className={styles.actions}>
-            {canEnter ? (
-              <>
-                {challengeButton}
-                {growthButton}
-              </>
-            ) : (
-              <>
-                {activeAttempt ? challengeButton : growthButton}
-                {activeAttempt ? growthButton : challengeButton}
-              </>
-            )}
+            {resumeButton}
+            {growthButton}
           </div>
+          {activeRun && !activeAttempt && !versionMismatch && phase === "open" && (
+            <p className={styles.hint}>{text.gatekeeperGuide}</p>
+          )}
           {!canEnter && !activeAttempt && (
             <p className={styles.hint} role={cooldownSeconds > 0 ? "timer" : undefined}>
               {versionMismatch

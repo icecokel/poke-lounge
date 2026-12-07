@@ -11,6 +11,11 @@ export type FieldSeason = {
   tilesetUrl: string;
   grassTilesUrl: string;
   grassStepUrl: string;
+  /**
+   * The League Plateau, a second map reached through the town map's "league-plateau" exit (its
+   * `Worlds` layer). Only the League field goes there; elsewhere the exit is a closed map edge.
+   */
+  leaguePlateau: { mapUrl: string; tilesetUrl: string };
 };
 
 /** A season with no entry here has no map yet and shows FIELD_SEASON_FALLBACK's instead. */
@@ -22,6 +27,10 @@ export const FIELD_SEASONS: Partial<Record<FieldSeasonId, FieldSeason>> = {
     tilesetUrl: "/assets/poke-lounge/world/autumn-forest-32px-extruded.png",
     grassTilesUrl: "/assets/poke-lounge/world/autumn-forest-grass.png",
     grassStepUrl: "/assets/poke-lounge/world/original-rice/14-tall-golden-grass-step.png",
+    leaguePlateau: {
+      mapUrl: "/maps/pokemmo-reference/league-plateau-autumn.json",
+      tilesetUrl: "/assets/poke-lounge/world/league-plateau/autumn-atlas.png",
+    },
   },
   winter: {
     mapUrl: "/maps/pokemmo-reference/winter-town.json",
@@ -30,6 +39,10 @@ export const FIELD_SEASONS: Partial<Record<FieldSeasonId, FieldSeason>> = {
     tilesetUrl: "/assets/poke-lounge/world/winter/town-atlas.png",
     grassTilesUrl: "/assets/poke-lounge/world/winter/snow-grass-atlas.png",
     grassStepUrl: "/assets/poke-lounge/world/winter/snow-grass-step.png",
+    leaguePlateau: {
+      mapUrl: "/maps/pokemmo-reference/league-plateau-winter.json",
+      tilesetUrl: "/assets/poke-lounge/world/league-plateau/winter-atlas.png",
+    },
   },
 };
 

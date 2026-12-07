@@ -120,6 +120,7 @@ export interface LeagueGrowthScreenProps {
   me: MeView;
   JudgedBattle: ComponentType<LeagueJudgedBattleProps>; // 셸(F5a)이 LeagueJudgedBattle을 넘긴다
   onExit(reason: "home" | "run-changed"): void; // 홈으로. run-changed면 셸이 /me를 다시 읽음
+  onEnterLeague(): void; // 리그 고원 문지기에게 "도전한다"를 고르면 입장 화면으로
 }
 export type LeagueEntryClaimResult =
   | {

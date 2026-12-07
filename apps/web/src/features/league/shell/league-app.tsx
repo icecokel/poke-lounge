@@ -358,7 +358,6 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
             standings={standings}
             versionMismatch={mismatch}
             onGrowth={() => void open("growth")}
-            onEntry={() => void open("entry")}
             onResume={() => void boot()}
             onRecords={() => setScreen("records")}
             onRefresh={() => home()}
@@ -384,6 +383,7 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
             me={me}
             JudgedBattle={JudgedBattle}
             onExit={() => home()}
+            onEnterLeague={() => void open("entry")}
           />
         )}
         {screen === "entry" && runtime && me?.run && (

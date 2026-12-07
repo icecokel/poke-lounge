@@ -125,6 +125,11 @@ const messages = {
   ],
   resume: ["도전 이어 하기", "Resume challenge", "挑戦を再開"],
   enter: ["리그 입장", "Enter league", "リーグに入場"],
+  gatekeeperGuide: [
+    "리그 입장은 필드 동쪽 끝으로 나가 리그 고원의 문지기에게 말을 걸어서 합니다.",
+    "To enter the League, leave the field by its east edge and talk to the gatekeeper on the League Plateau.",
+    "リーグへの入場は、フィールドの東の端から出て、リーグ高原の門番に話しかけて行います。",
+  ],
   grow: ["성장 시작", "Start training", "育成を開始"],
   continueGrowth: ["성장 계속", "Continue training", "育成を続ける"],
   unnamed: ["이름 없음", "No name", "名前なし"],

@@ -98,6 +98,11 @@ export interface FieldChallengerOption {
 
 export interface WorldSceneOptions {
   fieldChallenger?: FieldChallengerOption;
+  /**
+   * The map the saved position belongs to, when `worldModel` is not the town map (the League
+   * Plateau). A saved position on another map is not restored here.
+   */
+  fieldMapKey?: string;
   competitiveRoundsEnabled?: boolean;
   roundDurationMs?: number;
   keyboard: RuntimeKeyboard;
@@ -340,7 +345,7 @@ export class WorldController {
     const persistedSpawnPosition = !data.spawnPosition
       ? resolvePersistedWorldSpawn(
           this.gameStateStore.getCurrentLocalPlayer().position,
-          FIELD_MAP.key,
+          this.options.fieldMapKey ?? FIELD_MAP.key,
           this.options.worldModel,
         )
       : null;
@@ -1261,7 +1266,7 @@ export class WorldController {
   private persistLocalPlayerPositionIfChanged(): boolean {
     const position = this.options.worldRuntime.readLocalPlayer().position;
     const nextPosition = {
-      mapKey: FIELD_MAP.key,
+      mapKey: this.options.fieldMapKey ?? FIELD_MAP.key,
       x: Math.round(position.x),
       y: Math.round(position.y),
       facing: this.facing,
