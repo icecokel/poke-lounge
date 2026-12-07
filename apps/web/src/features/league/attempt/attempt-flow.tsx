@@ -39,10 +39,13 @@ export function AttemptFlow({
   runtime,
   initial,
   onHome,
+  onGuardChange,
 }: {
   runtime: LeagueRuntime;
   initial: AttemptView;
   onHome(error?: unknown): void;
+  /** How the site bar's back button must treat this phase: ask first, wait, or just leave. */
+  onGuardChange?(guard: "confirm" | "busy" | null): void;
 }) {
   const locale = runtime.locale;
   const text = getLeagueCopy(locale);
@@ -60,6 +63,16 @@ export function AttemptFlow({
   const rejected = useRef(0);
   const sending = useRef(false);
   const blocked = useRateLimitCooldown(error);
+  useEffect(() => {
+    onGuardChange?.(
+      phase === "battle"
+        ? "confirm"
+        : phase === "submitting" || phase === "loading"
+          ? "busy"
+          : null,
+    );
+  }, [phase, onGuardChange]);
+  useEffect(() => () => onGuardChange?.(null), [onGuardChange]);
   const current = attempt.current;
   const opponent = current ? attempt.opponents[current.index] : undefined;
   const judgedOpponent = pending ? attempt.opponents[pending.index] : undefined;

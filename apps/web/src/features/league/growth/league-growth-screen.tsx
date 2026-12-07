@@ -60,6 +60,18 @@ import { nextGym, withGymNpc, gymFrameUrl } from "./gym-npc";
 import { createGymRoam, gymRoamTiming } from "./gym-roam";
 import { GymDialogue } from "./gym-dialogue";
 import { growthCopy } from "./copy";
+import { getSiteGnbCopy } from "@/components/poke-lounge/ui/site-gnb-copy";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import frame from "../shell/league-frame.module.css";
 import { toTutorClock, type LeagueTutorLesson, type TutorClock } from "../api/tutor";
 import { TutorFlow } from "./tutor-flow";
 import { withTutorNpc } from "./tutor-npc";
@@ -200,6 +212,10 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const gymName = gym ? localizeGymName(gym.displayName, runtime.locale) : undefined;
   const talking =
     stage === "tutor" || stage === "gatekeeper" || (stage === "dialogue" && gym !== null);
+  // The site bar leaves the field at once, but asks before abandoning a battle.
+  const [leaveBattle, setLeaveBattle] = useState(false);
+  const inBattle = stage === "badge" || battleActive;
+  const gnb = getSiteGnbCopy(runtime.locale);
   const hint = gymName ? `${copy.gym} ${gymName}` : "";
   const onInteract = useCallback(() => {
     setStage("dialogue");
@@ -506,13 +522,33 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
         copy={copy}
         status={saving}
         nextGym={gymName}
-        onExit={() => onExit("home")}
+        onExit={() => (inBattle ? setLeaveBattle(true) : onExit("home"))}
+        place={stage === "badge" ? gnb.gymBattle : battleActive ? gnb.battle : gnb.field}
         locale={runtime.locale}
         test={status.test}
         notice={notice}
         inert={talking}
         onDismissNotice={() => setNotice("")}
       />
+      <AlertDialog open={leaveBattle && inBattle} onOpenChange={setLeaveBattle}>
+        <AlertDialogContent className={frame.dialog}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{gnb.leaveBattleTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{gnb.leaveBattleDescription}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{gnb.stay}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setLeaveBattle(false);
+                onExit("home");
+              }}
+            >
+              {gnb.leaveConfirm}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {stage === "badge" ? (
         <BadgeFlow
           session={session}

@@ -17,6 +17,7 @@ export function PokeLoungeGameFrame({
   roomShareStatus,
   runtimeState,
   onOpenSettings,
+  onExitRequest,
   onRoomShare,
   onResultLobby,
   onResultNewGame,
@@ -27,6 +28,7 @@ export function PokeLoungeGameFrame({
   roomShareStatus: "idle" | "success" | "error";
   runtimeState: PokeLoungeRuntimeState;
   onOpenSettings(): void;
+  onExitRequest(): void;
   onRoomShare(): void;
   onResultLobby(): void;
   onResultNewGame(): void;
@@ -109,6 +111,7 @@ export function PokeLoungeGameFrame({
         >
           <PokeLoungeRuntimeScreen
             onOpenSettings={onOpenSettings}
+            onExitRequest={onExitRequest}
             roomShareAvailable={roomShareAvailable}
             roomShareLabel={roomShareLabel}
             state={runtimeState}
@@ -124,6 +127,7 @@ export function PokeLoungeGameFrame({
             >
               <PokeLoungeRuntimeScreen
                 onOpenSettings={onOpenSettings}
+                onExitRequest={onExitRequest}
                 roomShareAvailable={roomShareAvailable}
                 roomShareLabel={roomShareLabel}
                 state={runtimeState}

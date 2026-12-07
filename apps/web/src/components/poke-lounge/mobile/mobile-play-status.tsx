@@ -13,6 +13,8 @@ import {
 } from "../runtime/game/scenes/world-scene-hud";
 import { localizeRuntimeText } from "../runtime/game/i18n/runtime-game-localization";
 import { getMobileUiCopy } from "./mobile-ui-copy";
+import { SITE_GNB_ICON_BUTTON, SiteGnb } from "../ui/site-gnb";
+import { getSiteGnbCopy } from "../ui/site-gnb-copy";
 
 const noSubscription = () => () => {};
 const noState = () => null;
@@ -80,6 +82,7 @@ export function MobilePlayStatus({
   competitive = false,
   activeScene,
   onMenu,
+  onBack,
 }: {
   copy: PokeLoungeCopy;
   gameStateStore?: GameStateStore;
@@ -87,6 +90,8 @@ export function MobilePlayStatus({
   competitive?: boolean;
   activeScene: "world" | "battle" | null;
   onMenu(): void;
+  /** The game's existing leave flow; the bar never leaves a room by itself. */
+  onBack(): void;
 }) {
   // Select only the deadline: the battle store publishes on every animation frame.
   const turnEndsAtMs = useSyncExternalStore(
@@ -102,6 +107,7 @@ export function MobilePlayStatus({
   const [now, setNow] = useState(Date.now);
   const deadline = activeScene === "battle" ? turnEndsAtMs : null;
   const text = getMobileUiCopy(copy.locale);
+  const gnb = getSiteGnbCopy(copy.locale);
   useEffect(() => {
     if (deadline == null) return;
     const timer = window.setInterval(
@@ -111,41 +117,48 @@ export function MobilePlayStatus({
     return () => window.clearInterval(timer);
   }, [deadline]);
   return (
-    <header
-      className="flex min-h-12 items-center justify-between gap-3 border-b-2 border-[#17231c] bg-[linear-gradient(#fffdf0_55%,#d7e6d7_55%)] px-3 text-[#17231c] shadow-[inset_0_2px_0_#fffdf0]"
-      data-poke-lounge-play-status="true"
-    >
-      {deadline != null ? (
-        <span className="text-sm font-bold tabular-nums" role="timer" aria-live="off">
-          {text.timeLeft(Math.max(0, Math.ceil((deadline - now) / 1000)))}
-        </span>
-      ) : competitive ? (
-        <MobileGameSummary copy={copy} gameStateStore={gameStateStore} competitive />
-      ) : (
-        <span className="min-w-0 text-sm leading-[1.4] whitespace-pre-line [overflow-wrap:anywhere]">
-          Poke Lounge
-        </span>
-      )}
-      <div className="flex shrink-0 items-center gap-2">
-        {competitive && connectionStatus ? (
-          <span className="max-w-28 text-right text-xs leading-snug" role="status">
+    <SiteGnb
+      locale={copy.locale}
+      tone="night"
+      back={{ onClick: onBack }}
+      parent={gnb.lounge}
+      current={activeScene === "battle" ? gnb.battle : gnb.field}
+      detail={
+        competitive && connectionStatus ? (
+          <span role="status">
             {connectionStatus === "online"
               ? copy.connectionConnected
               : connectionStatus === "connecting"
                 ? copy.connectionConnecting
                 : copy.connectionDisconnected}
           </span>
-        ) : null}
-        <button
-          type="button"
-          className="grid min-h-12 min-w-12 shrink-0 touch-manipulation place-items-center border-0 bg-transparent p-2 font-bold focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3"
-          onClick={onMenu}
-          aria-label={copy.settingsOpenLabel}
-          data-poke-lounge-mobile-menu="true"
+        ) : null
+      }
+      data-poke-lounge-play-status="true"
+    >
+      {deadline != null ? (
+        <span
+          className="text-right text-[13px] leading-[1.35] font-black tabular-nums"
+          role="timer"
+          aria-live="off"
         >
-          <Menu size={24} />
-        </button>
-      </div>
-    </header>
+          {text.timeLeft(Math.max(0, Math.ceil((deadline - now) / 1000)))}
+        </span>
+      ) : competitive ? (
+        <span className="max-w-[46cqi] text-right text-xs leading-[1.35] font-bold tabular-nums [&>span]:text-[12px]">
+          <MobileGameSummary copy={copy} gameStateStore={gameStateStore} competitive />
+        </span>
+      ) : null}
+      <button
+        type="button"
+        className={SITE_GNB_ICON_BUTTON}
+        onClick={onMenu}
+        aria-label={copy.settingsOpenLabel}
+        title={copy.settingsOpenLabel}
+        data-poke-lounge-mobile-menu="true"
+      >
+        <Menu size={22} aria-hidden="true" />
+      </button>
+    </SiteGnb>
   );
 }

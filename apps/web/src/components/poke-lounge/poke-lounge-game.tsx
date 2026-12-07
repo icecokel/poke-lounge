@@ -1140,6 +1140,7 @@ export function PokeLoungeGame() {
         onOpenSettings={function handleOpenSettings() {
           return setSettingsOpen(true);
         }}
+        onExitRequest={handleGameExitRequest}
         onRoomShare={handleRoomShare}
         onResultLobby={handleFinalResultLobby}
         onResultNewGame={handleFinalResultNewGame}

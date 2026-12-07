@@ -8,14 +8,19 @@ import type { StarterPokemon } from "../../types";
 import type { PokeLoungeRuntimeState } from "../game-page-state";
 import { playPokeLoungeSfx, primePokeLoungeAudio } from "../audio/poke-lounge-audio";
 import { getStarterSelectionCopy } from "./starter-selection-copy";
+import { SiteGnb } from "../../../ui/site-gnb";
+import { getSiteGnbCopy } from "../../../ui/site-gnb-copy";
 
 export function StarterSelectionScreen({
   copy,
   state,
+  onExitRequest,
 }: {
   copy: PokeLoungeCopy;
   state: Extract<PokeLoungeRuntimeState, { phase: "starter" }>;
+  onExitRequest?: () => void;
 }) {
+  const gnb = getSiteGnbCopy(copy.locale);
   const text = getStarterSelectionCopy(copy.locale);
   const starters = state.bootstrap.starters;
   const [selectedId, setSelectedId] = useState(starters[0]?.id ?? "");
@@ -81,7 +86,18 @@ export function StarterSelectionScreen({
   };
 
   return (
-    <section className={`${styles.screen} absolute inset-0`} data-screen="starter-selection">
+    <section
+      className={`${styles.screen} ${styles.withGnb} absolute inset-0`}
+      data-screen="starter-selection"
+    >
+      <SiteGnb
+        locale={copy.locale}
+        tone="night"
+        className={styles.gnb}
+        back={onExitRequest ? { onClick: onExitRequest } : undefined}
+        parent={gnb.lounge}
+        current={gnb.starter}
+      />
       <StarterSelectionPanel
         copy={copy}
         starters={starters}

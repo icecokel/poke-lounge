@@ -226,6 +226,10 @@ export function MobileGameShell({
               resetVirtualGamepad();
               onOpenSettings();
             }}
+            onBack={() => {
+              worldInput.reset();
+              settings.onExit();
+            }}
           />
           <section
             className="relative z-40 grid min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden border-t-2 border-[rgb(23_35_28_/_66%)] bg-[radial-gradient(circle_at_12%_20%,rgb(255_255_255_/_54%)_0_1px,transparent_1.5px),linear-gradient(180deg,#e9f1df_0%,#d6e5d1_100%)] bg-[length:12px_12px,auto] text-[#17201a] [container-name:poke-controller] [container-type:inline-size]"

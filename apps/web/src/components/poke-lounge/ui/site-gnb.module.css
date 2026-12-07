@@ -1,0 +1,219 @@
+/* Site-wide top bar. Same height and button shape on every screen; only the surface changes. */
+
+.bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 3px 10px 3px 8px;
+  font-family: var(--pl-font-game);
+  word-break: keep-all;
+}
+
+/* Colours are variables so a host screen can switch a bar to the night tone in CSS alone. */
+.paper {
+  --gnb-surface: var(--pl-color-surface-raised);
+  --gnb-rule: var(--pl-color-shadow);
+  --gnb-rule-inner: var(--pl-color-surface-muted);
+  --gnb-text: var(--pl-color-ink);
+  --gnb-muted: var(--pl-color-ink-muted);
+  --gnb-separator: var(--pl-color-shadow);
+  --gnb-button: var(--pl-color-surface-raised);
+  --gnb-button-hover: var(--pl-color-gold-soft);
+  --gnb-button-disabled: var(--pl-color-surface-muted);
+  --gnb-button-edge: var(--pl-color-ink);
+  --gnb-button-text: var(--pl-color-ink);
+  --gnb-button-inset: rgb(255 255 255 / 72%);
+  --gnb-focus: var(--pl-color-focus);
+}
+
+.night,
+:global([data-site-gnb-host]):has([data-screen="league-starter-selection"]) > .paper {
+  --gnb-surface: transparent;
+  --gnb-rule: transparent;
+  --gnb-rule-inner: transparent;
+  --gnb-text: var(--pl-color-surface);
+  --gnb-muted: rgb(245 242 216 / 66%);
+  --gnb-separator: rgb(245 242 216 / 40%);
+  --gnb-button: #2c3b32;
+  --gnb-button-hover: #36493d;
+  --gnb-button-disabled: #26302a;
+  --gnb-button-edge: #0d1310;
+  --gnb-button-text: var(--pl-color-surface-raised);
+  --gnb-button-inset: rgb(255 253 240 / 14%);
+  --gnb-focus: var(--pl-color-gold);
+}
+
+.paper,
+.night {
+  border-bottom: 2px solid var(--gnb-rule);
+  background: var(--gnb-surface);
+  box-shadow: inset 0 -2px 0 var(--gnb-rule-inner);
+  color: var(--gnb-text);
+}
+
+.night {
+  border-bottom: 0;
+}
+
+/* Back and trailing icon buttons: the PixelButton face at a fixed 40px square. */
+.bar .icon {
+  position: relative;
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  flex: none;
+  place-items: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--gnb-button-edge);
+  border-radius: 4px;
+  background: var(--gnb-button);
+  box-shadow:
+    0 3px 0 var(--gnb-button-edge),
+    inset 0 0 0 1px var(--gnb-button-inset);
+  color: var(--gnb-button-text);
+  font: inherit;
+  font-weight: 900;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background var(--pl-motion-press, 80ms),
+    translate var(--pl-motion-press, 80ms),
+    box-shadow var(--pl-motion-press, 80ms);
+}
+
+/* 40px face, 48px touch target. */
+.bar .icon::after {
+  position: absolute;
+  inset: -4px;
+  content: "";
+}
+
+.bar .icon:hover {
+  background: var(--gnb-button-hover);
+}
+
+.bar .icon:active:not(:disabled) {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--gnb-button-edge);
+}
+
+.bar .icon:focus-visible {
+  outline: 3px solid var(--gnb-focus);
+  outline-offset: 2px;
+}
+
+.bar .icon:disabled {
+  cursor: default;
+  background: var(--gnb-button-disabled);
+  box-shadow: none;
+  color: var(--gnb-muted);
+  opacity: 0.68;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+.logo {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 2px solid var(--pl-color-ink);
+  border-radius: 50%;
+  background: linear-gradient(
+    to bottom,
+    var(--pl-color-gold) 0 44%,
+    var(--pl-color-ink) 44% 56%,
+    var(--pl-color-surface-raised) 56% 100%
+  );
+  box-shadow: 0 2px 0 rgb(36 49 59 / 32%);
+}
+
+.logo::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  translate: -50% -50%;
+  border: 2px solid var(--pl-color-ink);
+  border-radius: 50%;
+  background: var(--pl-color-surface-raised);
+  content: "";
+}
+
+.main {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.location {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* The parent gives way first; the current place keeps its words as long as it can. */
+.parent {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--gnb-muted);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+
+.separator {
+  flex: none;
+  color: var(--gnb-separator);
+}
+
+.current {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+
+.current:focus {
+  outline: none;
+}
+
+.detail {
+  min-width: 0;
+  color: var(--gnb-muted);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.trailing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

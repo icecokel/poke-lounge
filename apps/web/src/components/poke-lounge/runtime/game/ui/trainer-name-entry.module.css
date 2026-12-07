@@ -15,15 +15,9 @@
   animation: arrive 240ms ease-out both;
 }
 
+/* The site bar; its look comes from site-gnb.module.css. */
 .brand {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 16px;
-  background: var(--pl-color-surface-raised);
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.16em;
+  flex: none;
 }
 
 .scene {
@@ -34,7 +28,7 @@
   justify-items: center;
   align-content: center;
   overflow: hidden;
-  border-block: 2px solid var(--pl-color-shadow);
+  border-bottom: 2px solid var(--pl-color-shadow);
   background: var(--pl-color-gold-soft);
 }
 
@@ -105,7 +99,7 @@
   padding: 16px;
 }
 
-.form > :not(.back):not(.submit) {
+.form > :not(.submit) {
   grid-column: 1 / -1;
 }
 
@@ -246,23 +240,12 @@
   content: "▶";
 }
 
-.back.back {
-  justify-self: start;
-  min-height: 44px;
-  padding: 6px 12px 6px 8px;
-  font-family: inherit;
-  font-size: 13px;
-}
-
 /* Local test mode shows no choices; keep the box inside the panel. */
 .dialogue:last-child {
   margin-bottom: 12px;
 }
 
 @media (max-height: 700px) {
-  .brand {
-    padding: 4px 12px;
-  }
   .scene {
     min-height: 96px;
     flex: 1;
@@ -298,9 +281,9 @@
   }
   .introduction[data-entry-step="league"] .scene {
     flex-grow: 0;
-    /* The league header is one brand row taller than this one. */
-    min-height: calc(clamp(180px, 30dvh, 270px) + 62px);
-    padding-top: 62px;
+    /* The league draws its scene under the same site bar, after the body's top padding. */
+    min-height: calc(clamp(180px, 30dvh, 270px) + 14px);
+    padding-top: 14px;
   }
   .introduction[data-entry-step="league"] .guide {
     width: calc(clamp(180px, 30dvh, 270px) - 76px);

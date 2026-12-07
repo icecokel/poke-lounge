@@ -36,7 +36,18 @@ import { LeagueGuestLoginPanel } from "../guest/guest-login-panel";
 import { LeagueHome } from "./league-home";
 import { LeagueAccountScreen } from "./league-account-screen";
 import { LeagueGuide, LeagueGuideScene } from "./league-guide";
-import { LeagueBootPanel } from "./league-loading";
+import { LeagueBootPanel, LeagueSiteGnb } from "./league-loading";
+import { getSiteGnbCopy } from "@/components/poke-lounge/ui/site-gnb-copy";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { getGuideCopy } from "./guide-copy";
 import frame from "./league-frame.module.css";
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
@@ -75,6 +86,10 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   useLeagueVolume();
   const recordsUserId = useRef<string | null>(null);
   const screenBody = useRef<HTMLDivElement>(null);
+  // What the site bar's back button may do on screens that can be interrupted.
+  const [entryPending, setEntryPending] = useState(false);
+  const [attemptGuard, setAttemptGuard] = useState<"confirm" | "busy" | null>(null);
+  const [leaveAttempt, setLeaveAttempt] = useState(false);
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     const heading = screenBody.current?.querySelector<HTMLElement>("h1, h2");
@@ -241,8 +256,59 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   const wide = screen === "attempt" || screen === "entry";
   // Home keeps its compact layout on mobile; only boot and login share the guide scene.
   const reception = screen === "boot" || screen === "login";
+  const gnb = getSiteGnbCopy(locale);
+  // One step up, never browser history: league screens go to league home, home to the first screen.
+  const gnbBack =
+    screen === "records" || screen === "account" || screen === "growth"
+      ? { onClick: () => home() }
+      : screen === "entry"
+        ? { onClick: () => home(), disabled: entryPending }
+        : screen === "attempt"
+          ? {
+              onClick: () => (attemptGuard === "confirm" ? setLeaveAttempt(true) : home()),
+              disabled: attemptGuard === "busy",
+            }
+          : undefined;
+  const gnbCurrent =
+    screen === "records"
+      ? gnb.records
+      : screen === "account"
+        ? gnb.account
+        : screen === "growth"
+          ? me?.run
+            ? gnb.field
+            : gnb.starter
+          : screen === "entry"
+            ? gnb.leagueEntry
+            : screen === "attempt"
+              ? gnb.leagueChallenge
+              : null;
   return (
     <>
+      {gnbBack && gnbCurrent ? (
+        <LeagueSiteGnb locale={locale} back={gnbBack} parent={gnb.league} current={gnbCurrent} />
+      ) : (
+        <LeagueSiteGnb locale={locale} />
+      )}
+      <AlertDialog open={leaveAttempt} onOpenChange={setLeaveAttempt}>
+        <AlertDialogContent className={frame.dialog}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{gnb.leaveChallengeTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{gnb.leaveChallengeDescription}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{gnb.stay}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setLeaveAttempt(false);
+                home();
+              }}
+            >
+              {gnb.leaveConfirm}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {/* Wait for the server status so a test build does not flash the mismatch warning. */}
       {status && <LeagueTestModeBanner locale={locale} test={status.test} />}
       <div
@@ -388,12 +454,19 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
               cooldownMinutes={status?.test?.entryCooldownMinutes ?? 480}
               onEntered={entered}
               onHome={home}
+              onPendingChange={setEntryPending}
             />
           </div>
         )}
         {screen === "attempt" && attempt && runtime && (
           <div className={frame.content}>
-            <AttemptFlow key={attempt.id} runtime={runtime} initial={attempt} onHome={home} />
+            <AttemptFlow
+              key={attempt.id}
+              runtime={runtime}
+              initial={attempt}
+              onHome={home}
+              onGuardChange={setAttemptGuard}
+            />
           </div>
         )}
       </div>

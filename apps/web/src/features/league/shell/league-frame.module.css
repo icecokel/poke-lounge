@@ -51,10 +51,6 @@
   animation: arrive 240ms ease-out both;
 }
 
-.header {
-  margin: 16px 16px 0;
-}
-
 .body {
   position: relative;
   display: flex;
@@ -637,9 +633,6 @@
   .frame {
     min-height: calc(100dvh - 16px);
   }
-  .header {
-    margin: 10px 10px 0;
-  }
   .content {
     padding-inline: 10px;
   }
@@ -696,10 +689,6 @@
   .nicknameForm > button {
     align-self: end;
   }
-}
-
-.frame:has([data-screen="league-starter-selection"]) > header {
-  display: none;
 }
 
 .page:has([data-screen="league-starter-selection"]) {

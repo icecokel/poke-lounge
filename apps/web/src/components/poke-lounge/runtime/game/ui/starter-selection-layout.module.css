@@ -10,6 +10,17 @@
   font-family: var(--pl-font-game);
 }
 
+/* The site bar spans the screen edge to edge above the panel. */
+.screen.withGnb {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 4px;
+  padding-top: 0;
+}
+
+.gnb {
+  margin-inline: -12px;
+}
+
 .card.card {
   position: relative;
   display: flex;

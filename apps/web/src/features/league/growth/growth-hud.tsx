@@ -5,6 +5,8 @@ import type { LeagueLocale, LeagueTestModeView } from "../contract";
 import { LeagueVolumeButton } from "../shell/league-volume";
 import { LeagueTestModeChip } from "../test-mode/banner";
 import { growthCopy, type GrowthCopy } from "./copy";
+import { SITE_GNB_ICON_BUTTON, SiteGnb } from "@/components/poke-lounge/ui/site-gnb";
+import { getSiteGnbCopy } from "@/components/poke-lounge/ui/site-gnb-copy";
 import type { LeagueSaveStorage } from "./league-save";
 import type { LeagueSaveSyncStatus } from "./server-save-sync";
 import type { GymBearing, GymRoam } from "./gym-roam";
@@ -128,7 +130,10 @@ export function GrowthMobileStatus({
   notice,
   onDismissNotice,
   inert,
+  place,
 }: GrowthStatusProps & {
+  /** Where the player is now, shown after "League ›" in the site bar. */
+  place: string;
   locale: LeagueLocale;
   test?: LeagueTestModeView;
   notice: string;
@@ -147,58 +152,49 @@ export function GrowthMobileStatus({
       : status === "error"
         ? copy.saveError
         : "";
+  const gnb = getSiteGnbCopy(locale);
+  const problems = saveProblem || save.league.rejectedMints.length > 0;
   return (
-    <header
+    <SiteGnb
+      locale={locale}
+      tone="night"
       data-poke-lounge-play-status="true"
       inert={inert}
       aria-live="polite"
-      className={cn(
-        "relative z-[70] grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-0.5 border-b-2 border-[#17231c] bg-[#fffdf0] px-3 py-1.5 text-sm text-[#17231c] shadow-[inset_0_2px_0_#fffdf0,inset_0_-3px_0_#d7e6d7]",
-        compact &&
-          "[@media(max-height:540px)]:min-h-12 [@media(max-height:540px)]:gap-y-0 [@media(max-height:540px)]:py-0",
-      )}
+      className="relative z-[70]"
+      back={{ onClick: onExit }}
+      parent={gnb.league}
+      current={place}
+      detail={
+        <span
+          className={cn(
+            "flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5",
+            compact && "[@media(max-height:540px)]:flex-nowrap",
+          )}
+        >
+          <span title={summary} className={cn("min-w-0", !problems && "truncate")}>
+            {summary}
+          </span>
+          {saveProblem && (
+            <span role="alert" title={saveProblem} className="text-[#ffb8ab]">
+              {saveProblem}
+            </span>
+          )}
+          {save.league.rejectedMints.length > 0 && (
+            <span role="alert" className="text-[#ffb8ab]">
+              {copy.rejected} {save.league.rejectedMints.length} · {copy.mintError}
+            </span>
+          )}
+          <LeagueTestModeChip locale={locale} test={test} compact={compact} />
+        </span>
+      }
     >
-      <p
-        title={summary}
-        className={cn(
-          "min-w-0 font-black",
-          compact &&
-            "[@media(max-height:540px)]:truncate [@media(max-height:540px)]:text-xs [@media(max-height:540px)]:leading-4",
-        )}
-      >
-        {summary}
-      </p>
-      <LeagueVolumeButton locale={locale} className="row-span-2" />
-      <button
-        onClick={onExit}
-        className="row-span-2 min-h-11 rounded-[10px] border-2 border-[#17231c] bg-[#f8fbf0] px-2.5 text-xs font-black shadow-[0_2px_0_#17231c] active:translate-y-[2px] active:shadow-none"
-      >
-        {copy.home}
-      </button>
-      <p
-        className={cn(
-          "flex min-w-0 flex-wrap gap-x-2 text-xs font-bold text-[#4a5b4d]",
-          compact &&
-            "[@media(max-height:540px)]:flex-nowrap [@media(max-height:540px)]:text-[11px] [@media(max-height:540px)]:leading-4",
-        )}
-      >
-        {saveProblem && (
-          <span role="alert" title={saveProblem}>
-            {saveProblem}
-          </span>
-        )}
-        {save.league.rejectedMints.length > 0 && (
-          <span role="alert">
-            {copy.rejected} {save.league.rejectedMints.length} · {copy.mintError}
-          </span>
-        )}
-        <LeagueTestModeChip locale={locale} test={test} compact={compact} />
-      </p>
+      <LeagueVolumeButton locale={locale} className={SITE_GNB_ICON_BUTTON} />
       {notice && (
         // Over the field, not above it: a taller header would rescale the whole map.
         <p
           role="status"
-          className="absolute inset-x-0 top-full flex items-center gap-2 border-b-2 border-[#17231c] bg-[#fffdf0] px-3 py-1 [overflow-wrap:anywhere]"
+          className="absolute inset-x-0 top-full flex items-center gap-2 border-y-2 border-[#17231c] bg-[#fffdf0] px-3 py-1 text-sm font-bold text-[#17231c] [overflow-wrap:anywhere]"
         >
           <span className="min-w-0 flex-1">{notice}</span>
           <button
@@ -210,6 +206,6 @@ export function GrowthMobileStatus({
           </button>
         </p>
       )}
-    </header>
+    </SiteGnb>
   );
 }

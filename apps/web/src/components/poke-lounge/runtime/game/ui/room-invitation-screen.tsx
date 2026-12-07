@@ -2,7 +2,9 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { PageReloadButton } from "../../../ui/page-reload-button";
-import { ArrowLeft, ChevronRight, Users } from "lucide-react";
+import { SITE_GNB_ICON_BUTTON, SiteGnb } from "../../../ui/site-gnb";
+import { getSiteGnbCopy } from "../../../ui/site-gnb-copy";
+import { ChevronRight, Users } from "lucide-react";
 import { getPokeLoungeCopyForUrl } from "../../../poke-lounge-copy";
 import type { PokeLoungeRuntimeState } from "../game-page-state";
 import {
@@ -68,27 +70,26 @@ export function DirectMultiplayerEntryScreen({
         onSubmit={submit}
         aria-busy={pending}
       >
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#c6d2b9] px-5 py-4">
-          <span className="text-[0.6875rem] font-extrabold tracking-[0.13em] text-[#54705b]">
-            POKE LOUNGE
-          </span>
-          <div className="flex items-center gap-2">
-            <EntryLanguageSelector
-              copy={copy}
-              displayName={displayName}
-              disabled={pending}
-              onLanguageSwitch={() => setPending(true)}
-            />
-            <PageReloadButton locale={copy.locale} disabled={pending} iconOnly />
-          </div>
-          <a
-            href={`/${copy.locale}`}
-            className="inline-flex min-h-12 touch-manipulation items-center justify-center gap-[5px] text-sm text-[#50624c] no-underline focus-visible:outline-3 focus-visible:outline-[#985512] focus-visible:outline-offset-3"
-          >
-            <ArrowLeft size={18} aria-hidden="true" />
-            {text.back}
-          </a>
-        </header>
+        <SiteGnb
+          locale={copy.locale}
+          className="shrink-0"
+          back={{ href: `/${copy.locale}` }}
+          parent={getSiteGnbCopy(copy.locale).lounge}
+          current={getSiteGnbCopy(copy.locale).invited}
+        >
+          <EntryLanguageSelector
+            copy={copy}
+            displayName={displayName}
+            disabled={pending}
+            onLanguageSwitch={() => setPending(true)}
+          />
+          <PageReloadButton
+            locale={copy.locale}
+            disabled={pending}
+            iconOnly
+            className={SITE_GNB_ICON_BUTTON}
+          />
+        </SiteGnb>
         <div className="grid min-h-0 flex-1 content-start gap-4 overflow-visible overscroll-auto p-6 [&>h1]:text-[1.625rem] [&>h1]:leading-[1.3] [&>h1]:font-extrabold [&>h1]:[overflow-wrap:anywhere]">
           <span
             className="grid size-14 shrink-0 place-items-center rounded-[14px] border-2 border-[#335b3f] bg-[#e5edc9] text-[#31533a]"

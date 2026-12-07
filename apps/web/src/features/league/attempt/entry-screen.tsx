@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
 import styles from "../shell/league-frame.module.css";
 import {
@@ -28,12 +28,15 @@ export function EntryScreen({
   cooldownMinutes,
   onEntered,
   onHome,
+  onPendingChange,
 }: {
   runtime: LeagueRuntime;
   runId: string;
   cooldownMinutes: number;
   onEntered(attempt: AttemptView): void;
   onHome(error?: unknown): void;
+  /** Lets the site bar hold its back button while the entry request is in flight. */
+  onPendingChange?(pending: boolean): void;
 }) {
   const locale = runtime.locale;
   const text = getLeagueCopy(locale);
@@ -48,6 +51,10 @@ export function EntryScreen({
   const [error, setError] = useState<unknown>(null);
   const blocked = useRateLimitCooldown(error);
   const sending = useRef(false);
+  useEffect(() => {
+    onPendingChange?.(pending);
+    return () => onPendingChange?.(false);
+  }, [pending, onPendingChange]);
   const reason = claim.ok
     ? null
     : {
@@ -179,9 +186,6 @@ export function EntryScreen({
           onClick={() => setConfirm(true)}
         >
           {pending ? text.loading : text.enter}
-        </PixelButton>
-        <PixelButton className={styles.secondary} disabled={pending} onClick={() => onHome()}>
-          {text.home}
         </PixelButton>
       </div>
       <AlertDialog

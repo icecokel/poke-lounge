@@ -7,7 +7,6 @@ import {
 } from "@/components/poke-lounge/runtime/game/network/account-session";
 import { getAccountLogoutCopy } from "@/components/poke-lounge/ui/account-logout-copy";
 import { DiscordAccountButton } from "@/components/poke-lounge/ui/discord-account-button";
-import { ChevronRight } from "lucide-react";
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
 import styles from "./league-frame.module.css";
 import {
@@ -119,16 +118,6 @@ export function LeagueAccountScreen({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <PixelButton
-        className={`${styles.primary} ${styles.menuFooter}`}
-        disabled={pending}
-        onClick={() => {
-          if (!inFlight.current) onHome();
-        }}
-      >
-        {text.home}
-        <ChevronRight size={18} aria-hidden="true" />
-      </PixelButton>
     </>
   );
 }

@@ -98,7 +98,6 @@ const messages = {
     "プレリーグは集計を行わないため、殿堂入りと最終順位は記録されません。",
   ],
   closed: ["리그가 열려 있지 않습니다", "The league is not open.", "リーグは開催されていません。"],
-  firstScreen: ["첫 화면으로", "Back to start", "最初の画面へ"],
   home: ["홈으로", "League home", "ホームへ"],
   account: ["계정 / 로그아웃", "Account / log out", "アカウント / ログアウト"],
   logout: ["로그아웃", "Log out", "ログアウト"],

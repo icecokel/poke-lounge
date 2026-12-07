@@ -1,7 +1,9 @@
 import styles from "./room-entry-layout.module.css";
 import { FanNoticeToast, TrainerNameEntry } from "./trainer-name-entry";
 import { PixelButton } from "../../../ui/poke-lounge-ui-primitives";
-import { RoomMenuHeader } from "../../../ui/room-menu-header";
+import { PageReloadButton } from "../../../ui/page-reload-button";
+import { SITE_GNB_ICON_BUTTON, SiteGnb } from "../../../ui/site-gnb";
+import { getSiteGnbCopy } from "../../../ui/site-gnb-copy";
 import menu from "../../../ui/room-menu.module.css";
 import { RoomLobbyScreen } from "./room-lobby-view";
 import { RoomCodeCopyButton } from "./room-code-copy-button";
@@ -46,12 +48,15 @@ export function PokeLoungeRuntimeScreen({
   state,
   onRoomShare,
   onOpenSettings,
+  onExitRequest,
 }: {
   roomShareAvailable: boolean;
   roomShareLabel: string;
   state: PokeLoungeRuntimeState;
   onRoomShare(): void;
   onOpenSettings?: () => void;
+  /** The game's existing leave flow (room leave confirmation, or the exit confirmation). */
+  onExitRequest?: () => void;
 }) {
   if (state.phase === "entry") {
     return state.screen === "room" ? (
@@ -61,10 +66,22 @@ export function PokeLoungeRuntimeScreen({
     );
   }
   if (state.phase === "starter") {
-    return <StarterSelectionScreen copy={getCurrentRuntimeCopy()} state={state} />;
+    return (
+      <StarterSelectionScreen
+        copy={getCurrentRuntimeCopy()}
+        state={state}
+        onExitRequest={onExitRequest}
+      />
+    );
   }
   if (state.phase === "loading") {
-    return <RuntimeLoadingScreen copy={getCurrentRuntimeCopy()} state={state} />;
+    return (
+      <RuntimeLoadingScreen
+        copy={getCurrentRuntimeCopy()}
+        state={state}
+        onExitRequest={onExitRequest}
+      />
+    );
   }
   if (state.phase === "error") {
     return <RuntimeErrorScreen state={state} />;
@@ -74,6 +91,7 @@ export function PokeLoungeRuntimeScreen({
       <RoomLobbyScreen
         key={`${state.projection.roomCode}:${state.projection.ownPlayerId}`}
         onOpenSettings={onOpenSettings}
+        onExitRequest={onExitRequest}
         roomShareAvailable={roomShareAvailable}
         roomShareLabel={roomShareLabel}
         state={state}
@@ -366,6 +384,22 @@ function RoomEntryScreen({
             : `${menu.frame} grid w-full max-w-[820px] gap-4 overflow-auto p-4 [&_button]:min-h-11 [&_button]:rounded-md [&_button]:border-2 [&_button]:border-[#17231c] [&_button]:bg-[#fffdf0] [&_button]:px-3 [&_button]:font-black [&_button]:text-[#17201a] [&_button]:shadow-[0_3px_0_#17231c] [&_button:active]:translate-y-0.5 [&_button:active]:shadow-[0_1px_0_#17231c] [&_button:disabled]:cursor-default [&_button:disabled]:opacity-55 [&_input]:min-h-10 [&_input]:w-full [&_input]:rounded-md [&_input]:border-2 [&_input]:border-[#17231c] [&_input]:bg-[#fffef3] [&_input]:px-3 [&_input]:text-[#17201a] [&_input]:outline-none [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-[#2f6b78]`
         }
       >
+        {entryStep === "rooms" ? (
+          <SiteGnb
+            locale={copy.locale}
+            className="-mx-4 -mt-4"
+            back={{ onClick: handleBackToProfile, disabled: pending }}
+            parent={getSiteGnbCopy(copy.locale).lounge}
+            current={getSiteGnbCopy(copy.locale).rooms}
+          >
+            <PageReloadButton
+              locale={copy.locale}
+              disabled={pending}
+              iconOnly
+              className={SITE_GNB_ICON_BUTTON}
+            />
+          </SiteGnb>
+        ) : null}
         {state.roomResume ? <RoomResumePanel copy={copy} roomResume={state.roomResume} /> : null}
         {entryStep === "profile" ? (
           <TrainerNameEntry
@@ -385,13 +419,7 @@ function RoomEntryScreen({
             onLanguageSwitch={() => setPending(true)}
             onSubmit={handleContinueToRoomSelection}
           />
-        ) : (
-          <RoomMenuHeader locale={copy.locale} disabled={pending}>
-            <button type="button" disabled={pending} onClick={handleBackToProfile}>
-              {copy.roomEntry.roomSetupBack}
-            </button>
-          </RoomMenuHeader>
-        )}
+        ) : null}
 
         {entryStep === "profile" && state.localTestMode ? (
           <section
@@ -990,30 +1018,41 @@ function getPublicRoomStatusLabel(copy: PokeLoungeCopy, status: PublicRoomStatus
 function RuntimeLoadingScreen({
   copy,
   state,
+  onExitRequest,
 }: {
   copy: PokeLoungeCopy;
   state: Extract<PokeLoungeRuntimeState, { phase: "loading" }>;
+  onExitRequest?: () => void;
 }) {
   const percent = Math.round(state.progress.ratio * 100);
+  const gnb = getSiteGnbCopy(copy.locale);
 
   return (
     <section
-      className="grid h-full min-h-0 w-full place-items-center overflow-auto bg-[var(--rom-screen-background)] p-4 text-[#17201a]"
-      role="status"
-      aria-live="polite"
+      className="grid h-full min-h-0 w-full grid-rows-[auto_minmax(0,1fr)] place-items-center overflow-auto bg-[var(--rom-screen-background)] text-[#17201a]"
       data-game-runtime-loading="true"
     >
-      <div className="grid w-full max-w-[440px] gap-3 rounded-lg border-[3px] border-[#17231c] bg-[#f8fbf0] p-5 shadow-[0_8px_0_#17231c] [&_progress]:w-full">
-        <h1>Poke Lounge</h1>
-        <p className="m-0 text-xs font-bold leading-[1.45] text-[#4a5b4d]">
-          {copy.game.resourcesPreparing}
-        </p>
-        <progress
-          max={state.progress.total || 1}
-          value={state.progress.loaded}
-          aria-label={`${percent}%`}
-        />
-        <strong>{percent}%</strong>
+      <SiteGnb
+        locale={copy.locale}
+        tone="night"
+        className="w-full self-start"
+        back={onExitRequest ? { onClick: onExitRequest } : undefined}
+        parent={gnb.lounge}
+        current={gnb.preparing}
+      />
+      <div className="grid w-full place-items-center p-4" role="status" aria-live="polite">
+        <div className="grid w-full max-w-[440px] gap-3 rounded-lg border-[3px] border-[#17231c] bg-[#f8fbf0] p-5 shadow-[0_8px_0_#17231c] [&_progress]:w-full">
+          <h1>Poke Lounge</h1>
+          <p className="m-0 text-xs font-bold leading-[1.45] text-[#4a5b4d]">
+            {copy.game.resourcesPreparing}
+          </p>
+          <progress
+            max={state.progress.total || 1}
+            value={state.progress.loaded}
+            aria-label={`${percent}%`}
+          />
+          <strong>{percent}%</strong>
+        </div>
       </div>
     </section>
   );
@@ -1028,64 +1067,76 @@ function RuntimeErrorScreen({
     new URL(typeof window === "undefined" ? "http://localhost/ko-KR" : window.location.href),
   );
   const [retrying, setRetrying] = useState(false);
+  const gnb = getSiteGnbCopy(copy.locale);
 
   return (
     <section
-      className="grid h-full min-h-0 w-full place-items-center overflow-auto bg-[var(--rom-screen-background)] p-4 text-[#17201a]"
-      role="alert"
-      aria-live="assertive"
+      className="grid h-full min-h-0 w-full grid-rows-[auto_minmax(0,1fr)] place-items-center overflow-auto bg-[var(--rom-screen-background)] text-[#17201a]"
       data-game-startup-error="true"
       data-testid="poke-lounge-startup-error"
     >
-      <div className="grid w-full max-w-[440px] gap-3 rounded-lg border-[3px] border-[#17231c] bg-[#f8fbf0] p-5 shadow-[0_8px_0_#17231c] [&_progress]:w-full">
-        <h1>{state.title ?? copy.startup.title}</h1>
-        <p className="m-0 text-xs font-bold leading-[1.45] text-[#4a5b4d]">
-          {state.description || copy.startup.description}
-        </p>
-        <p
-          className="m-0 text-xs font-black tabular-nums text-[#4a5b4d]"
-          data-testid="poke-lounge-error-code"
-        >
-          {copy.startup.errorCodeLabel}: {state.errorCode}
-        </p>
-        <div
-          className={
-            "grid gap-2 [&_button]:min-h-12 [&_button]:rounded-md [&_button]:border-2 [&_button]:border-[#17231c] [&_button]:font-black " +
-            (state.onRetry ? "min-[360px]:grid-cols-2" : "")
-          }
-          data-game-startup-error-actions="true"
-        >
-          {state.onRetry ? (
+      <SiteGnb
+        locale={copy.locale}
+        tone="night"
+        className="w-full self-start"
+        back={{
+          onClick: state.onReturnToEntry,
+          disabled: retrying && state.retryKind !== "reconnect",
+        }}
+        parent={gnb.lounge}
+        current={gnb.error}
+      />
+      <div className="grid w-full place-items-center p-4" role="alert" aria-live="assertive">
+        <div className="grid w-full max-w-[440px] gap-3 rounded-lg border-[3px] border-[#17231c] bg-[#f8fbf0] p-5 shadow-[0_8px_0_#17231c] [&_progress]:w-full">
+          <h1>{state.title ?? copy.startup.title}</h1>
+          <p className="m-0 text-xs font-bold leading-[1.45] text-[#4a5b4d]">
+            {state.description || copy.startup.description}
+          </p>
+          <p
+            className="m-0 text-xs font-black tabular-nums text-[#4a5b4d]"
+            data-testid="poke-lounge-error-code"
+          >
+            {copy.startup.errorCodeLabel}: {state.errorCode}
+          </p>
+          <div
+            className={
+              "grid gap-2 [&_button]:min-h-12 [&_button]:rounded-md [&_button]:border-2 [&_button]:border-[#17231c] [&_button]:font-black " +
+              (state.onRetry ? "min-[360px]:grid-cols-2" : "")
+            }
+            data-game-startup-error-actions="true"
+          >
+            {state.onRetry ? (
+              <button
+                type="button"
+                disabled={retrying}
+                onClick={async function handleClick() {
+                  setRetrying(true);
+                  try {
+                    await state.onRetry?.();
+                  } finally {
+                    setRetrying(false);
+                  }
+                }}
+                data-game-startup-retry
+              >
+                {state.retryKind === "reconnect"
+                  ? retrying
+                    ? copy.startup.reconnecting
+                    : copy.startup.reconnect
+                  : retrying
+                    ? copy.startup.retrying
+                    : copy.startup.retry}
+              </button>
+            ) : null}
             <button
               type="button"
-              disabled={retrying}
-              onClick={async function handleClick() {
-                setRetrying(true);
-                try {
-                  await state.onRetry?.();
-                } finally {
-                  setRetrying(false);
-                }
-              }}
-              data-game-startup-retry
+              disabled={retrying && state.retryKind !== "reconnect"}
+              onClick={state.onReturnToEntry}
+              data-game-startup-return
             >
-              {state.retryKind === "reconnect"
-                ? retrying
-                  ? copy.startup.reconnecting
-                  : copy.startup.reconnect
-                : retrying
-                  ? copy.startup.retrying
-                  : copy.startup.retry}
+              {copy.startup.lobby}
             </button>
-          ) : null}
-          <button
-            type="button"
-            disabled={retrying && state.retryKind !== "reconnect"}
-            onClick={state.onReturnToEntry}
-            data-game-startup-return
-          >
-            {copy.startup.lobby}
-          </button>
+          </div>
         </div>
       </div>
     </section>

@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/
 import { routing } from "@/i18n/routing";
 import type { PokeLoungeCopy, PokeLoungeLocale } from "../../../poke-lounge-copy";
 import { PixelButton } from "../../../ui/poke-lounge-ui-primitives";
+import { SITE_GNB_ICON_BUTTON } from "../../../ui/site-gnb";
 import { saveMultiplayerDisplayName } from "../network/room-entry-screen";
 import { saveEntryLanguageDraft, type EntryLanguageProfile } from "./entry-language-state";
 
@@ -42,13 +43,13 @@ export function EntryLanguageSelector({
         <Button
           type="button"
           variant="outline"
-          className="size-11! shrink-0 touch-manipulation rounded-md border-2 border-[#304c3a] bg-[#fffef3] px-0! text-[#17201a] shadow-none hover:bg-[#fff4c2] focus-visible:border-[#304c3a] focus-visible:ring-0 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#ffcf55] disabled:cursor-default disabled:opacity-60"
+          className={SITE_GNB_ICON_BUTTON}
           disabled={disabled || Boolean(switchingLocale)}
           aria-label={copy.roomEntry.languageLabel}
           title={copy.roomEntry.languageLabel}
           data-room-entry-language-trigger
         >
-          <Languages className="size-4" aria-hidden="true" />
+          <Languages className="size-[18px]" aria-hidden="true" />
         </Button>
       </DialogTrigger>
       <DialogContent
