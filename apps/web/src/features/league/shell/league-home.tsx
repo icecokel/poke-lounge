@@ -213,7 +213,15 @@ export function LeagueHome({
               <div className={styles.badgeBoard}>
                 <ul className={styles.badges} aria-label={`${text.badges} ${badges}/8`}>
                   {LEAGUE_BADGES.map(({ key, leader }, index) => (
-                    <li key={key} className={styles.badgeSlot} data-earned={index < badges}>
+                    <li
+                      key={key}
+                      className={styles.badgeSlot}
+                      data-earned={index < badges}
+                      style={{
+                        gridRow: Math.floor(index / 4) + 1,
+                        gridColumn: `${(index % 4) * 2 + 1 + Math.floor(index / 4)} / span 2`,
+                      }}
+                    >
                       <span className="sr-only">
                         {`${leagueBadgeLeader(index, locale)} · ${leagueBadgeName(index, locale)} ${index < badges ? text.badgeEarned : text.badgeMissing}`}
                       </span>
