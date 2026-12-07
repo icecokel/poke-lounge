@@ -207,31 +207,13 @@ export function LeagueHome({
               {text.account}
             </PixelButton>
           </h2>
-          {/* The Johto half of the HG trainer card's badge page, at its original pixel size. */}
+          {/* The HG trainer card's Johto leaders and badges, at whole-pixel sizes, spread across the card. */}
           <div className={styles.badgeCase}>
             <div className={styles.badgeBand}>
               <div className={styles.badgeBoard}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- pixel art is scaled by whole pixels */}
-                <img
-                  className={styles.emblem}
-                  data-earned={badges >= 8}
-                  src="/assets/poke-lounge/league/trainer-card/emblem.png"
-                  alt=""
-                  width={56}
-                  height={72}
-                  draggable={false}
-                />
                 <ul className={styles.badges} aria-label={`${text.badges} ${badges}/8`}>
                   {LEAGUE_BADGES.map(({ key, leader }, index) => (
-                    <li
-                      key={key}
-                      className={styles.badgeSlot}
-                      data-earned={index < badges}
-                      style={{
-                        left: `calc(${55 + (index % 4) * 48}px * var(--scale))`,
-                        top: `calc(${6 + Math.floor(index / 4) * 40}px * var(--scale))`,
-                      }}
-                    >
+                    <li key={key} className={styles.badgeSlot} data-earned={index < badges}>
                       <span className="sr-only">
                         {`${leagueBadgeLeader(index, locale)} · ${leagueBadgeName(index, locale)} ${index < badges ? text.badgeEarned : text.badgeMissing}`}
                       </span>

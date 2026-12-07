@@ -36,7 +36,6 @@ CHARACTER, PALETTE, CELLS, ANIMATIONS = 46, 30, 58, 59
 PAGE_CHARACTER, PAGE_SCREEN, PAGE_PALETTE = 43, 52, 28
 # Johto band rows on the page, and where its parts sit relative to the band's top-left corner.
 BAND_TOP, BAND_HEIGHT, BAND_COLUMN = 17, 86, 250
-EMBLEM_BOX = (0, 7, 56, 79)
 CARD_SIZE, CARD_ORIGIN, CARD_STEP = (42, 36), (55, 6), (48, 40)
 LEADERS = ["falkner", "bugsy", "whitney", "morty", "chuck", "jasmine", "pryce", "clair"]
 # Badge order follows the gym order (GYM_TRAINERS): Falkner, Bugsy, Whitney, Morty, Chuck,
@@ -176,7 +175,7 @@ def extract_page(files):
         raise ValueError("Unexpected transparent band")
     strip = Image.new("RGBA", (1, BAND_HEIGHT))
     strip.putdata(background)
-    parts = {"band": strip, "emblem": cut_out(band, background, EMBLEM_BOX)}
+    parts = {"band": strip}
     for index, leader in enumerate(LEADERS):
         x = CARD_ORIGIN[0] + index % 4 * CARD_STEP[0]
         y = CARD_ORIGIN[1] + index // 4 * CARD_STEP[1]
