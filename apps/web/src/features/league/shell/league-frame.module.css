@@ -167,7 +167,7 @@
 }
 
 /* The Johto band of the HG trainer card's badge page: the eight leaders' face cards, each with its
-   badge on the bottom-right corner, spread across the card's width. Sizes are original pixels
+   badge on the bottom-right corner, staggered across the card. Sizes are original pixels
    times --scale, a whole number, so nothing blurs. */
 .badgeCase {
   container-type: inline-size;
@@ -201,18 +201,20 @@
 
 .badges {
   display: grid;
-  grid-template-columns: repeat(4, calc(53px * var(--scale)));
+  grid-template-columns: repeat(9, 1fr);
   grid-template-rows: repeat(2, calc(37px * var(--scale)));
-  justify-content: space-evenly;
   align-content: space-evenly;
   height: 100%;
   margin: 0;
-  padding: 0;
+  padding: 0 calc(4px * var(--scale));
   list-style: none;
 }
 
+/* Each slot spans two of nine half-columns; the bottom row starts half a slot later. */
 .badgeSlot {
   position: relative;
+  justify-self: center;
+  width: calc(53px * var(--scale));
 }
 
 .face {
