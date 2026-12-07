@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import type { PokeLoungeCopy } from "../../../poke-lounge-copy";
 import { PageReloadButton } from "../../../ui/page-reload-button";
 import { PixelButton, PixelPanel } from "../../../ui/poke-lounge-ui-primitives";
-import { SITE_GNB_ICON_BUTTON, SiteGnb } from "../../../ui/site-gnb";
+import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "../../../ui/site-gnb";
 import { getSiteGnbCopy } from "../../../ui/site-gnb-copy";
 import { EntryLanguageSelector } from "./entry-language-selector";
 import type { EntryLanguageProfile } from "./entry-language-state";
@@ -78,6 +78,30 @@ export function TrainerNameEntry({
   // The purpose question is the first screen; the name and league steps sit one step under it.
   const canGoBack = showForm && league === true && step !== "purpose";
   const gnb = getSiteGnbCopy(copy.locale);
+  useSiteGnb({
+    back: canGoBack ? { onClick: () => setChosen("purpose"), disabled: pending } : undefined,
+    parent: canGoBack ? gnb.lounge : undefined,
+    current: canGoBack ? (step === "league" ? gnb.league : gnb.friends) : undefined,
+    actions: (
+      <>
+        {showForm ? (
+          <EntryLanguageSelector
+            copy={copy}
+            displayName={displayName}
+            disabled={pending}
+            profile={{ mode, customName, friendsChosen }}
+            onLanguageSwitch={onLanguageSwitch}
+          />
+        ) : null}
+        <PageReloadButton
+          locale={copy.locale}
+          disabled={pending}
+          iconOnly
+          className={SITE_GNB_ICON_BUTTON}
+        />
+      </>
+    ),
+  });
   useEffect(() => {
     if (step !== "league") return;
     const href = `/${copy.locale}/league`;
@@ -96,29 +120,6 @@ export function TrainerNameEntry({
 
   return (
     <div className={styles.introduction} data-entry-step={step}>
-      <SiteGnb
-        locale={copy.locale}
-        className={styles.brand}
-        back={canGoBack ? { onClick: () => setChosen("purpose"), disabled: pending } : undefined}
-        parent={canGoBack ? gnb.lounge : undefined}
-        current={canGoBack ? (step === "league" ? gnb.league : gnb.friends) : undefined}
-      >
-        {showForm ? (
-          <EntryLanguageSelector
-            copy={copy}
-            displayName={displayName}
-            disabled={pending}
-            profile={{ mode, customName, friendsChosen }}
-            onLanguageSwitch={onLanguageSwitch}
-          />
-        ) : null}
-        <PageReloadButton
-          locale={copy.locale}
-          disabled={pending}
-          iconOnly
-          className={SITE_GNB_ICON_BUTTON}
-        />
-      </SiteGnb>
       <div className={styles.scene}>
         <div className={styles.horizon} aria-hidden="true" />
         <Image

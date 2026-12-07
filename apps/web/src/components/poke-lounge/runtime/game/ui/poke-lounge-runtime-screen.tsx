@@ -2,7 +2,7 @@ import styles from "./room-entry-layout.module.css";
 import { FanNoticeToast, TrainerNameEntry } from "./trainer-name-entry";
 import { PixelButton } from "../../../ui/poke-lounge-ui-primitives";
 import { PageReloadButton } from "../../../ui/page-reload-button";
-import { SITE_GNB_ICON_BUTTON, SiteGnb } from "../../../ui/site-gnb";
+import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "../../../ui/site-gnb";
 import { getSiteGnbCopy } from "../../../ui/site-gnb-copy";
 import menu from "../../../ui/room-menu.module.css";
 import { RoomLobbyScreen } from "./room-lobby-view";
@@ -368,6 +368,24 @@ function RoomEntryScreen({
     }
   };
 
+  useSiteGnb(
+    entryStep === "rooms"
+      ? {
+          back: { onClick: handleBackToProfile, disabled: pending },
+          parent: getSiteGnbCopy(copy.locale).lounge,
+          current: getSiteGnbCopy(copy.locale).rooms,
+          actions: (
+            <PageReloadButton
+              locale={copy.locale}
+              disabled={pending}
+              iconOnly
+              className={SITE_GNB_ICON_BUTTON}
+            />
+          ),
+        }
+      : null,
+  );
+
   return (
     <section
       className={`${styles.entry} grid min-h-full w-full place-items-center overflow-auto bg-[var(--rom-screen-background)] p-3 text-[#17201a]`}
@@ -384,22 +402,6 @@ function RoomEntryScreen({
             : `${menu.frame} grid w-full max-w-[820px] gap-4 overflow-auto p-4 [&_button]:min-h-11 [&_button]:rounded-md [&_button]:border-2 [&_button]:border-[#17231c] [&_button]:bg-[#fffdf0] [&_button]:px-3 [&_button]:font-black [&_button]:text-[#17201a] [&_button]:shadow-[0_3px_0_#17231c] [&_button:active]:translate-y-0.5 [&_button:active]:shadow-[0_1px_0_#17231c] [&_button:disabled]:cursor-default [&_button:disabled]:opacity-55 [&_input]:min-h-10 [&_input]:w-full [&_input]:rounded-md [&_input]:border-2 [&_input]:border-[#17231c] [&_input]:bg-[#fffef3] [&_input]:px-3 [&_input]:text-[#17201a] [&_input]:outline-none [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-[#2f6b78]`
         }
       >
-        {entryStep === "rooms" ? (
-          <SiteGnb
-            locale={copy.locale}
-            className="-mx-4 -mt-4"
-            back={{ onClick: handleBackToProfile, disabled: pending }}
-            parent={getSiteGnbCopy(copy.locale).lounge}
-            current={getSiteGnbCopy(copy.locale).rooms}
-          >
-            <PageReloadButton
-              locale={copy.locale}
-              disabled={pending}
-              iconOnly
-              className={SITE_GNB_ICON_BUTTON}
-            />
-          </SiteGnb>
-        ) : null}
         {state.roomResume ? <RoomResumePanel copy={copy} roomResume={state.roomResume} /> : null}
         {entryStep === "profile" ? (
           <TrainerNameEntry
@@ -1026,20 +1028,17 @@ function RuntimeLoadingScreen({
 }) {
   const percent = Math.round(state.progress.ratio * 100);
   const gnb = getSiteGnbCopy(copy.locale);
+  useSiteGnb({
+    back: onExitRequest ? { onClick: onExitRequest } : undefined,
+    parent: gnb.lounge,
+    current: gnb.preparing,
+  });
 
   return (
     <section
-      className="grid h-full min-h-0 w-full grid-rows-[auto_minmax(0,1fr)] place-items-center overflow-auto bg-[var(--rom-screen-background)] text-[#17201a]"
+      className="grid h-full min-h-0 w-full place-items-center overflow-auto bg-[var(--rom-screen-background)] text-[#17201a]"
       data-game-runtime-loading="true"
     >
-      <SiteGnb
-        locale={copy.locale}
-        tone="night"
-        className="w-full self-start"
-        back={onExitRequest ? { onClick: onExitRequest } : undefined}
-        parent={gnb.lounge}
-        current={gnb.preparing}
-      />
       <div className="grid w-full place-items-center p-4" role="status" aria-live="polite">
         <div className="grid w-full max-w-[440px] gap-3 rounded-lg border-[3px] border-[#17231c] bg-[#f8fbf0] p-5 shadow-[0_8px_0_#17231c] [&_progress]:w-full">
           <h1>Poke Lounge</h1>
@@ -1068,24 +1067,21 @@ function RuntimeErrorScreen({
   );
   const [retrying, setRetrying] = useState(false);
   const gnb = getSiteGnbCopy(copy.locale);
+  useSiteGnb({
+    back: {
+      onClick: state.onReturnToEntry,
+      disabled: retrying && state.retryKind !== "reconnect",
+    },
+    parent: gnb.lounge,
+    current: gnb.error,
+  });
 
   return (
     <section
-      className="grid h-full min-h-0 w-full grid-rows-[auto_minmax(0,1fr)] place-items-center overflow-auto bg-[var(--rom-screen-background)] text-[#17201a]"
+      className="grid h-full min-h-0 w-full place-items-center overflow-auto bg-[var(--rom-screen-background)] text-[#17201a]"
       data-game-startup-error="true"
       data-testid="poke-lounge-startup-error"
     >
-      <SiteGnb
-        locale={copy.locale}
-        tone="night"
-        className="w-full self-start"
-        back={{
-          onClick: state.onReturnToEntry,
-          disabled: retrying && state.retryKind !== "reconnect",
-        }}
-        parent={gnb.lounge}
-        current={gnb.error}
-      />
       <div className="grid w-full place-items-center p-4" role="alert" aria-live="assertive">
         <div className="grid w-full max-w-[440px] gap-3 rounded-lg border-[3px] border-[#17231c] bg-[#f8fbf0] p-5 shadow-[0_8px_0_#17231c] [&_progress]:w-full">
           <h1>{state.title ?? copy.startup.title}</h1>

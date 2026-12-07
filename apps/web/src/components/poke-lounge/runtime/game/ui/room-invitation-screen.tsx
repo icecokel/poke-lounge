@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { PageReloadButton } from "../../../ui/page-reload-button";
-import { SITE_GNB_ICON_BUTTON, SiteGnb } from "../../../ui/site-gnb";
+import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "../../../ui/site-gnb";
 import { getSiteGnbCopy } from "../../../ui/site-gnb-copy";
 import { ChevronRight, Users } from "lucide-react";
 import { getPokeLoungeCopyForUrl } from "../../../poke-lounge-copy";
@@ -59,6 +59,27 @@ export function DirectMultiplayerEntryScreen({
     playPokeLoungeSfx("button-confirm");
     state.onSubmit(name);
   };
+  useSiteGnb({
+    back: { href: `/${copy.locale}` },
+    parent: getSiteGnbCopy(copy.locale).lounge,
+    current: getSiteGnbCopy(copy.locale).invited,
+    actions: (
+      <>
+        <EntryLanguageSelector
+          copy={copy}
+          displayName={displayName}
+          disabled={pending}
+          onLanguageSwitch={() => setPending(true)}
+        />
+        <PageReloadButton
+          locale={copy.locale}
+          disabled={pending}
+          iconOnly
+          className={SITE_GNB_ICON_BUTTON}
+        />
+      </>
+    ),
+  });
   return (
     <section
       className="relative grid min-h-[inherit] w-full place-items-start overflow-visible bg-[#dce8d6] p-4 text-[#203329]"
@@ -70,26 +91,6 @@ export function DirectMultiplayerEntryScreen({
         onSubmit={submit}
         aria-busy={pending}
       >
-        <SiteGnb
-          locale={copy.locale}
-          className="shrink-0"
-          back={{ href: `/${copy.locale}` }}
-          parent={getSiteGnbCopy(copy.locale).lounge}
-          current={getSiteGnbCopy(copy.locale).invited}
-        >
-          <EntryLanguageSelector
-            copy={copy}
-            displayName={displayName}
-            disabled={pending}
-            onLanguageSwitch={() => setPending(true)}
-          />
-          <PageReloadButton
-            locale={copy.locale}
-            disabled={pending}
-            iconOnly
-            className={SITE_GNB_ICON_BUTTON}
-          />
-        </SiteGnb>
         <div className="grid min-h-0 flex-1 content-start gap-4 overflow-visible overscroll-auto p-6 [&>h1]:text-[1.625rem] [&>h1]:leading-[1.3] [&>h1]:font-extrabold [&>h1]:[overflow-wrap:anywhere]">
           <span
             className="grid size-14 shrink-0 place-items-center rounded-[14px] border-2 border-[#335b3f] bg-[#e5edc9] text-[#31533a]"

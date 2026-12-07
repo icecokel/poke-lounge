@@ -13,7 +13,7 @@ export default async function LeaguePage({
   const { locale } = await params;
   return (
     <main className={styles.page}>
-      <div className={styles.frame} data-site-gnb-host>
+      <div className={styles.frame}>
         <LeagueAppLoader locale={locale} />
       </div>
     </main>

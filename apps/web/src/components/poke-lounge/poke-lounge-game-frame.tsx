@@ -81,7 +81,7 @@ export function PokeLoungeGameFrame({
         playing &&
           "row-start-2 h-[var(--poke-lounge-layout-frame-height,100%)] w-[var(--poke-lounge-layout-frame-width,100%)] aspect-[4/3] self-center",
         runtimeState.phase === "entry" &&
-          "h-auto min-h-[calc(100dvh-var(--poke-lounge-mobile-letterbox-top)-var(--poke-lounge-mobile-letterbox-bottom))] max-h-none",
+          "h-auto min-h-[calc(100dvh-var(--site-gnb-height,0px)-var(--poke-lounge-mobile-letterbox-top)-var(--poke-lounge-mobile-letterbox-bottom))] max-h-none",
       )}
       data-poke-lounge-game-frame="true"
       data-poke-lounge-mobile-screen="top"

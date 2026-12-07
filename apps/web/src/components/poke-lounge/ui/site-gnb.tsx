@@ -1,100 +1,116 @@
+"use client";
+
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { HTMLAttributes, ReactNode, Ref } from "react";
-import { cn } from "@/lib/utils";
+import { useLocale } from "next-intl";
+import { usePathname } from "next/navigation";
+import { useSyncExternalStore, type ReactNode } from "react";
 import type { PokeLoungeLocale } from "../poke-lounge-copy";
+import { PageReloadButton } from "./page-reload-button";
 import { getSiteGnbCopy } from "./site-gnb-copy";
+import { siteGnbStore, type SiteGnbConfig } from "./site-gnb-store";
 import styles from "./site-gnb.module.css";
 
-/** One step up, never browser history. Omit on the first screen to show the logo instead. */
-export type SiteGnbBack =
-  | { href: string; onClick?: never; disabled?: never }
-  | { onClick(): void; href?: never; disabled?: boolean };
+export { useSiteGnb, type SiteGnbBack, type SiteGnbConfig } from "./site-gnb-store";
 
-/** Class for icon buttons placed in the bar's trailing slot (reload, language, menu, volume). */
+/** Class for icon buttons a screen registers in the bar's trailing slot. */
 export const SITE_GNB_ICON_BUTTON = styles.icon;
 
+/** Routes that keep their own page header (marketing intro and guides). */
+function isDocumentPage(path: string) {
+  return path === "/intro" || path.startsWith("/intro/") || path.startsWith("/guide");
+}
+
 /**
- * Site-wide top bar: back (or logo) on the left, then "parent › current".
- * `paper` sits on light menu panels; `night` blends into dark game screens.
+ * The route's place before any screen registers (server render, loading): this is what
+ * the first paint shows, so the league never flashes the first-screen logo.
  */
-export function SiteGnb({
-  locale,
-  tone = "paper",
-  back,
-  parent,
-  current,
-  heading,
-  detail,
-  className,
-  children,
-  ...props
-}: Omit<HTMLAttributes<HTMLElement>, "children"> & {
-  locale: PokeLoungeLocale;
-  tone?: "paper" | "night";
-  back?: SiteGnbBack;
-  parent?: string;
-  current?: ReactNode;
-  /** Render the current location as the screen's h1 (for screens whose title it replaces). */
-  heading?: { id?: string; ref?: Ref<HTMLHeadingElement> };
-  /** A quieter second line under the location, e.g. a game HUD summary. */
-  detail?: ReactNode;
-  children?: ReactNode;
-}) {
+function fallbackFor(path: string, locale: PokeLoungeLocale): SiteGnbConfig {
   const text = getSiteGnbCopy(locale);
-  const Current = heading ? "h1" : "span";
+  if (path === "/league" || path.startsWith("/league/"))
+    return {
+      back: { href: `/${locale}` },
+      parent: text.lounge,
+      current: text.league,
+      actions: <PageReloadButton locale={locale} iconOnly className={styles.icon} />,
+    };
+  return {};
+}
+
+/**
+ * Site-wide top bar, rendered once by the locale layout above every screen. Screens only
+ * register their location, back action and icons with `useSiteGnb`.
+ */
+export function SiteGnbRoot({ children }: { children: ReactNode }) {
+  const locale = useLocale() as PokeLoungeLocale;
+  const pathname = usePathname() ?? "";
+  const path = pathname.replace(/^\/(ko-KR|en-US|ja-JP)(?=\/|$)/, "") || "/";
+  const registered = useSyncExternalStore(
+    siteGnbStore.subscribe,
+    siteGnbStore.getSnapshot,
+    siteGnbStore.getServerSnapshot,
+  );
+  if (isDocumentPage(path)) return children;
+  const config = registered ?? fallbackFor(path, locale);
   return (
-    <header
-      {...props}
-      className={cn(styles.bar, tone === "night" ? styles.night : styles.paper, className)}
-      data-site-gnb={tone}
-    >
-      {back ? (
-        back.href ? (
-          <a className={styles.icon} href={back.href} aria-label={text.back} title={text.back}>
-            <ChevronLeft size={22} strokeWidth={3} aria-hidden="true" />
-          </a>
-        ) : (
-          <button
-            type="button"
-            className={styles.icon}
-            disabled={back.disabled}
-            onClick={back.onClick}
-            aria-label={text.back}
-            title={text.back}
-            data-site-gnb-back="true"
-          >
-            <ChevronLeft size={22} strokeWidth={3} aria-hidden="true" />
-          </button>
-        )
-      ) : (
-        <span className={styles.brand}>
-          <span className={styles.logo} aria-hidden="true" />
-          <span>POKE LOUNGE</span>
-        </span>
-      )}
-      <div className={styles.main}>
-        {current ? (
-          <nav className={styles.location} aria-label={text.location}>
-            {parent ? (
-              <>
-                <span className={styles.parent}>{parent}</span>
-                <ChevronRight className={styles.separator} size={14} strokeWidth={3} aria-hidden />
-              </>
-            ) : null}
-            <Current
-              ref={heading?.ref}
-              id={heading?.id}
-              tabIndex={heading ? -1 : undefined}
-              className={styles.current}
-              aria-current="page"
+    <div className={styles.root} data-site-gnb-root>
+      <SiteGnbBar locale={locale} config={config} />
+      {children}
+    </div>
+  );
+}
+
+function SiteGnbBar({ locale, config }: { locale: PokeLoungeLocale; config: SiteGnbConfig }) {
+  const text = getSiteGnbCopy(locale);
+  const { back, parent, current, actions } = config;
+  return (
+    <header className={styles.bar} data-site-gnb>
+      <div className={styles.inner}>
+        {back ? (
+          back.href ? (
+            <a className={styles.icon} href={back.href} aria-label={text.back} title={text.back}>
+              <ChevronLeft size={22} strokeWidth={3} aria-hidden="true" />
+            </a>
+          ) : (
+            <button
+              type="button"
+              className={styles.icon}
+              disabled={back.disabled}
+              onClick={back.onClick}
+              aria-label={text.back}
+              title={text.back}
+              data-site-gnb-back="true"
             >
-              {current}
-            </Current>
-          </nav>
-        ) : null}
-        {detail ? <div className={styles.detail}>{detail}</div> : null}
+              <ChevronLeft size={22} strokeWidth={3} aria-hidden="true" />
+            </button>
+          )
+        ) : (
+          <span className={styles.brand}>
+            <span className={styles.logo} aria-hidden="true" />
+            <span>POKE LOUNGE</span>
+          </span>
+        )}
+        <div className={styles.main}>
+          {current ? (
+            <nav className={styles.location} aria-label={text.location}>
+              {parent ? (
+                <>
+                  <span className={styles.parent}>{parent}</span>
+                  <ChevronRight
+                    className={styles.separator}
+                    size={14}
+                    strokeWidth={3}
+                    aria-hidden
+                  />
+                </>
+              ) : null}
+              <span className={styles.current} aria-current="page">
+                {current}
+              </span>
+            </nav>
+          ) : null}
+        </div>
+        {actions ? <div className={styles.trailing}>{actions}</div> : null}
       </div>
-      {children ? <div className={styles.trailing}>{children}</div> : null}
     </header>
   );
 }

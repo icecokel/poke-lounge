@@ -36,7 +36,9 @@ import { LeagueGuestLoginPanel } from "../guest/guest-login-panel";
 import { LeagueHome } from "./league-home";
 import { LeagueAccountScreen } from "./league-account-screen";
 import { LeagueGuide, LeagueGuideScene } from "./league-guide";
-import { LeagueBootPanel, LeagueSiteGnb } from "./league-loading";
+import { LeagueBootPanel } from "./league-loading";
+import { PageReloadButton } from "@/components/poke-lounge/ui/page-reload-button";
+import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "@/components/poke-lounge/ui/site-gnb";
 import { getSiteGnbCopy } from "@/components/poke-lounge/ui/site-gnb-copy";
 import {
   AlertDialog,
@@ -257,6 +259,9 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   // Home keeps its compact layout on mobile; only boot and login share the guide scene.
   const reception = screen === "boot" || screen === "login";
   const gnb = getSiteGnbCopy(locale);
+  const reloadAction = (
+    <PageReloadButton locale={locale} iconOnly className={SITE_GNB_ICON_BUTTON} />
+  );
   // One step up, never browser history: league screens go to league home, home to the first screen.
   const gnbBack =
     screen === "records" || screen === "account" || screen === "growth"
@@ -283,13 +288,23 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
             : screen === "attempt"
               ? gnb.leagueChallenge
               : null;
+  useSiteGnb(
+    gnbBack && gnbCurrent
+      ? {
+          back: gnbBack,
+          parent: gnb.league,
+          current: gnbCurrent,
+          actions: reloadAction,
+        }
+      : {
+          back: { href: `/${locale}` },
+          parent: gnb.lounge,
+          current: gnb.league,
+          actions: reloadAction,
+        },
+  );
   return (
     <>
-      {gnbBack && gnbCurrent ? (
-        <LeagueSiteGnb locale={locale} back={gnbBack} parent={gnb.league} current={gnbCurrent} />
-      ) : (
-        <LeagueSiteGnb locale={locale} />
-      )}
       <AlertDialog open={leaveAttempt} onOpenChange={setLeaveAttempt}>
         <AlertDialogContent className={frame.dialog}>
           <AlertDialogHeader>
