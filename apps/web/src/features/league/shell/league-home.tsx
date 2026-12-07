@@ -7,7 +7,13 @@ import { getBattlePokemonAssets } from "@/components/poke-lounge/runtime/game/ba
 import type { LeagueLocale, MeView, StatusView } from "../contract";
 import type { StandingsView } from "../api/league";
 import { ChallengeLetter } from "./challenge-letter";
-import { getLeagueCopy, leagueText } from "./copy";
+import {
+  getLeagueCopy,
+  LEAGUE_BADGES,
+  leagueBadgeLeader,
+  leagueBadgeName,
+  leagueText,
+} from "./copy";
 import { formatKst } from "./kst";
 import { leagueOpponentName } from "../npc-name";
 import styles from "./league-frame.module.css";
@@ -201,10 +207,39 @@ export function LeagueHome({
               {text.account}
             </PixelButton>
           </h2>
-          <div className={styles.badges} role="img" aria-label={`${text.badges} ${badges}/8`}>
-            {Array.from({ length: 8 }, (_, index) => (
-              <span key={index} className={styles.badge} data-earned={index < badges} />
-            ))}
+          {/* The HG trainer card's Johto leaders and badges, at whole-pixel sizes, spread across the card. */}
+          <div className={styles.badgeCase}>
+            <div className={styles.badgeBand}>
+              <div className={styles.badgeBoard}>
+                <ul className={styles.badges} aria-label={`${text.badges} ${badges}/8`}>
+                  {LEAGUE_BADGES.map(({ key, leader }, index) => (
+                    <li key={key} className={styles.badgeSlot} data-earned={index < badges}>
+                      <span className="sr-only">
+                        {`${leagueBadgeLeader(index, locale)} · ${leagueBadgeName(index, locale)} ${index < badges ? text.badgeEarned : text.badgeMissing}`}
+                      </span>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- pixel art is scaled by whole pixels */}
+                      <img
+                        className={styles.face}
+                        src={`/assets/poke-lounge/league/trainer-card/faces/${leader}.png`}
+                        alt=""
+                        width={42}
+                        height={36}
+                        draggable={false}
+                      />
+                      {/* eslint-disable-next-line @next/next/no-img-element -- pixel art is scaled by whole pixels */}
+                      <img
+                        className={styles.badge}
+                        src={`/assets/poke-lounge/league/badges/${key}.png`}
+                        alt=""
+                        width={24}
+                        height={24}
+                        draggable={false}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
           <p className={styles.meta}>
             <span className="inline-block">
@@ -243,8 +278,8 @@ export function LeagueHome({
                       )}
             </p>
           )}
+          <ChallengeLetter locale={locale} sender={name ?? undefined} />
         </section>
-        <ChallengeLetter locale={locale} sender={name ?? undefined} />
         <section className={styles.panel} aria-labelledby="league-season">
           <h2 id="league-season" className={styles.panelTitle}>
             <span>

@@ -166,28 +166,95 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The Johto band of the HG trainer card's badge page: the eight leaders' face cards, each with its
+   badge on the bottom-right corner, spread across the card's width. Sizes are original pixels
+   times --scale, a whole number, so nothing blurs. */
+.badgeCase {
+  container-type: inline-size;
+}
+
+.badgeBand {
+  --scale: 1;
+  border-radius: 4px;
+  background: url("/assets/poke-lounge/league/trainer-card/band.png") repeat-x 0 0 /
+    calc(1px * var(--scale)) calc(86px * var(--scale));
+  image-rendering: pixelated;
+}
+
+@container (min-width: 440px) {
+  .badgeBand {
+    --scale: 2;
+  }
+}
+
+.badgeBoard {
+  height: calc(86px * var(--scale));
+}
+
+.badgeBoard img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  image-rendering: pixelated;
+  user-select: none;
+}
+
 .badges {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 40px));
-  justify-content: space-between;
-  gap: 6px;
-  padding: 8px;
-  border: 2px solid var(--pl-color-ink);
-  border-radius: 4px;
-  background: var(--pl-color-johto-deep);
+  grid-template-columns: repeat(4, calc(53px * var(--scale)));
+  grid-template-rows: repeat(2, calc(37px * var(--scale)));
+  justify-content: space-evenly;
+  align-content: space-evenly;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
+.badgeSlot {
+  position: relative;
+}
+
+.face {
+  top: 0;
+  left: 0;
+  width: calc(42px * var(--scale));
+  height: calc(36px * var(--scale));
+}
+
+/* The badge sprite sits on the card's bottom-right corner, as on the original page. */
 .badge {
-  aspect-ratio: 1;
-  border: 2px solid rgb(0 0 0 / 35%);
-  border-radius: 50%;
-  background: rgb(255 255 255 / 12%);
+  top: calc(13px * var(--scale));
+  left: calc(29px * var(--scale));
+  width: calc(24px * var(--scale));
+  height: calc(24px * var(--scale));
 }
 
-.badge[data-earned="true"] {
-  border-color: var(--pl-color-ink);
-  background: radial-gradient(circle at 35% 30%, #fff8cc 0 18%, var(--pl-color-gold) 20% 100%);
-  box-shadow: 0 0 0 2px rgb(244 207 88 / 35%);
+/* Not yet earned: face and badge in light grey, slightly faded. */
+.badgeSlot[data-earned="false"] {
+  opacity: 0.7;
+  filter: grayscale(1) contrast(0.75) brightness(1.15);
+}
+
+/* The invite row closes the trainer card. */
+.challenge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-top: 10px;
+  border-top: 2px dashed rgb(23 35 28 / 22%);
+}
+
+.challengeLabel {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.challengeStatus {
+  flex-basis: 100%;
 }
 
 .actions {
@@ -421,28 +488,6 @@
   margin-inline: auto;
   translate: none !important;
 }
-.demoToast {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-  margin: 0 14px;
-  padding: 8px 12px;
-  font-size: 13px;
-  font-weight: 700;
-}
-.demoToast p {
-  flex: 1;
-  min-width: 0;
-}
-.demoClose.demoClose {
-  pointer-events: auto;
-  width: 44px;
-  min-height: 44px;
-  flex-shrink: 0;
-  font-size: 20px;
-}
-
 /* Landscape phone layouts also need a phone-landscape width: an open on-screen keyboard
    leaves a portrait phone shorter than it is wide, which alone would match "landscape". */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
@@ -512,14 +557,6 @@
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
   .content > section[aria-labelledby="league-trainer-card"] {
     gap: 6px;
-    padding: 10px;
-  }
-  .content > section[aria-labelledby="league-trainer-card"] .actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .content > section[aria-labelledby="league-trainer-card"] .badges {
-    grid-template-columns: repeat(8, minmax(0, 32px));
-    padding: 4px;
   }
 }
 
@@ -614,11 +651,6 @@
 }
 
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
-  .body > .demoToast {
-    grid-column: 1 / -1;
-    font-size: 12px;
-    padding-block: 4px;
-  }
   .agentLogin {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 110px auto;
@@ -693,19 +725,20 @@
   min-height: 0;
 }
 
+/* Landscape home: the card's details on the left, its buttons on the right. */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
-  .body:has(> .demoToast) .menuIntro {
+  .body:has([aria-labelledby="league-trainer-card"]) .menuIntro {
     display: flex;
     align-items: baseline;
   }
-  .body:has(> .demoToast) [aria-labelledby="league-trainer-card"] {
+  .body [aria-labelledby="league-trainer-card"] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     padding: 8px;
   }
-  .body:has(> .demoToast) [aria-labelledby="league-trainer-card"] > :not(.actions) {
+  .body [aria-labelledby="league-trainer-card"] > :not(.actions) {
     grid-column: 1;
   }
-  .body:has(> .demoToast) [aria-labelledby="league-trainer-card"] > .actions {
+  .body [aria-labelledby="league-trainer-card"] > .actions {
     grid-column: 2;
     grid-row: 1 / 5;
     grid-template-columns: 1fr;
