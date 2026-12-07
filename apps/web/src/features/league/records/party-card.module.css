@@ -13,10 +13,8 @@
   margin-inline: -12px;
   padding: 9px 12px 8px;
   border-block: 2px solid #17231c;
-  background:
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 4%) 0 2px, transparent 2px 4px),
-    linear-gradient(#34505e, #24313b);
-  color: #fffdf0;
+  background: var(--pl-color-surface-muted);
+  color: var(--pl-color-ink);
 }
 
 .title {
@@ -63,7 +61,6 @@
   min-width: 0;
   font-size: 18px;
   letter-spacing: 0.02em;
-  text-shadow: 0 2px 0 #0d1510;
   overflow-wrap: anywhere;
 }
 
