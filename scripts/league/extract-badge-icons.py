@@ -3,11 +3,15 @@
 
 pret/pokeheartgold overlay_trainer_card_main (ov51): the trainer card's badge sprites come from
 NARC a/0/4/9 (NARC_a_0_4_9 = 49). ov51_021E7FC4 lists the main-screen sprite resources as
-character 46, palette 30, cells 58 and animations 59; animation sequence i ("johto0".."johto7")
-spins badge i (BADGE_ZEPHYR..BADGE_RISING), and its first frame is the badge facing the viewer.
-Palette 30 is blank: ov51_021E7FDC loads each badge's colours from members 32..39, one palette
-per shine state, where state 1 is the colour of a newly earned badge (0 is the polished sparkle,
-2 and 3 are tarnished).
+character 46, palette 30, cells 58 and animations 59; ov51_021E78F8 loads palette 30 as the OBJ
+palette of those sprites (16 rows). ov51_021E7AF4 makes one sprite per badge and starts
+animation sequence i ("johto0".."johto7", BADGE_ZEPHYR..BADGE_RISING), whose first frame is the
+badge facing the viewer: one 32x32 4bpp object that names its palette row in OAM attribute 2
+(row 0 for Johto, row 1 for Kanto) and uses only colours 9-15 of it.
+
+The overlay also reads members 32..39 (ov51_021E7FDC), four shine-state palettes per badge, but
+nothing in the overlay uses them after loading; they are only freed (ov51_021E7CA4). So they are
+not what the card shows, and this script draws each object with its own row of palette 30.
 """
 import argparse
 import hashlib
@@ -21,8 +25,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 ROM_SHA1 = "5834fb3a2d751c48501d47d6a56898d7af6ccf9e"
 NARC_PATH = "a/0/4/9"
-CHARACTER, CELLS, ANIMATIONS, FIRST_BADGE_PALETTE = 46, 58, 59, 32
-SHINE_STATE = 1
+CHARACTER, PALETTE, CELLS, ANIMATIONS = 46, 30, 58, 59
 # Badge order follows the gym order (GYM_TRAINERS): Falkner, Bugsy, Whitney, Morty, Chuck,
 # Jasmine, Pryce, Clair.
 BADGES = ["zephyr", "hive", "plain", "fog", "storm", "mineral", "glacier", "rising"]
@@ -80,7 +83,7 @@ def first_cell(animations, sequence):
     return struct.unpack_from("<H", animations, start + frame_data + data_offset)[0]
 
 
-def render_cell(cells, character, index, colours):
+def render_cell(cells, character, index, palettes):
     start = blocks(cells)[b"KBEC"]
     count, extended, cell_offset, mapping, _ = struct.unpack_from("<HHIII", cells, start)
     if extended:
@@ -96,6 +99,7 @@ def render_cell(cells, character, index, colours):
         raise ValueError("Unexpected character depth")
     tiles = character[tiles_start + 24 :]
     base = (attr2 & 0x3FF) << (5 + mapping)
+    colours = palette(palettes, attr2 >> 12)
     image = Image.new("RGBA", (32, 32))
     for tile in range(16):
         for y in range(8):
@@ -113,15 +117,15 @@ def extract(path, preview):
     archive = NARC(NintendoDSRom(raw).getFileByName(NARC_PATH))
     files = [bytes(member) for member in archive.files]
     character, cells, animations = files[CHARACTER], files[CELLS], files[ANIMATIONS]
-    if (character[:4], cells[:4], animations[:4]) != (b"RGCN", b"RECN", b"RNAN"):
+    magics = (character[:4], files[PALETTE][:4], cells[:4], animations[:4])
+    if magics != (b"RGCN", b"RLCN", b"RECN", b"RNAN"):
         raise ValueError("Unexpected badge resources")
     if labels(animations)[:8] != [f"johto{index}" for index in range(8)]:
         raise ValueError("Unexpected badge animation labels")
     DESTINATION.mkdir(parents=True, exist_ok=True)
     images = []
     for index, name in enumerate(BADGES):
-        colours = palette(files[FIRST_BADGE_PALETTE + index], SHINE_STATE)
-        image = render_cell(cells, character, first_cell(animations, index), colours)
+        image = render_cell(cells, character, first_cell(animations, index), files[PALETTE])
         bounds = image.getbbox()
         left, top, right, bottom = bounds or (0, 0, 32, 32)
         if left < CROP[0] or top < CROP[1] or right > CROP[2] or bottom > CROP[3]:
