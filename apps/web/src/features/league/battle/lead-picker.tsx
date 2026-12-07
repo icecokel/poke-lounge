@@ -119,9 +119,11 @@ export function LeadPicker({
               <PokemonIcon speciesId={m.speciesId} />
               <div>
                 {speciesName(m.speciesId, locale)} Lv{m.level}
-                <p className="text-sm">
-                  {m.moves.map(move => moveName(move.moveId, locale)).join(" · ")}
-                </p>
+                <ul className="text-sm">
+                  {m.moves.map(move => (
+                    <li key={move.moveId}>{moveName(move.moveId, locale)}</li>
+                  ))}
+                </ul>
                 <AbilityLine abilityId={m.abilityId} locale={locale} />
               </div>
             </li>

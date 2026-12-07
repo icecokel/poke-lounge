@@ -85,14 +85,13 @@ export function MatchResult({
                 <li className="rounded-lg border p-3" key={after.slotIndex}>
                   <strong>{speciesName(after.speciesId, locale)}</strong> · HP{" "}
                   {before?.currentHp ?? "—"} → {after.currentHp}/{after.maxHp}
-                  <p className="text-sm">
-                    {after.moves
-                      .map(
-                        move =>
-                          `${moveName(move.moveId, locale)} PP ${before?.moves.find(m => m.moveId === move.moveId)?.pp ?? "—"} → ${move.pp}/${move.maxPp}`,
-                      )
-                      .join(" · ")}
-                  </p>
+                  <ul className="text-sm">
+                    {after.moves.map(move => (
+                      <li key={move.moveId}>
+                        {`${moveName(move.moveId, locale)} PP ${before?.moves.find(m => m.moveId === move.moveId)?.pp ?? "—"} → ${move.pp}/${move.maxPp}`}
+                      </li>
+                    ))}
+                  </ul>
                 </li>
               );
             })}

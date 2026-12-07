@@ -153,7 +153,11 @@ export function EntryScreen({
                     ? leagueText(locale, " → 리그 Lv50", " → league Lv50", " → リーグLv50")
                     : ""}
                 </p>
-                <p className="text-sm">{mon.moveIds.map(id => moveName(id, locale)).join(" · ")}</p>
+                <ul className="text-sm">
+                  {mon.moveIds.map(id => (
+                    <li key={id}>{moveName(id, locale)}</li>
+                  ))}
+                </ul>
               </div>
             </li>
           ))}

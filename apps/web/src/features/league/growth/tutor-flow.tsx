@@ -531,8 +531,10 @@ export function TutorFlow({
             {mon.name} · Lv. {mon.pokemon.level}
           </strong>
           <span className="text-xs font-bold">{status}</span>
-          <span className="text-xs font-medium">
-            {mon.moves.map(move => localizeMoveName(move.name, locale)).join(" · ")}
+          <span className="grid text-xs font-medium">
+            {mon.moves.map((move, index) => (
+              <span key={index}>{localizeMoveName(move.name, locale)}</span>
+            ))}
           </span>
         </PixelButton>
       );

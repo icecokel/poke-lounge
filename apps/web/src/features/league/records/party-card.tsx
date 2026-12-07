@@ -36,16 +36,13 @@ export function PartyCard({
                 {member.level}
               </p>
               {namesReady && (
-                <p className="text-sm">
-                  {member.moveIds.length
-                    ? member.moveIds.map((id, index) => (
-                        <span key={id} className="inline-block">
-                          {index > 0 ? " · " : ""}
-                          {moveName(id, locale)}
-                        </span>
-                      ))
-                    : "—"}
-                </p>
+                <ul className="text-sm">
+                  {member.moveIds.length ? (
+                    member.moveIds.map(id => <li key={id}>{moveName(id, locale)}</li>)
+                  ) : (
+                    <li>—</li>
+                  )}
+                </ul>
               )}
             </div>
           </li>
