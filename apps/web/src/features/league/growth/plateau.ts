@@ -31,6 +31,21 @@ export function leagueFieldPlace(mapKey: string): LeagueFieldPlace | null {
       : null;
 }
 
+/**
+ * The gatekeeper borrows the field challenger's place in the Npcs layer (and its hitbox) but wears
+ * HeartGold's policeman (a/0/8/1 member 37, front frame), facing the trainers who walk up to the door.
+ */
+export const LEAGUE_GATEKEEPER_ROLE = "leagueGatekeeper";
+export const LEAGUE_GATEKEEPER_SPRITE = "/assets/poke-lounge/textures/a_0_8_1_0037/policeman_5.png";
+
+function preload(url: string) {
+  return new Promise<void>(resolve => {
+    const image = new Image();
+    image.onload = image.onerror = () => resolve();
+    image.src = url;
+  });
+}
+
 let plateau: Promise<WorldMapModel> | null = null;
 
 /** Loads the season's League Plateau once per page, with its tileset picture. */
@@ -40,12 +55,13 @@ export function loadLeaguePlateau(): Promise<WorldMapModel> {
     const response = await fetch(mapUrl, { cache: "no-store" });
     if (!response.ok) throw new Error(`LEAGUE_PLATEAU_MAP_${response.status}`);
     const model = createWorldMapModel(await response.json(), { tilesetUrl });
-    await new Promise<void>(resolve => {
-      const image = new Image();
-      image.onload = image.onerror = () => resolve();
-      image.src = tilesetUrl;
-    });
-    return model;
+    await Promise.all([preload(tilesetUrl), preload(LEAGUE_GATEKEEPER_SPRITE)]);
+    return {
+      ...model,
+      npcs: model.npcs.map(npc =>
+        npc.role === LEAGUE_GATEKEEPER_ROLE ? { ...npc, imageUrl: LEAGUE_GATEKEEPER_SPRITE } : npc,
+      ),
+    };
   })();
   plateau.catch(() => {
     plateau = null;

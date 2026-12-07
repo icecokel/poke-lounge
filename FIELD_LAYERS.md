@@ -94,7 +94,8 @@
 
 - 출구는 `Worlds` 객체 레이어의 사각형이다. 이름이 건너갈 지도(`league-plateau`, `town`), `spawnPoint` 속성이 그 지도에서 설 `SpawnPoints`의 이름이다. 마을의 도착점은 `from-league-plateau`, 고원의 도착점은 `from-town`이다.
 - 출구를 따라가는 것은 리그 필드뿐이다. 멀티플레이 방에서 마을 동쪽 출구는 막힌 지도 끝이다. 고원 지도는 방에서 쓰지 않는다.
-- 고원의 `Npcs`에는 문지기 하나(`soloChallenger`, role `leagueGatekeeper`)만 둔다. 간호사·PC·관장·기술 가르침 아저씨는 없다. 야생 풀숲(`TallGrassZones`는 비어 있음)과 물도 없어서 고원에서는 전투가 일어나지 않는다.
+- 리그 건물(9×6칸, 전부 막힘)은 [7,1]에 있고 문은 맨 아래 줄 가운데(11열 6행)다. 원화 출처는 편집기 `assets/league-building.source.json`.
+- 고원의 `Npcs`에는 문지기 하나(`soloChallenger`, role `leagueGatekeeper`)만 둔다. 문 바로 아래 칸(11열 7행)에 서서 입구를 막고 아래를 본다. 그림은 롬의 경찰관(`scripts/league/extract-gatekeeper-sprite.py`)이다. 간호사·PC·관장·기술 가르침 아저씨는 없다. 야생 풀숲(`TallGrassZones`는 비어 있음)과 물도 없어서 고원에서는 전투가 일어나지 않는다.
 - 플레이어가 고원에 있으면 저장 위치의 `mapKey`가 `league-plateau`다. 다시 열면 고원에서 시작한다.
 
 ## 7. 바꾼 뒤 확인
