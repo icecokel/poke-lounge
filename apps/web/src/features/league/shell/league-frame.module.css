@@ -166,7 +166,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The Johto band of the HG trainer card's badge page: the eight leaders' face cards, each with its
+/* The HG trainer card's eight leaders' face cards, each with its
    badge on the bottom-right corner, staggered across the card. Sizes are original pixels
    times --scale, a whole number, so nothing blurs. */
 .badgeCase {
@@ -175,14 +175,9 @@
 
 .badgeBand {
   --scale: 1;
+  border: 2px solid var(--pl-color-ink);
   border-radius: 4px;
-  /* The original band is 86px tall; ours is 108px, its plain middle widened between the two edges. */
-  background:
-    url("/assets/poke-lounge/league/trainer-card/band.png") repeat-x 0 0 / calc(1px * var(--scale))
-      calc(86px * var(--scale)),
-    url("/assets/poke-lounge/league/trainer-card/band.png") repeat-x 0 100% /
-      calc(1px * var(--scale)) calc(86px * var(--scale)),
-    rgb(139 189 189);
+  background: var(--pl-color-johto-deep);
   image-rendering: pixelated;
 }
 
