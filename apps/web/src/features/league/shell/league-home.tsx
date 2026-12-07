@@ -7,7 +7,13 @@ import { getBattlePokemonAssets } from "@/components/poke-lounge/runtime/game/ba
 import type { LeagueLocale, MeView, StatusView } from "../contract";
 import type { StandingsView } from "../api/league";
 import { ChallengeLetter } from "./challenge-letter";
-import { getLeagueCopy, LEAGUE_BADGES, leagueBadgeName, leagueText } from "./copy";
+import {
+  getLeagueCopy,
+  LEAGUE_BADGES,
+  leagueBadgeLeader,
+  leagueBadgeName,
+  leagueText,
+} from "./copy";
 import { formatKst } from "./kst";
 import { leagueOpponentName } from "../npc-name";
 import styles from "./league-frame.module.css";
@@ -201,26 +207,57 @@ export function LeagueHome({
               {text.account}
             </PixelButton>
           </h2>
+          {/* The Johto half of the HG trainer card's badge page, at its original pixel size. */}
           <div className={styles.badgeCase}>
-            <ul className={styles.badges} aria-label={`${text.badges} ${badges}/8`}>
-              {LEAGUE_BADGES.map(({ key }, index) => {
-                const earned = index < badges;
-                const label = `${leagueBadgeName(index, locale)} ${earned ? text.badgeEarned : text.badgeMissing}`;
-                return (
-                  <li key={key} className={styles.badge} data-earned={earned}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- 24px pixel art is scaled by whole pixels */}
-                    <img
-                      src={`/assets/poke-lounge/league/badges/${key}.png`}
-                      alt={label}
-                      title={label}
-                      width={24}
-                      height={24}
-                      draggable={false}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
+            <div className={styles.badgeBand}>
+              <div className={styles.badgeBoard}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- pixel art is scaled by whole pixels */}
+                <img
+                  className={styles.emblem}
+                  data-earned={badges >= 8}
+                  src="/assets/poke-lounge/league/trainer-card/emblem.png"
+                  alt=""
+                  width={56}
+                  height={72}
+                  draggable={false}
+                />
+                <ul className={styles.badges} aria-label={`${text.badges} ${badges}/8`}>
+                  {LEAGUE_BADGES.map(({ key, leader }, index) => (
+                    <li
+                      key={key}
+                      className={styles.badgeSlot}
+                      data-earned={index < badges}
+                      style={{
+                        left: `calc(${55 + (index % 4) * 48}px * var(--scale))`,
+                        top: `calc(${6 + Math.floor(index / 4) * 40}px * var(--scale))`,
+                      }}
+                    >
+                      <span className="sr-only">
+                        {`${leagueBadgeLeader(index, locale)} · ${leagueBadgeName(index, locale)} ${index < badges ? text.badgeEarned : text.badgeMissing}`}
+                      </span>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- pixel art is scaled by whole pixels */}
+                      <img
+                        className={styles.face}
+                        src={`/assets/poke-lounge/league/trainer-card/faces/${leader}.png`}
+                        alt=""
+                        width={42}
+                        height={36}
+                        draggable={false}
+                      />
+                      {/* eslint-disable-next-line @next/next/no-img-element -- pixel art is scaled by whole pixels */}
+                      <img
+                        className={styles.badge}
+                        src={`/assets/poke-lounge/league/badges/${key}.png`}
+                        alt=""
+                        width={24}
+                        height={24}
+                        draggable={false}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
           <p className={styles.meta}>
             <span className="inline-block">

@@ -151,19 +151,63 @@ const messages = {
     "ブラウザーで対戦できるように、相手のパーティと試合中の偶然を決める値（シード）が公開されます。公平な対戦のため、試合ごとに急所に当たった回数や技が外れた回数を記録し、特異な結果を確認します。",
   ],
 } as const;
-/** Johto badges in gym order, matching the pictures under /assets/poke-lounge/league/badges. */
+/** Johto gyms in order: each leader's face card and badge under /assets/poke-lounge/league. */
 export const LEAGUE_BADGES = [
-  { key: "zephyr", names: ["윙배지", "Zephyr Badge", "ウイングバッジ"] },
-  { key: "hive", names: ["인섹트배지", "Hive Badge", "インセクトバッジ"] },
-  { key: "plain", names: ["레귤러배지", "Plain Badge", "レギュラーバッジ"] },
-  { key: "fog", names: ["팬텀배지", "Fog Badge", "ファントムバッジ"] },
-  { key: "storm", names: ["쇼크배지", "Storm Badge", "ショックバッジ"] },
-  { key: "mineral", names: ["스틸배지", "Mineral Badge", "スチールバッジ"] },
-  { key: "glacier", names: ["아이스배지", "Glacier Badge", "アイスバッジ"] },
-  { key: "rising", names: ["라이징배지", "Rising Badge", "ライジングバッジ"] },
+  {
+    key: "zephyr",
+    leader: "falkner",
+    names: ["윙배지", "Zephyr Badge", "ウイングバッジ"],
+    leaders: ["비상", "Falkner", "ハヤト"],
+  },
+  {
+    key: "hive",
+    leader: "bugsy",
+    names: ["인섹트배지", "Hive Badge", "インセクトバッジ"],
+    leaders: ["호일", "Bugsy", "ツクシ"],
+  },
+  {
+    key: "plain",
+    leader: "whitney",
+    names: ["레귤러배지", "Plain Badge", "レギュラーバッジ"],
+    leaders: ["꼭두", "Whitney", "アカネ"],
+  },
+  {
+    key: "fog",
+    leader: "morty",
+    names: ["팬텀배지", "Fog Badge", "ファントムバッジ"],
+    leaders: ["유빈", "Morty", "マツバ"],
+  },
+  {
+    key: "storm",
+    leader: "chuck",
+    names: ["쇼크배지", "Storm Badge", "ショックバッジ"],
+    leaders: ["사도", "Chuck", "シジマ"],
+  },
+  {
+    key: "mineral",
+    leader: "jasmine",
+    names: ["스틸배지", "Mineral Badge", "スチールバッジ"],
+    leaders: ["규리", "Jasmine", "ミカン"],
+  },
+  {
+    key: "glacier",
+    leader: "pryce",
+    names: ["아이스배지", "Glacier Badge", "アイスバッジ"],
+    leaders: ["류옹", "Pryce", "ヤナギ"],
+  },
+  {
+    key: "rising",
+    leader: "clair",
+    names: ["라이징배지", "Rising Badge", "ライジングバッジ"],
+    leaders: ["이향", "Clair", "イブキ"],
+  },
 ] as const;
 export function leagueBadgeName(index: number, locale: LeagueLocale): string {
   const [ko, en, ja] = LEAGUE_BADGES[index]!.names;
+  return leagueText(locale, ko, en, ja);
+}
+export function leagueBadgeLeader(index: number, locale: LeagueLocale): string {
+  const [ko, en, ja] = LEAGUE_BADGES[index]!.leaders;
   return leagueText(locale, ko, en, ja);
 }
 export function getLeagueCopy(locale: LeagueLocale) {

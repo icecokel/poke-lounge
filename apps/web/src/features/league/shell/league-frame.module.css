@@ -166,49 +166,80 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A badge case: the original 24px pictures at twice their size, four to a row on a phone
-   and all eight in one row when the card is wide enough. */
+/* The Johto band of the HG trainer card's badge page (256x86 at 1x): the league emblem on the
+   left and the eight leaders' face cards, each with its badge on the bottom-right corner.
+   Everything is placed in original pixels times --scale, a whole number, so nothing blurs. */
 .badgeCase {
   container-type: inline-size;
 }
 
-.badges {
-  display: grid;
-  grid-template-columns: repeat(4, 48px);
-  justify-content: space-around;
-  gap: 8px 6px;
-  margin: 0;
-  padding: 8px;
-  list-style: none;
-  border: 2px solid var(--pl-color-ink);
+.badgeBand {
+  --scale: 1;
   border-radius: 4px;
-  background: var(--pl-color-johto-deep);
+  background: url("/assets/poke-lounge/league/trainer-card/band.png") repeat-x 0 0 /
+    calc(1px * var(--scale)) calc(86px * var(--scale));
+  image-rendering: pixelated;
 }
 
-@container (min-width: 446px) {
-  .badges {
-    grid-template-columns: repeat(8, 48px);
+@container (min-width: 512px) {
+  .badgeBand {
+    --scale: 2;
   }
 }
 
-.badge img {
+.badgeBoard {
+  position: relative;
+  width: calc(256px * var(--scale));
+  height: calc(86px * var(--scale));
+  margin-inline: auto;
+}
+
+.badgeBoard img {
+  position: absolute;
   display: block;
-  width: 48px;
-  height: 48px;
+  max-width: none;
   image-rendering: pixelated;
   user-select: none;
 }
 
-/* Not yet earned: a light grey, slightly faded copy that still reads on the dark case. */
-.badge[data-earned="false"] img {
-  opacity: 0.7;
-  filter: grayscale(1) contrast(0.75) brightness(1.15);
+.badges {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Earned: full colour with a one-pixel gold rim and a soft glow. */
-.badge[data-earned="true"] img {
-  filter: drop-shadow(2px 0 0 #f8e070) drop-shadow(-2px 0 0 #f8e070) drop-shadow(0 2px 0 #f8e070)
-    drop-shadow(0 -2px 0 #f8e070) drop-shadow(0 0 4px rgb(255 236 140 / 70%));
+.emblem {
+  top: calc(7px * var(--scale));
+  left: 0;
+  width: calc(56px * var(--scale));
+  height: calc(72px * var(--scale));
+}
+
+.badgeSlot {
+  position: absolute;
+  width: calc(42px * var(--scale));
+  height: calc(36px * var(--scale));
+}
+
+.face {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The badge sprite sits on the card's bottom-right corner, as on the original page. */
+.badge {
+  top: calc(13px * var(--scale));
+  left: calc(29px * var(--scale));
+  width: calc(24px * var(--scale));
+  height: calc(24px * var(--scale));
+}
+
+/* Not yet earned: face and badge in light grey, slightly faded; the emblem until all eight. */
+.badgeSlot[data-earned="false"],
+.emblem[data-earned="false"] {
+  opacity: 0.7;
+  filter: grayscale(1) contrast(0.75) brightness(1.15);
 }
 
 /* The invite row closes the trainer card. */
