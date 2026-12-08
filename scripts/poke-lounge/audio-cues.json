@@ -12,7 +12,7 @@
       "durationMs": 420,
       "fadeOutMs": 35,
       "gain": 0.78,
-      "defaultVolume": 0.58,
+      "defaultVolume": 0.8,
       "bitrate": "64k"
     },
     {
@@ -22,7 +22,7 @@
       "durationMs": 520,
       "fadeOutMs": 45,
       "gain": 0.68,
-      "defaultVolume": 0.5,
+      "defaultVolume": 0.7,
       "bitrate": "64k"
     },
     {
@@ -32,7 +32,7 @@
       "durationMs": 1180,
       "fadeOutMs": 100,
       "gain": 0.72,
-      "defaultVolume": 0.55,
+      "defaultVolume": 0.76,
       "bitrate": "80k"
     },
     {
@@ -42,7 +42,7 @@
       "durationMs": 760,
       "fadeOutMs": 80,
       "gain": 0.76,
-      "defaultVolume": 0.58,
+      "defaultVolume": 0.8,
       "bitrate": "80k"
     },
     {
@@ -52,7 +52,7 @@
       "durationMs": 520,
       "fadeOutMs": 45,
       "gain": 0.78,
-      "defaultVolume": 0.56,
+      "defaultVolume": 0.78,
       "bitrate": "64k"
     },
     {
@@ -62,7 +62,7 @@
       "durationMs": 760,
       "fadeOutMs": 80,
       "gain": 0.64,
-      "defaultVolume": 0.5,
+      "defaultVolume": 0.7,
       "bitrate": "64k"
     }
   ],
@@ -72,7 +72,7 @@
       "sequenceName": "SEQ_GS_R_1_29",
       "sequenceIndex": 1028,
       "gain": 0.34,
-      "defaultVolume": 0.1,
+      "defaultVolume": 0.3,
       "bitrate": "56k",
       "loop": true
     },
@@ -81,7 +81,7 @@
       "sequenceName": "SEQ_GS_VS_NORAPOKE",
       "sequenceIndex": 1116,
       "gain": 0.38,
-      "defaultVolume": 0.2,
+      "defaultVolume": 0.4,
       "bitrate": "56k",
       "loop": true
     }

@@ -52,7 +52,17 @@ export type DiagnosticSnapshot = {
   breadcrumbs: Breadcrumb[];
   request?: RequestTrace;
   causes?: ErrorCause[];
-  environment?: { online: boolean; visibility: string; navigation?: string; discarded: boolean };
+  environment?: {
+    online: boolean;
+    visibility: string;
+    navigation?: string;
+    discarded: boolean;
+    /** How long the page has been visible, and how long the hidden spell before that lasted. */
+    visibleForMs?: number;
+    lastHiddenMs?: number;
+    /** Network Information API, where the browser has it (Chromium, Samsung Internet). */
+    network?: { type?: string; rttMs?: number; downlinkMbps?: number; saveData?: boolean };
+  };
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -144,6 +154,36 @@ export function setClientDiagnosticScene(scene: string): void {
   recordClientBreadcrumb("scene.changed");
 }
 
+// A report after a long hidden spell usually explains itself: the room moved on meanwhile.
+let visibleSince = typeof performance === "undefined" ? 0 : performance.now();
+let hiddenSince: number | undefined;
+let lastHiddenMs: number | undefined;
+if (typeof document !== "undefined") {
+  if (document.visibilityState === "hidden") hiddenSince = performance.now();
+  document.addEventListener("visibilitychange", () => {
+    const now = performance.now();
+    if (document.visibilityState === "hidden") hiddenSince = now;
+    else {
+      if (hiddenSince !== undefined) lastHiddenMs = Math.round(now - hiddenSince);
+      hiddenSince = undefined;
+      visibleSince = now;
+    }
+  });
+}
+
+function networkInfo(): NonNullable<DiagnosticSnapshot["environment"]>["network"] {
+  const connection = read(navigator, "connection");
+  if (!connection || typeof connection !== "object") return undefined;
+  const rtt = read(connection, "rtt");
+  const downlink = read(connection, "downlink");
+  return {
+    type: label(read(connection, "effectiveType"), 16),
+    rttMs: typeof rtt === "number" && Number.isFinite(rtt) ? rtt : undefined,
+    downlinkMbps: typeof downlink === "number" && Number.isFinite(downlink) ? downlink : undefined,
+    saveData: read(connection, "saveData") === true ? true : undefined,
+  };
+}
+
 export function captureClientDiagnosticSnapshot(request?: RequestTrace): DiagnosticSnapshot {
   return {
     at: Date.now(),
@@ -161,6 +201,13 @@ export function captureClientDiagnosticSnapshot(request?: RequestTrace): Diagnos
                 PerformanceNavigationTiming | undefined
             )?.type,
             discarded: "wasDiscarded" in document && document.wasDiscarded === true,
+            visibleForMs:
+              hiddenSince === undefined ? Math.round(performance.now() - visibleSince) : undefined,
+            lastHiddenMs:
+              hiddenSince === undefined
+                ? lastHiddenMs
+                : Math.round(performance.now() - hiddenSince),
+            network: networkInfo(),
           },
   };
 }
@@ -379,7 +426,15 @@ function payload(item: Pending) {
         : undefined,
     userCode: event.userCode && /^\d{5}$/.test(event.userCode) ? event.userCode : undefined,
     release: item.release,
+    userAgent: browserUserAgent(),
   };
+}
+
+function browserUserAgent(): string | undefined {
+  if (typeof navigator === "undefined") return undefined;
+  // The API rejects control characters and anything over 1024 bytes.
+  const agent = navigator.userAgent.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").slice(0, 300);
+  return agent || undefined;
 }
 
 function persistQueue(): void {
@@ -402,6 +457,18 @@ function persistQueue(): void {
   } catch {
     stats.storageFailed++;
   }
+}
+
+function savedNetwork(value: unknown): NonNullable<DiagnosticSnapshot["environment"]>["network"] {
+  if (!value || typeof value !== "object") return undefined;
+  const rtt = read(value, "rttMs");
+  const downlink = read(value, "downlinkMbps");
+  return {
+    type: label(read(value, "type"), 16),
+    rttMs: typeof rtt === "number" && Number.isFinite(rtt) ? rtt : undefined,
+    downlinkMbps: typeof downlink === "number" && Number.isFinite(downlink) ? downlink : undefined,
+    saveData: read(value, "saveData") === true ? true : undefined,
+  };
 }
 
 export function resumeClientDiagnostics(): void {
@@ -465,6 +532,9 @@ export function resumeClientDiagnostics(): void {
                   visibility: read(env, "visibility") === "visible" ? "visible" : "hidden",
                   navigation: label(read(env, "navigation"), 24),
                   discarded: read(env, "discarded") === true,
+                  visibleForMs: integer(read(env, "visibleForMs")),
+                  lastHiddenMs: integer(read(env, "lastHiddenMs")),
+                  network: savedNetwork(read(env, "network")),
                 }
               : undefined,
           };
