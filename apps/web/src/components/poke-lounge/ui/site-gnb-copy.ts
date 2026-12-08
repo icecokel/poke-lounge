@@ -8,6 +8,7 @@ type SiteGnbCopy = {
   rooms: string;
   invited: string;
   starter: string;
+  nickname: string;
   preparing: string;
   error: string;
   lobby(code: string): string;
@@ -32,6 +33,7 @@ const copy: Record<PokeLoungeLocale, SiteGnbCopy> = {
     rooms: "방 만들기·참여",
     invited: "초대받은 방",
     starter: "스타터 선택",
+    nickname: "닉네임",
     preparing: "준비 중",
     error: "오류",
     lobby: code => (code ? `대기실 ${code}` : "대기실"),
@@ -55,6 +57,7 @@ const copy: Record<PokeLoungeLocale, SiteGnbCopy> = {
     rooms: "Create or join",
     invited: "Invitation",
     starter: "Choose a starter",
+    nickname: "Nickname",
     preparing: "Preparing",
     error: "Error",
     lobby: code => (code ? `Lobby ${code}` : "Lobby"),
@@ -78,6 +81,7 @@ const copy: Record<PokeLoungeLocale, SiteGnbCopy> = {
     rooms: "部屋を作る・入る",
     invited: "招待された部屋",
     starter: "最初のポケモン",
+    nickname: "ニックネーム",
     preparing: "準備中",
     error: "エラー",
     lobby: code => (code ? `待機室 ${code}` : "待機室"),

@@ -65,6 +65,9 @@ import { TutorFlow } from "./tutor-flow";
 import { withTutorNpc } from "./tutor-npc";
 import { applyTutorLessons } from "./tutor-save";
 import { GatekeeperFlow } from "./gatekeeper-flow";
+import { PageReloadButton } from "@/components/poke-lounge/ui/page-reload-button";
+import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "@/components/poke-lounge/ui/site-gnb";
+import { getSiteGnbCopy } from "@/components/poke-lounge/ui/site-gnb-copy";
 import {
   leagueFieldArrival,
   leagueFieldPlace,
@@ -150,6 +153,21 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const exitRef = useRef(onExit);
   exitRef.current = onExit;
   const [nickname, setNickname] = useState(me.user.nickname ?? null);
+  const gnb = getSiteGnbCopy(runtime.locale);
+  // The nickname step lives inside the growth screen, so it names itself in the site bar.
+  useSiteGnb(
+    nickname
+      ? null
+      : {
+          back: { onClick: () => exitRef.current("home") },
+          parent: gnb.league,
+          current: gnb.nickname,
+          actions: (
+            <PageReloadButton locale={runtime.locale} iconOnly className={SITE_GNB_ICON_BUTTON} />
+          ),
+        },
+    1,
+  );
   const [session, setSession] = useState<GrowthSession | null>(null);
   const stopFieldRef = useRef<(() => void) | null>(null);
   const [error, setError] = useState("");
