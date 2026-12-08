@@ -2,7 +2,6 @@
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 import type { LeagueLocale, LeagueTestModeView } from "../contract";
-import { LeagueVolumeButton } from "../shell/league-volume";
 import { LeagueTestModeChip } from "../test-mode/banner";
 import { growthCopy, type GrowthCopy } from "./copy";
 import type { LeagueSaveStorage } from "./league-save";
@@ -153,7 +152,7 @@ export function GrowthMobileStatus({
       inert={inert}
       aria-live="polite"
       className={cn(
-        "relative z-[70] grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-0.5 border-b-2 border-[#17231c] bg-[#fffdf0] px-3 py-1.5 text-sm text-[#17231c] shadow-[inset_0_2px_0_#fffdf0,inset_0_-3px_0_#d7e6d7]",
+        "relative z-[70] grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 border-b-2 border-[#17231c] bg-[#fffdf0] px-3 py-1.5 text-sm text-[#17231c] shadow-[inset_0_2px_0_#fffdf0,inset_0_-3px_0_#d7e6d7]",
         compact &&
           "[@media(max-height:540px)]:min-h-12 [@media(max-height:540px)]:gap-y-0 [@media(max-height:540px)]:py-0",
       )}
@@ -168,7 +167,6 @@ export function GrowthMobileStatus({
       >
         {summary}
       </p>
-      <LeagueVolumeButton locale={locale} className="row-span-2" />
       <button
         onClick={onExit}
         className="row-span-2 min-h-11 rounded-[10px] border-2 border-[#17231c] bg-[#f8fbf0] px-2.5 text-xs font-black shadow-[0_2px_0_#17231c] active:translate-y-[2px] active:shadow-none"

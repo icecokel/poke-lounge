@@ -1114,7 +1114,7 @@ export function PokeLoungeGame() {
           !gameStartupError &&
           MOBILE_PLAY_GRID,
         entryDocumentScroll &&
-          "relative top-auto left-auto mx-auto block h-auto min-h-dvh w-[min(100%,480px)] overflow-visible overscroll-auto [container-type:inline-size]",
+          "relative top-auto left-auto mx-auto block h-auto min-h-[calc(100dvh-var(--site-gnb-height,0px))] w-[min(100%,480px)] overflow-visible overscroll-auto [container-type:inline-size]",
         MOBILE_PLAY_CHILDREN,
         "data-[poke-lounge-keyboard-open]:[&>[data-poke-lounge-mobile-control-dock=true]]:hidden",
       )}
@@ -1140,6 +1140,7 @@ export function PokeLoungeGame() {
         onOpenSettings={function handleOpenSettings() {
           return setSettingsOpen(true);
         }}
+        onExitRequest={handleGameExitRequest}
         onRoomShare={handleRoomShare}
         onResultLobby={handleFinalResultLobby}
         onResultNewGame={handleFinalResultNewGame}
@@ -1179,6 +1180,7 @@ export function PokeLoungeGame() {
             roomLeaveLabel,
             volumeAriaLabel,
             volumeLabel,
+            volumePercent,
           }}
         />
       ) : null}

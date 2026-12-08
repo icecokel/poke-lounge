@@ -13,7 +13,6 @@ import {
   Menu,
   Plus,
   UserRound,
-  Users,
   WifiOff,
   X,
 } from "lucide-react";
@@ -23,6 +22,8 @@ import {
   type AiDifficulty,
 } from "@poke-lounge/battle/ai-difficulty";
 import { cn } from "@/lib/utils";
+import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "../../../ui/site-gnb";
+import { getSiteGnbCopy } from "../../../ui/site-gnb-copy";
 import { useEffect, useId, useRef, useState } from "react";
 import { getPokeLoungeCopyForUrl } from "../../../poke-lounge-copy";
 import type { PokeLoungeRuntimeState } from "../game-page-state";
@@ -51,12 +52,14 @@ export function RoomLobbyScreen({
   state,
   onRoomShare,
   onOpenSettings,
+  onExitRequest,
 }: {
   roomShareAvailable: boolean;
   roomShareLabel: string;
   state: Extract<PokeLoungeRuntimeState, { phase: "lobby" }>;
   onRoomShare(): void;
   onOpenSettings?: () => void;
+  onExitRequest?: () => void;
 }) {
   const fullCopy = getPokeLoungeCopyForUrl(
     new URL(typeof window === "undefined" ? "http://localhost/ko-KR" : window.location.href),
@@ -130,6 +133,26 @@ export function RoomLobbyScreen({
     return () => window.removeEventListener("keydown", handleEscape, true);
   }, [showInfo]);
 
+  useSiteGnb({
+    back: onExitRequest ? { onClick: onExitRequest } : undefined,
+    parent: getSiteGnbCopy(fullCopy.locale).lounge,
+    current: getSiteGnbCopy(fullCopy.locale).lobby(
+      state.privateRoomAccessCode ?? state.projection.roomCode,
+    ),
+    actions: onOpenSettings ? (
+      <button
+        type="button"
+        className={SITE_GNB_ICON_BUTTON}
+        onClick={onOpenSettings}
+        aria-label={fullCopy.settingsOpenLabel}
+        title={fullCopy.settingsOpenLabel}
+        data-poke-lounge-mobile-menu="true"
+      >
+        <Menu size={22} aria-hidden="true" />
+      </button>
+    ) : undefined,
+  });
+
   return (
     <section
       className="absolute inset-0 grid min-h-0 min-w-0 place-items-stretch overflow-hidden bg-[#edf3e5] [background-image:var(--hg-stripes)] p-2 text-base leading-[1.45] text-[var(--hg-ink)]"
@@ -147,36 +170,14 @@ export function RoomLobbyScreen({
       onKeyUp={event => event.stopPropagation()}
     >
       <div
-        className={`${styles.panel} grid h-full min-h-0 min-w-0 w-full grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] overflow-hidden rounded-[10px] border-[3px] border-[#304550] bg-[#edf3e5] shadow-[inset_0_0_0_2px_#fffdf0,0_4px_0_#304550]`}
+        className={`${styles.panel} grid h-full min-h-0 min-w-0 w-full grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden rounded-[10px] border-[3px] border-[#304550] bg-[#edf3e5] shadow-[inset_0_0_0_2px_#fffdf0,0_4px_0_#304550]`}
       >
-        <header className="flex items-center gap-[9px] bg-[linear-gradient(#c0dce7_50%,#e2edf0_50%)] px-3 pt-2 pb-[5px] shadow-[inset_0_2px_0_#fffdf0]">
-          <span
-            className="grid size-10 shrink-0 place-items-center rounded-lg border-2 border-[#4e7484] bg-[#fffdf0] text-[#467e9b] shadow-[inset_0_0_0_2px_#d5e5e6]"
-            aria-hidden="true"
-          >
-            <Users size={26} />
-          </span>
-          <div className="min-w-0 flex-1 [&_h1]:text-lg [&_h1]:leading-[1.3] [&_h1]:font-extrabold [&_h1]:text-[#304550] [&_h1]:[overflow-wrap:anywhere] [&_h1]:focus:outline-none">
-            <p className="hidden text-[0.6875rem] font-extrabold tracking-[0.13em] text-[#54705b]">
-              POKE LOUNGE
-            </p>
-            <h1 ref={heading} tabIndex={-1} id={titleId}>
-              {copy.title}
-            </h1>
-          </div>
-          {onOpenSettings ? (
-            <button
-              type="button"
-              className="inline-flex min-h-11 min-w-0 touch-manipulation items-center justify-center gap-2 rounded-[7px] border-2 border-[#627f85] bg-[linear-gradient(#fffdf0_50%,#dfe9df_50%)] px-2.5 py-2 font-bold text-[#304e36] shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#536b73] [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-[#985512] focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:border-[#96a39b] disabled:bg-[#dfe5d8] disabled:text-[#586766] disabled:shadow-[inset_0_0_0_2px_#eef0e6]"
-              onClick={onOpenSettings}
-              aria-label={fullCopy.settingsOpenLabel}
-              data-poke-lounge-mobile-menu="true"
-            >
-              <Menu size={24} />
-            </button>
-          ) : null}
-        </header>
-        <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 border-b-[3px] border-[#526e7a] bg-[#e2edf0] px-3 pb-2 text-[0.8125rem] text-[#50624c]">
+        <h1 ref={heading} tabIndex={-1} id={titleId} className="sr-only">
+          {getSiteGnbCopy(fullCopy.locale).lobby(
+            state.privateRoomAccessCode ?? state.projection.roomCode,
+          )}
+        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 border-b-[3px] border-[#526e7a] bg-[#e2edf0] px-3 pt-2 pb-2 text-[0.8125rem] text-[#50624c]">
           <span data-room-lobby-starter-mode>
             {
               getStarterModeCopy(fullCopy.locale).modes[

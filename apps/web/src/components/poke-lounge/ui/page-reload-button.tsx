@@ -51,11 +51,14 @@ export function PageReloadButton({
   disabled = false,
   confirmBeforeReload = false,
   iconOnly = false,
+  className,
 }: {
   locale: PokeLoungeLocale;
   disabled?: boolean;
   confirmBeforeReload?: boolean;
   iconOnly?: boolean;
+  /** Replaces the default face, e.g. with the site bar's icon button. */
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -75,8 +78,9 @@ export function PageReloadButton({
         type="button"
         variant="outline"
         className={
+          className ??
           "min-h-11 gap-1.5 rounded-md border-2 border-[#304c3a] bg-[#fffef3] py-2 text-sm font-extrabold text-[#17201a] shadow-none touch-manipulation hover:bg-[#fff4c2] focus-visible:border-[#304c3a] focus-visible:ring-0 focus-visible:outline-3 focus-visible:outline-[#ffcf55] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-60 " +
-          (iconOnly ? "size-11! shrink-0 px-0!" : "px-3")
+            (iconOnly ? "size-11! shrink-0 px-0!" : "px-3")
         }
         disabled={disabled || pending}
         aria-label={iconOnly ? text.label : undefined}

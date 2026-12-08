@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useSiteGnb } from "@/components/poke-lounge/ui/site-gnb";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,10 +40,13 @@ export function AttemptFlow({
   runtime,
   initial,
   onHome,
+  onGuardChange,
 }: {
   runtime: LeagueRuntime;
   initial: AttemptView;
   onHome(error?: unknown): void;
+  /** How the site bar's back button must treat this phase: ask first, wait, or just leave. */
+  onGuardChange?(guard: "confirm" | "busy" | null): void;
 }) {
   const locale = runtime.locale;
   const text = getLeagueCopy(locale);
@@ -60,6 +64,24 @@ export function AttemptFlow({
   const rejected = useRef(0);
   const sending = useRef(false);
   const blocked = useRateLimitCooldown(error);
+  useEffect(() => {
+    onGuardChange?.(
+      phase === "battle"
+        ? "confirm"
+        : phase === "submitting" || phase === "loading"
+          ? "busy"
+          : null,
+    );
+  }, [phase, onGuardChange]);
+  useEffect(() => () => onGuardChange?.(null), [onGuardChange]);
+  // Matches, lead choice and results between them are in game; the site bar returns once
+  // the challenge has ended or stopped on an error.
+  useSiteGnb(
+    phase === "battle" || phase === "submitting" || phase === "loading" || phase === "result"
+      ? { hidden: true }
+      : null,
+    1,
+  );
   const current = attempt.current;
   const opponent = current ? attempt.opponents[current.index] : undefined;
   const judgedOpponent = pending ? attempt.opponents[pending.index] : undefined;

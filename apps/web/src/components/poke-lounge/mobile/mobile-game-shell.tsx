@@ -1,6 +1,7 @@
 "use client";
 
 import { PageReloadButton } from "../ui/page-reload-button";
+import { useSiteGnb } from "../ui/site-gnb";
 import { MoveLearningPanel } from "../runtime/game/ui/move-learning-panel";
 
 import {
@@ -32,7 +33,7 @@ import {
 import { MobileBattleDeck } from "./mobile-battle-deck";
 import { MobileTaskScreen } from "./mobile-task-screen";
 import { MobilePokemonCard, MobileItemRow, MobilePokemonThumbnail } from "./mobile-selection-cards";
-import { CircleDot, MessageSquare, Volume2, ChevronRight } from "lucide-react";
+import { CircleDot, MessageSquare, Volume2, VolumeX, ChevronRight } from "lucide-react";
 import { MobilePlayStatus, MobileGameSummary } from "./mobile-play-status";
 import { getMobileUiCopy } from "./mobile-ui-copy";
 import { getRoomLobbyCopy } from "../runtime/game/ui/room-lobby-copy";
@@ -144,6 +145,8 @@ interface MobileSettingsProps {
   roomLeaveLabel: string | null;
   volumeAriaLabel: string;
   volumeLabel: string;
+  /** Shown on the control pad's volume button. */
+  volumePercent: number;
 }
 
 export interface MobileGameShellProps {
@@ -188,6 +191,8 @@ export function MobileGameShell({
   );
   const interactionTarget = interactionPrompt?.split(" · ").slice(1).join(" · ");
 
+  // Field and battle are in game: the site bar steps aside (the lobby keeps it).
+  useSiteGnb(lobby ? null : { hidden: true }, 1);
   const sceneContext = activeScene;
   const previousContext = useRef(sceneContext);
   const { open: settingsOpen, onClose: closeSettings } = settings;
@@ -241,6 +246,13 @@ export function MobileGameShell({
                 copy={copy}
                 input={worldInput}
                 onAction={dispatchWorldAction}
+                volume={
+                  <MobilePadVolumeButton
+                    percent={settings.volumePercent}
+                    label={settings.volumeAriaLabel}
+                    onClick={settings.onVolumeCycle}
+                  />
+                }
                 activePokemon={activePokemon}
                 interactStatus={{
                   ready: Boolean(interactionPrompt),
@@ -280,6 +292,7 @@ export function MobileExploreDeck({
   input,
   interactStatus,
   onAction,
+  volume,
 }: {
   copy: PokeLoungeCopy;
   input: VirtualGamepadController;
@@ -287,6 +300,8 @@ export function MobileExploreDeck({
   /** Optional line under the talk button; omitted, the button renders as before. */
   interactStatus?: { ready: boolean; label: string };
   onAction(action: MobileWorldUiAction): void;
+  /** Sound button for the pad's top-right corner, beside the lead Pokémon. */
+  volume?: ReactNode;
 }) {
   return (
     <div
@@ -294,19 +309,26 @@ export function MobileExploreDeck({
       data-poke-lounge-mobile-deck="explore"
       data-poke-lounge-ui="heartgold"
     >
-      {activePokemon ? (
-        <div
-          className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 rounded border-l-4 border-[var(--hg-accent)] bg-[#fffdf0] px-2.5 py-[5px] text-left tracking-normal [&_strong]:overflow-hidden [&_strong]:text-base [&_strong]:font-black [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_strong]:text-[#35513a] [&_span]:overflow-hidden [&_span]:text-sm [&_span]:font-extrabold [&_span]:text-ellipsis [&_span]:whitespace-nowrap [&_span]:text-[#4a5b4d]"
-          data-poke-lounge-mobile-lead="true"
-        >
-          <strong>{activePokemon.name}</strong>
-          <span>
-            {formatMobileHp(
-              activePokemon.currentHp,
-              activePokemon.maxHp,
-              getPokemonStatusLabel(activePokemon.status, copy.locale),
-            )}
-          </span>
+      {activePokemon || volume ? (
+        <div className="flex min-w-0 items-center gap-2">
+          {activePokemon ? (
+            <div
+              className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1 rounded border-l-4 border-[var(--hg-accent)] bg-[#fffdf0] px-2.5 py-[5px] text-left tracking-normal [&_strong]:overflow-hidden [&_strong]:text-base [&_strong]:font-black [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_strong]:text-[#35513a] [&_span]:overflow-hidden [&_span]:text-sm [&_span]:font-extrabold [&_span]:text-ellipsis [&_span]:whitespace-nowrap [&_span]:text-[#4a5b4d]"
+              data-poke-lounge-mobile-lead="true"
+            >
+              <strong>{activePokemon.name}</strong>
+              <span>
+                {formatMobileHp(
+                  activePokemon.currentHp,
+                  activePokemon.maxHp,
+                  getPokemonStatusLabel(activePokemon.status, copy.locale),
+                )}
+              </span>
+            </div>
+          ) : (
+            <span className="flex-1" />
+          )}
+          {volume}
         </div>
       ) : null}
       <div className="mx-auto flex min-h-0 w-full max-w-[400px] items-center justify-between gap-3 self-start">
@@ -1108,5 +1130,35 @@ function MobileWorldTask({
     >
       {body}
     </MobileTaskScreen>
+  );
+}
+
+/** Pad-toned class for the sound button in the control pad's corner. */
+export const MOBILE_PAD_VOLUME_BUTTON =
+  "grid size-11 shrink-0 touch-manipulation place-content-center justify-items-center gap-0.5 rounded-[9px] border-2 border-[var(--hg-ink)] bg-[linear-gradient(#fffdf0_50%,#e3ecda_50%)] p-0 text-[11px] leading-none font-black text-[#17201a] tabular-nums shadow-[var(--hg-button)] active:translate-y-[3px] active:shadow-none focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3";
+
+/** The same volume cycle as the settings menu, from the control pad. */
+export function MobilePadVolumeButton({
+  percent,
+  label,
+  onClick,
+}: {
+  percent: number;
+  label: string;
+  onClick(): void;
+}) {
+  const Icon = percent === 0 ? VolumeX : Volume2;
+  return (
+    <button
+      type="button"
+      className={MOBILE_PAD_VOLUME_BUTTON}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      data-poke-lounge-pad-volume={percent}
+    >
+      <Icon size={18} aria-hidden="true" />
+      <span aria-hidden="true">{percent}%</span>
+    </button>
   );
 }

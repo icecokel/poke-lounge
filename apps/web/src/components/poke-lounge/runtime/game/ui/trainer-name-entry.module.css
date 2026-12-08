@@ -1,6 +1,6 @@
 .introduction {
   display: flex;
-  min-height: calc(100dvh - 32px);
+  min-height: calc(100dvh - 32px - var(--site-gnb-height, 0px));
   flex-direction: column;
   width: 100%;
   overflow: hidden;
@@ -15,17 +15,6 @@
   animation: arrive 240ms ease-out both;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 16px;
-  background: var(--pl-color-surface-raised);
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-}
-
 .scene {
   position: relative;
   display: grid;
@@ -34,7 +23,7 @@
   justify-items: center;
   align-content: center;
   overflow: hidden;
-  border-block: 2px solid var(--pl-color-shadow);
+  border-bottom: 2px solid var(--pl-color-shadow);
   background: var(--pl-color-gold-soft);
 }
 
@@ -105,7 +94,7 @@
   padding: 16px;
 }
 
-.form > :not(.back):not(.submit) {
+.form > :not(.submit) {
   grid-column: 1 / -1;
 }
 
@@ -246,23 +235,12 @@
   content: "▶";
 }
 
-.back.back {
-  justify-self: start;
-  min-height: 44px;
-  padding: 6px 12px 6px 8px;
-  font-family: inherit;
-  font-size: 13px;
-}
-
 /* Local test mode shows no choices; keep the box inside the panel. */
 .dialogue:last-child {
   margin-bottom: 12px;
 }
 
 @media (max-height: 700px) {
-  .brand {
-    padding: 4px 12px;
-  }
   .scene {
     min-height: 96px;
     flex: 1;
@@ -298,9 +276,9 @@
   }
   .introduction[data-entry-step="league"] .scene {
     flex-grow: 0;
-    /* The league header is one brand row taller than this one. */
-    min-height: calc(clamp(180px, 30dvh, 270px) + 62px);
-    padding-top: 62px;
+    /* The league draws its scene under the same site bar, after the body's top padding. */
+    min-height: calc(clamp(180px, 30dvh, 270px) + 14px);
+    padding-top: 14px;
   }
   .introduction[data-entry-step="league"] .guide {
     width: calc(clamp(180px, 30dvh, 270px) - 76px);
@@ -326,15 +304,12 @@
   .introduction {
     display: grid;
     grid-template-columns: 150px minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    min-height: calc(100dvh - 32px);
-  }
-  .brand {
-    grid-column: 1 / -1;
+    grid-template-rows: auto 1fr;
+    min-height: calc(100dvh - 32px - var(--site-gnb-height, 0px));
   }
   .scene {
     grid-column: 1;
-    grid-row: 2 / 4;
+    grid-row: 1 / 3;
     min-height: 0;
   }
   .guide {

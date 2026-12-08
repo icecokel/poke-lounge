@@ -180,12 +180,7 @@ export function RecordsScreen({
   const blocked = tab === "hall" ? hallBlocked : mineBlocked;
   return (
     <div className={styles.records}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className={styles.panelTitle}>{text.records}</h2>
-        <PixelButton className={styles.small} onClick={() => onHome()}>
-          {text.home}
-        </PixelButton>
-      </div>
+      <h2 className={styles.panelTitle}>{text.records}</h2>
       <div role="tablist" aria-label={text.records} className={styles.tabs}>
         {tabs.map((value, index) => (
           <PixelButton

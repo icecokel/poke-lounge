@@ -8,14 +8,24 @@ import type { StarterPokemon } from "../../types";
 import type { PokeLoungeRuntimeState } from "../game-page-state";
 import { playPokeLoungeSfx, primePokeLoungeAudio } from "../audio/poke-lounge-audio";
 import { getStarterSelectionCopy } from "./starter-selection-copy";
+import { useSiteGnb } from "../../../ui/site-gnb";
+import { getSiteGnbCopy } from "../../../ui/site-gnb-copy";
 
 export function StarterSelectionScreen({
   copy,
   state,
+  onExitRequest,
 }: {
   copy: PokeLoungeCopy;
   state: Extract<PokeLoungeRuntimeState, { phase: "starter" }>;
+  onExitRequest?: () => void;
 }) {
+  const gnb = getSiteGnbCopy(copy.locale);
+  useSiteGnb({
+    back: onExitRequest ? { onClick: onExitRequest } : undefined,
+    parent: gnb.lounge,
+    current: gnb.starter,
+  });
   const text = getStarterSelectionCopy(copy.locale);
   const starters = state.bootstrap.starters;
   const [selectedId, setSelectedId] = useState(starters[0]?.id ?? "");

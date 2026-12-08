@@ -99,8 +99,8 @@
     width: 100%;
     max-width: none;
     left: 0;
-    top: 0;
-    height: 100dvh;
+    top: var(--site-gnb-height, 0px);
+    height: calc(100dvh - var(--site-gnb-height, 0px));
     grid-template-columns: minmax(0, 1fr);
   }
 }

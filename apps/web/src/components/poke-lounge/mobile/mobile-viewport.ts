@@ -70,8 +70,11 @@ export function bindMobileViewport(
     const height = viewport?.height ?? win.innerHeight;
     // Background tabs and intermediate orientation frames may briefly report 0.
     if (width <= 0 || height <= 0) return;
+    // The site bar is fixed above every screen; the game gets the rest of the viewport.
+    const siteBar = owner.querySelector<HTMLElement>("[data-site-gnb]");
+    const siteBarHeight = siteBar ? siteBar.getBoundingClientRect().height : 0;
     setPixelProperty(WIDTH, Math.floor(width));
-    setPixelProperty(HEIGHT, Math.floor(height));
+    setPixelProperty(HEIGHT, Math.floor(Math.max(0, height - siteBarHeight)));
     setPixelProperty(TOP, !documentScroll ? Math.max(0, viewport?.offsetTop ?? 0) : 0);
     setPixelProperty(LEFT, !documentScroll ? Math.max(0, viewport?.offsetLeft ?? 0) : 0);
     playLayout?.update();

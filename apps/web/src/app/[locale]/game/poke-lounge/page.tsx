@@ -11,7 +11,7 @@ const PokeLoungeLoadingScreen = () => {
 
   return (
     <main
-      className="flex min-h-[100dvh] w-full items-center justify-center bg-[var(--pl-color-ink)] px-4 text-[#f8fbf0]"
+      className="flex min-h-[calc(100dvh-var(--site-gnb-height,0px))] w-full items-center justify-center bg-[var(--pl-color-ink)] px-4 text-[#f8fbf0]"
       data-testid="poke-lounge-loading-screen"
     >
       <div className="flex flex-col items-center gap-4 text-center">
@@ -40,7 +40,7 @@ const PokeLoungeGame = dynamic(
 
 export default function PokeLoungePage() {
   return (
-    <div className="min-h-[100dvh] bg-[var(--pl-color-ink)]">
+    <div className="min-h-[calc(100dvh-var(--site-gnb-height,0px))] bg-[var(--pl-color-ink)]">
       <PokeLoungeGame />
     </div>
   );
