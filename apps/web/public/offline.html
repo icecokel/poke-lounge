@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ko-KR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="only light" />
+    <meta name="theme-color" content="#fffdf0" />
+    <meta name="robots" content="noindex" />
+    <title>Poke Lounge</title>
+    <!--
+      Shown by public/sw.js when a page cannot be loaded. It must stay self-contained (no
+      external script, style, font or image): nothing else is reachable while it is on screen.
+      Bump the cache name in sw.js after editing this file.
+    -->
+    <style>
+      :root {
+        color-scheme: only light;
+        --ink: #24313b;
+        --ink-muted: #52615e;
+        --surface: #f5f2d8;
+        --raised: #fffdf0;
+        --muted: #dfe6d2;
+        --gold: #f4cf58;
+        --focus: #2f6b78;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+          max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+        background: var(--surface);
+        color: var(--ink);
+        font-family:
+          ui-monospace, "SFMono-Regular", "Cascadia Mono", "Roboto Mono", "Noto Sans Mono",
+          monospace;
+        line-height: 1.6;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+
+      main {
+        width: min(100%, 420px);
+        padding: 24px 20px 20px;
+        border: 3px solid var(--ink);
+        border-radius: 5px;
+        background: var(--raised);
+        box-shadow: 0 5px 0 rgb(36 49 59 / 72%);
+        text-align: center;
+      }
+
+      .signal {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 4px;
+        height: 32px;
+        margin-bottom: 12px;
+      }
+
+      .signal i {
+        width: 8px;
+        border: 2px solid var(--ink);
+        background: var(--muted);
+      }
+
+      .signal i:nth-child(1) {
+        height: 10px;
+      }
+
+      .signal i:nth-child(2) {
+        height: 17px;
+      }
+
+      .signal i:nth-child(3) {
+        height: 24px;
+      }
+
+      .signal i:nth-child(4) {
+        height: 32px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.125rem;
+        line-height: 1.4;
+      }
+
+      p {
+        margin: 0;
+        color: var(--ink-muted);
+        font-size: 0.875rem;
+      }
+
+      #status {
+        min-height: 1.6em;
+        margin-top: 16px;
+        padding: 8px 10px;
+        border: 2px solid var(--ink);
+        border-radius: 4px;
+        background: var(--muted);
+        color: var(--ink);
+        font-weight: 700;
+      }
+
+      button {
+        min-width: 160px;
+        min-height: 48px;
+        margin-top: 16px;
+        padding: 8px 16px;
+        border: 2px solid var(--ink);
+        border-radius: 4px;
+        background: var(--gold);
+        box-shadow:
+          0 3px 0 var(--ink),
+          inset 0 0 0 1px rgb(255 255 255 / 72%);
+        color: var(--ink);
+        font: inherit;
+        font-weight: 900;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+
+      button:active:not(:disabled) {
+        box-shadow: 0 1px 0 var(--ink);
+        translate: 0 2px;
+      }
+
+      button:disabled {
+        cursor: default;
+        opacity: 0.6;
+      }
+
+      button:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .signal i {
+          animation: seek 1.6s steps(1) infinite;
+        }
+
+        .signal i:nth-child(2) {
+          animation-delay: 0.2s;
+        }
+
+        .signal i:nth-child(3) {
+          animation-delay: 0.4s;
+        }
+
+        .signal i:nth-child(4) {
+          animation-delay: 0.6s;
+        }
+      }
+
+      @keyframes seek {
+        0%,
+        40% {
+          background: var(--gold);
+        }
+
+        41%,
+        100% {
+          background: var(--muted);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <h1 id="title">서버에 연결할 수 없습니다</h1>
+      <p id="body">
+        인터넷 연결이 끊겼거나 서버가 잠시 멈췄을 수 있어요. 이 화면을 그대로 두면 연결되는 대로
+        자동으로 돌아갑니다.
+      </p>
+      <p id="status" role="status">자동으로 다시 연결하는 중…</p>
+      <button id="retry" type="button">지금 다시 시도</button>
+    </main>
+    <script>
+      (function () {
+        var COPY = {
+          "ko-KR": {
+            title: "서버에 연결할 수 없습니다",
+            body: "인터넷 연결이 끊겼거나 서버가 잠시 멈췄을 수 있어요. 이 화면을 그대로 두면 연결되는 대로 자동으로 돌아갑니다.",
+            waiting: "자동으로 다시 연결하는 중…",
+            checking: "연결을 확인하는 중…",
+            failed: "아직 연결되지 않았어요. 계속 다시 시도합니다.",
+            restored: "연결됐어요. 돌아가는 중…",
+            retry: "지금 다시 시도",
+          },
+          "en-US": {
+            title: "Can't reach the server",
+            body: "Your internet connection may be down, or the server may be briefly unavailable. Leave this screen open and it will return as soon as the connection is back.",
+            waiting: "Reconnecting automatically…",
+            checking: "Checking the connection…",
+            failed: "Still not connected. We'll keep trying.",
+            restored: "Connected. Returning…",
+            retry: "Try again now",
+          },
+          "ja-JP": {
+            title: "サーバーに接続できません",
+            body: "インターネット接続が切れているか、サーバーが一時的に停止している可能性があります。この画面を開いたままにすると、接続でき次第自動で戻ります。",
+            waiting: "自動で再接続しています…",
+            checking: "接続を確認しています…",
+            failed: "まだ接続できません。引き続き再試行します。",
+            restored: "接続しました。戻っています…",
+            retry: "今すぐ再試行",
+          },
+        };
+        // What the proxy in front of the site answers while the origin is down (same list as sw.js).
+        var ORIGIN_DOWN = [502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 530];
+        var RELOAD_KEY = "pl-offline-reload";
+        var DELAYS = [2000, 4000, 8000, 15000];
+
+        function pickLocale() {
+          var segment = location.pathname.split("/")[1];
+          if (COPY[segment]) return segment;
+          var cookie = /(?:^|;\s*)NEXT_LOCALE=([^;]+)/.exec(document.cookie);
+          if (cookie && COPY[cookie[1]]) return cookie[1];
+          var language = (navigator.language || "").slice(0, 2);
+          return language === "ja" ? "ja-JP" : language === "en" ? "en-US" : "ko-KR";
+        }
+
+        var locale = pickLocale();
+        var copy = COPY[locale];
+        var status = document.getElementById("status");
+        var retry = document.getElementById("retry");
+        document.documentElement.lang = locale;
+        document.getElementById("title").textContent = copy.title;
+        document.getElementById("body").textContent = copy.body;
+        status.textContent = copy.waiting;
+        retry.textContent = copy.retry;
+
+        // Opened directly, this address would only reload itself: go back to the site instead.
+        var target = location.pathname === "/offline.html" ? "/" : location.href;
+        var attempt = 0;
+        var timer = 0;
+        var checking = false;
+        var done = false;
+
+        // A reload that lands here again (the check passed but the page still failed) must not
+        // turn into a tight loop, so recent reloads continue the back-off instead of restarting it.
+        try {
+          var last = JSON.parse(sessionStorage.getItem(RELOAD_KEY) || "null");
+          if (last && Date.now() - last.at < 60000) attempt = last.attempt;
+        } catch (error) {}
+
+        function reachable() {
+          var controller = new AbortController();
+          var timeout = setTimeout(function () {
+            controller.abort();
+          }, 8000);
+          return fetch(target, { cache: "no-store", signal: controller.signal })
+            .then(function (response) {
+              if (response.body) response.body.cancel();
+              return ORIGIN_DOWN.indexOf(response.status) === -1;
+            })
+            .catch(function () {
+              return false;
+            })
+            .then(function (ok) {
+              clearTimeout(timeout);
+              return ok;
+            });
+        }
+
+        function schedule() {
+          clearTimeout(timer);
+          timer = setTimeout(check, DELAYS[Math.min(attempt, DELAYS.length - 1)]);
+        }
+
+        function check(manual) {
+          if (checking || done) return;
+          checking = true;
+          clearTimeout(timer);
+          if (manual === true) {
+            retry.disabled = true;
+            status.textContent = copy.checking;
+          }
+          reachable().then(function (ok) {
+            checking = false;
+            attempt += 1;
+            if (ok) {
+              done = true;
+              status.textContent = copy.restored;
+              try {
+                sessionStorage.setItem(
+                  RELOAD_KEY,
+                  JSON.stringify({ at: Date.now(), attempt: attempt }),
+                );
+              } catch (error) {}
+              if (target === location.href) location.reload();
+              else location.replace(target);
+              return;
+            }
+            retry.disabled = false;
+            status.textContent = manual === true ? copy.failed : copy.waiting;
+            schedule();
+          });
+        }
+
+        retry.addEventListener("click", function () {
+          check(true);
+        });
+        window.addEventListener("online", function () {
+          check();
+        });
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") check();
+        });
+        schedule();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+/* Slim, non-blocking connection strip. Its position is set inline below the visible top bar;
+   without one it falls back to the top safe-area edge. */
+
+.strip {
+  position: fixed;
+  z-index: 80;
+  top: env(safe-area-inset-top, 0px);
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px max(10px, env(safe-area-inset-right, 0px)) 6px
+    max(10px, env(safe-area-inset-left, 0px));
+  border-bottom: 2px solid #17231c;
+  border-left: 4px solid #a45a14;
+  background: var(--pl-color-gold-soft, #fff1a8);
+  box-shadow: 0 2px 0 rgb(23 35 28 / 28%);
+  color: #17231c;
+  font-family: var(--pl-font-game);
+  pointer-events: none;
+  word-break: keep-all;
+}
+
+.message {
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.strip .reload {
+  display: inline-flex;
+  min-height: 32px;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  border: 2px solid #17231c;
+  border-radius: 4px;
+  background: #fffdf0;
+  box-shadow: 0 2px 0 #17231c;
+  color: #17231c;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.strip .reload:hover {
+  background: #fffef3;
+}
+
+.strip .reload:active:not(:disabled) {
+  translate: 0 2px;
+  box-shadow: none;
+}
+
+.strip .reload:focus-visible {
+  outline: 3px solid #a45a14;
+  outline-offset: 2px;
+}
+
+.strip .reload:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
