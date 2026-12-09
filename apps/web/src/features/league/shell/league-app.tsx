@@ -55,6 +55,7 @@ import frame from "./league-frame.module.css";
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
 import { leagueErrorMessage, useRateLimitCooldown } from "./league-errors";
 import { RecordsScreen, type RecordsCache } from "../records/records-screen";
+import { setPlayScreen } from "@/lib/play-metrics";
 
 type Screen =
   | "boot"
@@ -71,6 +72,7 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   const text = getLeagueCopy(locale);
   const guideText = getGuideCopy(locale);
   const [screen, setScreen] = useState<Screen>("boot");
+  useEffect(() => setPlayScreen(screen), [screen]);
   const [status, setStatus] = useState<StatusView | null>(null);
   const [account, setAccount] = useState<AccountSession | null>(null);
   const [me, setMe] = useState<MeView | null>(null);

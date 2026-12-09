@@ -15,6 +15,20 @@ const KEYS: [&str; 4] = [
     "level-up-move-table",
     "growth-table",
 ];
+/// One browser tab session as reported by the web client.
+pub struct PlaySession {
+    pub id: Uuid,
+    pub visitor_id: Uuid,
+    pub active_ms: i32,
+    pub entry_screen: String,
+    pub last_screen: String,
+    pub screens: Value,
+    pub browser: &'static str,
+    pub os: &'static str,
+    pub device: &'static str,
+    pub locale: Option<String>,
+}
+
 #[derive(Clone)]
 pub struct Data {
     config: Arc<tokio_postgres::Config>,
@@ -95,6 +109,32 @@ impl Data {
         self.client().await?.execute(
             "INSERT INTO poke_lounge_active_visitor (activity_date, visitor_hash) VALUES ((now() AT TIME ZONE 'Asia/Seoul')::date, $1) ON CONFLICT DO NOTHING",
             &[&visitor_hash],
+        ).await?;
+        Ok(())
+    }
+    /// Upserts one browser tab session; a later report from the same tab replaces its totals.
+    pub async fn record_play_session(&self, session: &PlaySession) -> AppResult<()> {
+        let visitor_hash = hash_bytes(session.visitor_id.as_bytes());
+        self.client().await?.execute(
+            r#"
+INSERT INTO poke_lounge_play_session AS s
+ (id, visitor_hash, active_ms, entry_screen, last_screen, screens, browser, os, device, locale)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+ON CONFLICT (id) DO UPDATE SET last_seen_at=now(), active_ms=GREATEST(s.active_ms, EXCLUDED.active_ms),
+ last_screen=EXCLUDED.last_screen, screens=EXCLUDED.screens
+WHERE s.visitor_hash=EXCLUDED.visitor_hash"#,
+            &[
+                &session.id,
+                &visitor_hash,
+                &session.active_ms,
+                &session.entry_screen,
+                &session.last_screen,
+                &session.screens,
+                &session.browser,
+                &session.os,
+                &session.device,
+                &session.locale,
+            ],
         ).await?;
         Ok(())
     }

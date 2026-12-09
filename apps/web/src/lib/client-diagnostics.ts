@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from "@/lib/constants";
+import { setPlayScreen } from "@/lib/play-metrics";
 import { routing } from "@/i18n/routing";
 
 type ClientDiagnostic = {
@@ -149,6 +150,7 @@ export function recordClientBreadcrumb(
 }
 
 export function setClientDiagnosticScene(scene: string): void {
+  setPlayScreen(scene);
   if (context.scene === scene) return;
   updateClientDiagnosticContext({ scene });
   recordClientBreadcrumb("scene.changed");
