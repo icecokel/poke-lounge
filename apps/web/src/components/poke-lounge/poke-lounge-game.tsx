@@ -82,6 +82,7 @@ import {
   type PokeLoungeRoomLeaveRequestDetail,
 } from "./runtime/game/ui/poke-lounge-ui-events";
 import { GAME_FULLSCREEN_STATE_EVENT } from "./runtime/web-fullscreen";
+import { reportRoomConnection } from "./ui/connection-notice-store";
 import { usePokeLoungeAccessibleStatus } from "./use-poke-lounge-accessible-status";
 
 interface FinalResultState {
@@ -613,6 +614,15 @@ export function PokeLoungeGame() {
     syncConnectionSummary();
     return store.subscribe(syncConnectionSummary);
   }, []);
+
+  // Feed the site-wide connection notice; only real server rooms count, in every room mode.
+  // Once the final result is on screen there is nothing left to reconnect to.
+  const reportedConnectionStatus =
+    multiplayerRoomId && !finalResult ? connectionSummary.connectionStatus : null;
+  useEffect(() => {
+    reportRoomConnection(reportedConnectionStatus);
+  }, [reportedConnectionStatus]);
+  useEffect(() => () => reportRoomConnection(null), []);
 
   useEffect(
     function runEffect() {

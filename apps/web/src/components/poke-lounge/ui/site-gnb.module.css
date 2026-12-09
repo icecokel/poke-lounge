@@ -1,7 +1,9 @@
 /* Site-wide top bar: one fixed 48px paper strip above every screen. */
 
 .root {
-  --site-gnb-height: calc(48px + env(safe-area-inset-top, 0px));
+  --site-gnb-bar-height: calc(48px + env(safe-area-inset-top, 0px));
+  /* The connection notice reserves its own row under the bar instead of covering the screen. */
+  --site-gnb-height: calc(var(--site-gnb-bar-height) + var(--connection-notice-height, 0px));
   padding-top: var(--site-gnb-height);
 }
 
@@ -16,7 +18,7 @@
   top: 0;
   right: 0;
   left: 0;
-  height: var(--site-gnb-height);
+  height: var(--site-gnb-bar-height);
   padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0
     max(8px, env(safe-area-inset-left, 0px));
   border-bottom: 2px solid var(--pl-color-shadow);
