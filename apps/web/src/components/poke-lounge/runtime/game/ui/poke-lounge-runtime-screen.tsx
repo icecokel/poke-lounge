@@ -1,3 +1,4 @@
+import { BugReport } from "@/components/bug-report";
 import styles from "./room-entry-layout.module.css";
 import { FanNoticeToast, TrainerNameEntry } from "./trainer-name-entry";
 import { PixelButton } from "../../../ui/poke-lounge-ui-primitives";
@@ -1141,6 +1142,12 @@ function RuntimeErrorScreen({
               {copy.startup.lobby}
             </button>
           </div>
+          <BugReport
+            source="room-error"
+            locale={copy.locale}
+            userCode={state.errorCode}
+            errorText={state.description || copy.startup.description}
+          />
         </div>
       </div>
     </section>

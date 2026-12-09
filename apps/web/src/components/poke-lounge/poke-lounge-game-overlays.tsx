@@ -1,3 +1,4 @@
+import { BugReport } from "@/components/bug-report";
 import { localizeRuntimeText } from "./runtime/game/i18n/runtime-game-localization";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -92,6 +93,12 @@ export function PokeLoungeStartupErrorScreen({
           {copy.resultLobby}
         </Button>
       </div>
+      <BugReport
+        source="startup-error"
+        locale={copy.locale}
+        userCode={errorCode}
+        errorText={copy.startup.description}
+      />
     </section>
   );
 }

@@ -32,7 +32,13 @@ import { leagueOpponentName } from "../npc-name";
 import { MatchResult } from "./match-result";
 import { FailedResult, FinalResult } from "./final-result";
 import { getLeagueCopy, leagueText } from "../shell/copy";
-import { errorDetail, leagueErrorMessage, useRateLimitCooldown } from "../shell/league-errors";
+import {
+  errorDetail,
+  leagueErrorLabel,
+  leagueErrorMessage,
+  useRateLimitCooldown,
+} from "../shell/league-errors";
+import { BugReport } from "@/components/bug-report";
 
 type Finished = Parameters<LeagueJudgedBattleProps["onFinished"]>[0];
 type Pending = { index: number; body: MatchSubmission; finished: Finished };
@@ -392,6 +398,12 @@ export function AttemptFlow({
           {error instanceof LeagueApiError && error.code === "LEAGUE_ENGINE_VERSION_MISMATCH" && (
             <Button onClick={() => window.location.reload()}>{text.refresh}</Button>
           )}
+          <BugReport
+            source="league-attempt-error"
+            locale={locale}
+            errorText={leagueErrorLabel(error, locale)}
+            className="basis-full text-left text-xs font-bold underline underline-offset-4 opacity-80 hover:opacity-100"
+          />
         </div>
       )}
       {phase === "result" && response && (

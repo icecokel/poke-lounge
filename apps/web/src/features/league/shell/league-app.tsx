@@ -53,7 +53,8 @@ import {
 import { getGuideCopy } from "./guide-copy";
 import frame from "./league-frame.module.css";
 import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
-import { leagueErrorMessage, useRateLimitCooldown } from "./league-errors";
+import { leagueErrorLabel, leagueErrorMessage, useRateLimitCooldown } from "./league-errors";
+import { BugReport } from "@/components/bug-report";
 import { RecordsScreen, type RecordsCache } from "../records/records-screen";
 import { setPlayScreen } from "@/lib/play-metrics";
 
@@ -422,6 +423,11 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
                     {text.refresh}
                   </PixelButton>
                 </div>
+                <BugReport
+                  source="league-error"
+                  locale={locale}
+                  errorText={leagueErrorLabel(error, locale)}
+                />
               </div>
             </div>
           </>

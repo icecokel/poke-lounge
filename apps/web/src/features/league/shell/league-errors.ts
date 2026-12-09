@@ -166,3 +166,9 @@ export function useRateLimitCooldown(error: unknown): boolean {
   }, [error]);
   return blocked;
 }
+
+/** The error as a bug report records it: the server's code, then what the player was told. */
+export function leagueErrorLabel(error: unknown, locale: LeagueLocale): string {
+  const code = error instanceof LeagueApiError ? error.code : "NETWORK";
+  return `${code} · ${leagueErrorMessage(error, locale)}`;
+}
