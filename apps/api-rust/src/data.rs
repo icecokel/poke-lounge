@@ -15,6 +15,22 @@ const KEYS: [&str; 4] = [
     "level-up-move-table",
     "growth-table",
 ];
+/// A message a player sent from an error screen.
+pub struct BugReport {
+    pub id: Uuid,
+    pub message: String,
+    pub source: String,
+    pub user_code: Option<String>,
+    pub error_text: Option<String>,
+    pub visitor_id: Option<Uuid>,
+    pub release: Option<String>,
+    pub browser: &'static str,
+    pub os: &'static str,
+    pub device: &'static str,
+    pub locale: Option<String>,
+    pub context: Value,
+}
+
 /// One browser tab session as reported by the web client.
 pub struct PlaySession {
     pub id: Uuid,
@@ -109,6 +125,32 @@ impl Data {
         self.client().await?.execute(
             "INSERT INTO poke_lounge_active_visitor (activity_date, visitor_hash) VALUES ((now() AT TIME ZONE 'Asia/Seoul')::date, $1) ON CONFLICT DO NOTHING",
             &[&visitor_hash],
+        ).await?;
+        Ok(())
+    }
+    /// Stores a player's bug report; a resend of the same report is ignored.
+    pub async fn record_bug_report(&self, report: &BugReport) -> AppResult<()> {
+        let visitor_hash = report.visitor_id.map(|id| hash_bytes(id.as_bytes()));
+        self.client().await?.execute(
+            r#"
+INSERT INTO poke_lounge_bug_report
+ (id, message, source, user_code, error_text, visitor_hash, release, browser, os, device, locale, context)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+ON CONFLICT (id) DO NOTHING"#,
+            &[
+                &report.id,
+                &report.message,
+                &report.source,
+                &report.user_code,
+                &report.error_text,
+                &visitor_hash,
+                &report.release,
+                &report.browser,
+                &report.os,
+                &report.device,
+                &report.locale,
+                &report.context,
+            ],
         ).await?;
         Ok(())
     }

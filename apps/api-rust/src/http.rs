@@ -2,7 +2,7 @@ use crate::{
     actors::{Operation, Rooms},
     compute::{Compute, ENGINE_VERSION},
     config::{Config, REQUEST_TIMEOUT},
-    data::{Data, PlaySession},
+    data::{BugReport, Data, PlaySession},
     domain::{
         AiDifficulty, CreateRoom, GameCommand, normalize_code, normalize_name, session_hash,
         validate_player_id,
@@ -86,6 +86,7 @@ pub fn router(state: AppState, config: &Config, league: Router<AppState>) -> Rou
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
         .route("/diagnostics/client-errors", post(client_error))
+        .route("/diagnostics/bug-reports", post(bug_report))
         .route("/usage/sessions", post(play_session))
         .route("/poke-lounge/rom-data", get(rom))
         .route("/poke-lounge/rooms", post(create))
@@ -276,8 +277,13 @@ async fn limits(State(state): State<AppState>, request: Request, next: Next) -> 
         {
             budget.creates += 1;
         }
-        if request.uri().path() == "/diagnostics/client-errors" {
-            budget.diagnostics += 1;
+        match request.uri().path() {
+            "/diagnostics/client-errors" => budget.diagnostics += 1,
+            // A person writes these by hand: ten a minute per client is already generous.
+            "/diagnostics/bug-reports" if request.method() == Method::POST => {
+                budget.diagnostics += 60
+            }
+            _ => {}
         }
         let discord_limit = match request.uri().path() {
             "/auth/discord/start" => {
@@ -608,6 +614,88 @@ fn optional_revision(headers: &HeaderMap) -> AppResult<Option<u64>> {
         .map(|_| revision(headers))
         .transpose()
 }
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct BugReportBody {
+    report_id: Uuid,
+    message: String,
+    source: String,
+    user_code: Option<String>,
+    error_text: Option<String>,
+    visitor_id: Option<Uuid>,
+    release: Option<String>,
+    locale: Option<String>,
+    context: Option<Value>,
+}
+
+/// Keeps what a person typed readable and bounded: no control characters, at most `max` chars.
+fn clean_text(value: &str, max: usize) -> String {
+    value
+        .chars()
+        .filter(|c| !c.is_control() || matches!(c, '\n' | '\t'))
+        .take(max)
+        .collect::<String>()
+        .trim()
+        .to_owned()
+}
+
+async fn bug_report(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    payload: Result<Json<BugReportBody>, JsonRejection>,
+) -> AppResult<StatusCode> {
+    let body = body(payload)?;
+    let valid_label = crate::logging::valid_label;
+    let message = clean_text(&body.message, 1_000);
+    let context = body.context.unwrap_or(Value::Null);
+    let valid = !message.is_empty()
+        && body.report_id.get_version_num() == 4
+        && valid_label(&body.source, 32)
+        && body
+            .user_code
+            .as_ref()
+            .is_none_or(|code| valid_label(code, 16))
+        && body.visitor_id.is_none_or(|id| id.get_version_num() == 4)
+        && body.release.as_ref().is_none_or(|release| {
+            release.len() == 40 && release.bytes().all(|byte| byte.is_ascii_hexdigit())
+        })
+        && body
+            .locale
+            .as_ref()
+            .is_none_or(|locale| valid_label(locale, 8))
+        && (context.is_null() || context.is_object())
+        && context.to_string().len() <= 32 * 1024;
+    if !valid {
+        return Err(AppError::Invalid("Bug report is invalid"));
+    }
+    let agent = headers
+        .get(header::USER_AGENT)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("");
+    let (browser, os, device) = classify_user_agent(agent);
+    let report = BugReport {
+        id: body.report_id,
+        message,
+        source: body.source,
+        user_code: body.user_code,
+        error_text: body
+            .error_text
+            .map(|text| clean_text(&text, 300))
+            .filter(|text| !text.is_empty()),
+        visitor_id: body.visitor_id,
+        release: body.release,
+        browser,
+        os,
+        device,
+        locale: body.locale,
+        context,
+    };
+    state.data.record_bug_report(&report).await?;
+    // The message itself stays in the database; the log only says that one arrived.
+    tracing::info!(event = "browser.bug_report", report_id = %report.id, source = %report.source, user_code = report.user_code.as_deref().unwrap_or("none"), browser, os, device);
+    Ok(StatusCode::NO_CONTENT)
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PlaySessionReport {
