@@ -8,14 +8,10 @@ export const POKE_LOUNGE_SETTINGS_VERSION = 2 as const;
 export const POKE_LOUNGE_SETTINGS_STORAGE_KEY = "poke-lounge:settings";
 export const POKE_LOUNGE_LEGACY_VOLUME_STORAGE_KEY = "poke-lounge:volume-level";
 export const POKE_LOUNGE_LEGACY_UI_SIZE_STORAGE_KEY = "poke-lounge:ui-size";
-export const POKE_LOUNGE_DEFAULT_MASTER_VOLUME = 0.2;
+export const POKE_LOUNGE_DEFAULT_MASTER_VOLUME = 0.3;
+/** Ten-percent steps; the volume button walks them in order and wraps to mute. */
 export const POKE_LOUNGE_VOLUME_STEPS = [
-  0,
-  POKE_LOUNGE_DEFAULT_MASTER_VOLUME,
-  0.4,
-  0.6,
-  0.8,
-  1,
+  0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1,
 ] as const;
 
 export interface PokeLoungeSettingsV2 {

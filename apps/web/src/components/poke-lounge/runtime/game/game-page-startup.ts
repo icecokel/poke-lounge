@@ -576,9 +576,11 @@ export async function startGamePage(
           message:
             detail?.reason === "room-expired"
               ? getServerRoomErrorMessage(copy.locale, "ROOM_EXPIRED")
-              : detail?.reason === "room-replaced"
-                ? copy.roomEntry.playingElsewhere
-                : copy.roomEntry.freshSession,
+              : detail?.reason === "room-closed"
+                ? copy.roomEntry.closedWhileAway
+                : detail?.reason === "room-replaced"
+                  ? copy.roomEntry.playingElsewhere
+                  : copy.roomEntry.freshSession,
           tone: "warning",
         });
       }

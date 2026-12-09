@@ -168,7 +168,7 @@ export const POKE_LOUNGE_SERVER_ROOM_ERROR_EVENT = "poke-lounge:server-room-erro
 
 export interface PokeLoungeFreshSessionRequiredDetail {
   roomCode: string | null;
-  reason?: "room-expired" | "room-replaced" | "entry-cancelled";
+  reason?: "room-expired" | "room-closed" | "room-replaced" | "entry-cancelled";
 }
 
 export interface PokeLoungeServerRoomErrorDetail {
@@ -658,6 +658,15 @@ export function createServerRoom(options: ServerRoomOptions): MultiplayerRoom {
 
   const reportTransportError = (error: Error) => {
     if (disposed) return;
+    // Coming back to a room the server already closed is not a network fault.
+    if (
+      error instanceof ServerRoomRequestError &&
+      error.status === 410 &&
+      error.serverCode === "ROOM_CLOSED"
+    ) {
+      handleClosedRoom();
+      return;
+    }
     const snapshot = captureClientDiagnosticSnapshot();
     if (options.onTransportError) {
       options.onTransportError(error);
@@ -706,7 +715,7 @@ export function createServerRoom(options: ServerRoomOptions): MultiplayerRoom {
         );
         if (disposed || leaveSent || cursorRegression) return false;
         if (room.status === "closed") {
-          handleMissingRoom();
+          handleClosedRoom(room.closeReason);
           return false;
         }
         const own = room.participants.find(p => p.playerId === serverPlayerId);
@@ -772,6 +781,22 @@ export function createServerRoom(options: ServerRoomOptions): MultiplayerRoom {
       { roomCode: activeRoomId, reason: "room-expired" },
     );
   };
+
+  // The server closes a room once no human has been connected for a minute and keeps the closed
+  // room for one more. A player who returns in that window must not be left in a dead field.
+  function handleClosedRoom(reason?: ServerRoomState["closeReason"]) {
+    if (disposed || leaveSent) return;
+    recordClientBreadcrumb("room.closed");
+    disposeRoom();
+    clearStoredServerRoomSession(options.accountId);
+    dispatchWindowEvent<PokeLoungeFreshSessionRequiredDetail>(
+      POKE_LOUNGE_FRESH_SESSION_REQUIRED_EVENT,
+      {
+        roomCode: activeRoomId,
+        reason: !reason || reason === "no-human-participants" ? "room-closed" : "room-expired",
+      },
+    );
+  }
 
   const requestRoom = async (path: string, init?: RequestInit): Promise<ServerRoomState> => {
     let httpResponse: RoomHttpResponse;
@@ -1905,6 +1930,8 @@ export function createServerRoom(options: ServerRoomOptions): MultiplayerRoom {
 
     if (state.status === "closed" || state.status === "completed") {
       clearStoredServerRoomResume(options.accountId, roomRunId);
+      // Leave once this snapshot has finished applying.
+      if (state.status === "closed") queueMicrotask(() => handleClosedRoom(state.closeReason));
     } else if (
       readStoredIdentity(options.accountId)?.dismissedRoomRunId !== roomRunId &&
       state.participants.some(function testItem(participant) {

@@ -188,6 +188,7 @@ export interface PokeLoungeCopy {
     resumeUnavailable: string;
     resumeCheckFailed: string;
     playingElsewhere: string;
+    closedWhileAway: string;
     title: string;
     languageLabel: string;
     fanNotice: string;
@@ -481,6 +482,8 @@ const KOREAN_COPY: PokeLoungeCopy = {
     resumeUnavailable: "게임이 이미 끝났거나 자리를 비운 시간이 길어 돌아갈 수 없습니다.",
     resumeCheckFailed: "게임 상태를 확인하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.",
     playingElsewhere: "다른 탭에서 이어서 플레이 중입니다. 이 탭의 연결은 종료되었습니다.",
+    closedWhileAway:
+      "자리를 비운 사이 방이 종료되었습니다. 접속 중인 사람이 1분 넘게 없으면 방이 닫힙니다.",
     title: "멀티플레이",
     languageLabel: "언어",
     fanNotice:
@@ -787,6 +790,8 @@ const ENGLISH_COPY: PokeLoungeCopy = {
     resumeUnavailable: "The game has ended or you have been away too long to return.",
     resumeCheckFailed: "Could not check your game. Check your connection and try again.",
     playingElsewhere: "You are playing in another tab. This tab has been disconnected.",
+    closedWhileAway:
+      "The room ended while you were away. A room closes after a minute with nobody connected.",
     title: "Multiplayer",
     languageLabel: "Language",
     fanNotice:
@@ -1096,6 +1101,8 @@ const JAPANESE_COPY: PokeLoungeCopy = {
     resumeCheckFailed:
       "ゲームの状態を確認できませんでした。接続を確認して、もう一度お試しください。",
     playingElsewhere: "ほかのタブでプレイを続けています。このタブの接続は終了しました。",
+    closedWhileAway:
+      "席を外している間にルームが終了しました。接続中の人が1分以上いないとルームは閉じます。",
     title: "マルチプレイ",
     languageLabel: "言語",
     fanNotice:

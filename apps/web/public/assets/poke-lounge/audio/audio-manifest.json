@@ -1,7 +1,7 @@
 {
   "bgm": [
     {
-      "defaultVolume": 0.1,
+      "defaultVolume": 0.3,
       "durationMs": 59792,
       "id": "field-day",
       "loopEndMs": 58592.472,
@@ -15,7 +15,7 @@
       "src": "/assets/poke-lounge/audio/bgm/field-day.mp3"
     },
     {
-      "defaultVolume": 0.2,
+      "defaultVolume": 0.4,
       "durationMs": 53952,
       "id": "wild-battle",
       "loopEndMs": 52752.2,
@@ -31,7 +31,7 @@
   ],
   "sfx": [
     {
-      "defaultVolume": 0.58,
+      "defaultVolume": 0.8,
       "durationMs": 420,
       "id": "button-confirm",
       "sizeBytes": 4014,
@@ -43,7 +43,7 @@
       "src": "/assets/poke-lounge/audio/sfx/button-confirm.mp3"
     },
     {
-      "defaultVolume": 0.5,
+      "defaultVolume": 0.7,
       "durationMs": 520,
       "id": "button-cancel",
       "sizeBytes": 4641,
@@ -55,7 +55,7 @@
       "src": "/assets/poke-lounge/audio/sfx/button-cancel.mp3"
     },
     {
-      "defaultVolume": 0.55,
+      "defaultVolume": 0.76,
       "durationMs": 1180,
       "id": "battle-transition",
       "sizeBytes": 12584,
@@ -67,7 +67,7 @@
       "src": "/assets/poke-lounge/audio/sfx/battle-transition.mp3"
     },
     {
-      "defaultVolume": 0.58,
+      "defaultVolume": 0.8,
       "durationMs": 760,
       "id": "battle-start",
       "sizeBytes": 8404,
@@ -79,7 +79,7 @@
       "src": "/assets/poke-lounge/audio/sfx/battle-start.mp3"
     },
     {
-      "defaultVolume": 0.56,
+      "defaultVolume": 0.78,
       "durationMs": 520,
       "id": "battle-hit",
       "sizeBytes": 4641,
@@ -91,7 +91,7 @@
       "src": "/assets/poke-lounge/audio/sfx/battle-hit.mp3"
     },
     {
-      "defaultVolume": 0.5,
+      "defaultVolume": 0.7,
       "durationMs": 760,
       "id": "pokemon-faint",
       "sizeBytes": 6731,
