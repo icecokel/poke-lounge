@@ -2,7 +2,7 @@ use crate::{
     actors::{Operation, Rooms},
     compute::{Compute, ENGINE_VERSION},
     config::{Config, REQUEST_TIMEOUT},
-    data::Data,
+    data::{Data, PlaySession},
     domain::{
         AiDifficulty, CreateRoom, GameCommand, normalize_code, normalize_name, session_hash,
         validate_player_id,
@@ -86,6 +86,7 @@ pub fn router(state: AppState, config: &Config, league: Router<AppState>) -> Rou
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
         .route("/diagnostics/client-errors", post(client_error))
+        .route("/usage/sessions", post(play_session))
         .route("/poke-lounge/rom-data", get(rom))
         .route("/poke-lounge/rooms", post(create))
         .route("/poke-lounge/rooms/public", get(public_rooms))
@@ -606,6 +607,117 @@ fn optional_revision(headers: &HeaderMap) -> AppResult<Option<u64>> {
         .get("if-match-revision")
         .map(|_| revision(headers))
         .transpose()
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PlaySessionReport {
+    session_id: Uuid,
+    visitor_id: Uuid,
+    active_ms: u32,
+    entry_screen: String,
+    screen: String,
+    screens: HashMap<String, u32>,
+    locale: Option<String>,
+}
+
+const PLAY_SESSION_MAX_MS: u32 = 24 * 60 * 60 * 1_000;
+
+/// Coarse browser, system and device labels; the raw user agent is never stored.
+fn classify_user_agent(agent: &str) -> (&'static str, &'static str, &'static str) {
+    let has = |needle: &str| agent.contains(needle);
+    // In-app and vendor browsers also say "Chrome" or "Safari", so they go first.
+    let browser = if has("KAKAOTALK") {
+        "kakaotalk"
+    } else if has("NAVER(") {
+        "naver"
+    } else if has("SamsungBrowser") {
+        "samsung"
+    } else if has("Whale/") {
+        "whale"
+    } else if has("Edg/") || has("EdgA/") || has("EdgiOS/") {
+        "edge"
+    } else if has("OPR/") || has("Opera") {
+        "opera"
+    } else if has("Firefox/") || has("FxiOS/") {
+        "firefox"
+    } else if has("Chrome/") || has("CriOS/") {
+        "chrome"
+    } else if has("Safari/") {
+        "safari"
+    } else {
+        "other"
+    };
+    let apple_mobile = has("iPhone") || has("iPad") || has("iPod");
+    let os = if has("Android") {
+        "android"
+    } else if apple_mobile {
+        "ios"
+    } else if has("Windows") {
+        "windows"
+    } else if has("Mac OS X") {
+        "macos"
+    } else if has("CrOS") {
+        "chromeos"
+    } else if has("Linux") {
+        "linux"
+    } else {
+        "other"
+    };
+    let device = if has("iPad") || (has("Android") && !has("Mobile")) {
+        "tablet"
+    } else if has("iPhone") || has("iPod") || has("Mobile") {
+        "mobile"
+    } else {
+        "desktop"
+    };
+    (browser, os, device)
+}
+
+async fn play_session(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    payload: Result<Json<PlaySessionReport>, JsonRejection>,
+) -> AppResult<StatusCode> {
+    let report = body(payload)?;
+    let valid_label = crate::logging::valid_label;
+    let valid = report.session_id.get_version_num() == 4
+        && report.visitor_id.get_version_num() == 4
+        && report.active_ms <= PLAY_SESSION_MAX_MS
+        && valid_label(&report.entry_screen, 48)
+        && valid_label(&report.screen, 48)
+        && report.screens.len() <= 32
+        && report
+            .screens
+            .iter()
+            .all(|(screen, ms)| valid_label(screen, 48) && *ms <= PLAY_SESSION_MAX_MS)
+        && report
+            .locale
+            .as_ref()
+            .is_none_or(|locale| valid_label(locale, 8));
+    if !valid {
+        return Err(AppError::Invalid("Play session report is invalid"));
+    }
+    let agent = headers
+        .get(header::USER_AGENT)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("");
+    let (browser, os, device) = classify_user_agent(agent);
+    state
+        .data
+        .record_play_session(&PlaySession {
+            id: report.session_id,
+            visitor_id: report.visitor_id,
+            active_ms: report.active_ms as i32,
+            entry_screen: report.entry_screen,
+            last_screen: report.screen,
+            screens: json!(report.screens),
+            browser,
+            os,
+            device,
+            locale: report.locale,
+        })
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 fn usage_visitor(headers: &HeaderMap) -> Option<Uuid> {
     headers
