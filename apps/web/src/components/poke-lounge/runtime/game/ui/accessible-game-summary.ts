@@ -431,11 +431,7 @@ export function localizePokeLoungeAccessibleSceneStatus(
   }
 
   const localizedRuntimeStatus = localizeRuntimeText(rawStatus, resolvedLocale);
-  if (localizedRuntimeStatus !== rawStatus) {
-    return localizedRuntimeStatus;
-  }
-
-  return HANGUL_PATTERN.test(rawStatus) ? copy.gameUpdated : rawStatus;
+  return HANGUL_PATTERN.test(localizedRuntimeStatus) ? copy.gameUpdated : localizedRuntimeStatus;
 }
 
 function localizeBattleInteraction(

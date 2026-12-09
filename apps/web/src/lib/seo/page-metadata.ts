@@ -3,8 +3,16 @@ import { routing, type Locale } from "../../i18n/routing";
 
 export const POKE_LOUNGE_SITE_ORIGIN = "https://poke-lounge.icecoke.kr";
 export const POKE_LOUNGE_SITE_NAME = "Poke Lounge";
-export type MetadataPage = "root" | "intro" | "game" | "leagueChallenge";
-const pagePaths = { intro: "/intro", game: "", leagueChallenge: "/league/challenge" } as const;
+export type MetadataPage =
+  "root" | "intro" | "game" | "league" | "leagueChallenge" | "leagueGuide" | "multiplayerGuide";
+const pagePaths = {
+  intro: "/intro",
+  game: "",
+  league: "/league",
+  leagueChallenge: "/league/challenge",
+  leagueGuide: "/guide/league",
+  multiplayerGuide: "/guide/multiplayer",
+} as const;
 const openGraphLocales = { "ko-KR": "ko_KR", "en-US": "en_US", "ja-JP": "ja_JP" } satisfies Record<
   Locale,
   string

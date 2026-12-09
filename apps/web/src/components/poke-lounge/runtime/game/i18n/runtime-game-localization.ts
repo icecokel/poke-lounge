@@ -147,6 +147,7 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
     "en-US": "The wild Pokémon fled!",
     "ja-JP": "野生のポケモンは逃げ出した！",
   },
+  "아이템이 없다!": { "en-US": "You don't have that item!", "ja-JP": "どうぐを持っていない！" },
   "아직 사용할 수 없다.": { "en-US": "You can't use that yet.", "ja-JP": "まだ使えません。" },
   "지금은 쓸 수 없다.": { "en-US": "You can't use that now.", "ja-JP": "今は使えません。" },
   "효과가 없다.": { "en-US": "It had no effect.", "ja-JP": "効果がありません。" },
@@ -482,11 +483,15 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
     (_, weather) =>
       weather === "날씨 종료"
         ? "The weather cleared up!"
-        : `The weather changed to ${translateBattleEffect(weather, "en-US")}!`,
+        : weather === "날씨"
+          ? "The weather changed!"
+          : `The weather changed to ${translateBattleEffect(weather, "en-US")}!`,
     (_, weather) =>
       weather === "날씨 종료"
         ? "天気が元に戻った！"
-        : `天気が${translateBattleEffect(weather, "ja-JP")}に変わった！`,
+        : weather === "날씨"
+          ? "天気が変わった！"
+          : `天気が${translateBattleEffect(weather, "ja-JP")}に変わった！`,
   ),
   pattern(
     /^(.+): (.+) 효과가 (적용되었다|끝났다)!$/,
@@ -502,7 +507,8 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
   ),
   pattern(
     /^(.+): (.+)(?:을\(를\)|[을를]) 사용했다!$/,
-    (_, name, item) => `${name} used ${translateBattleEffect(item, "en-US")}!`,
+    (_, name, item) =>
+      `${name} used ${item === "지닌 도구" ? "its held item" : translateBattleEffect(item, "en-US")}!`,
     (_, name, item) => `${name}は${translateBattleEffect(item, "ja-JP")}を使った！`,
   ),
   pattern(
@@ -599,7 +605,10 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
   ),
   pattern(
     /^(.+)(?:을\(를\)|[을를]) 던졌다!$/,
-    (_, item) => `Threw a ${item}!`,
+    (_, item) => {
+      const name = localizeItemName(item, "en-US");
+      return `Threw ${/^[AEIOU]/i.test(name) ? "an" : "a"} ${name}!`;
+    },
     (_, item) => `${item}を投げた！`,
   ),
   pattern(
@@ -888,13 +897,13 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
   ),
   pattern(
     /^내 상태 · (.+)$/,
-    (_, status) => `My status · ${translateTournamentStatus(status, "en-US")}`,
-    (_, status) => `自分の状態 · ${translateTournamentStatus(status, "ja-JP")}`,
+    (_, status) => `My status · ${translateOwnTournamentStatus(status, "en-US")}`,
+    (_, status) => `自分の状態 · ${translateOwnTournamentStatus(status, "ja-JP")}`,
   ),
   pattern(
     /^내 위치 · (.+)$/,
-    (_, position) => `My position · ${translateTournamentStatus(position, "en-US")}`,
-    (_, position) => `自分の位置 · ${translateTournamentStatus(position, "ja-JP")}`,
+    (_, position) => `My position · ${translateTournamentSegments(position, "en-US")}`,
+    (_, position) => `自分の位置 · ${translateTournamentSegments(position, "ja-JP")}`,
   ),
   pattern(
     /^부전승 · (.+)$/,
@@ -1084,6 +1093,9 @@ export function localizeMobileBattleUiState(
       name: localizePokemonName(pokemon.name, locale),
     })),
     items: state.items.map(item => ({ ...item, name: localizeItemName(item.name, locale) })),
+    itemTargetName: state.itemTargetName
+      ? localizeItemName(state.itemTargetName, locale)
+      : state.itemTargetName,
     learnedMove: state.learnedMove
       ? {
           ...state.learnedMove,
@@ -1205,7 +1217,11 @@ function localizeKnownTerms(text: string, locale: RuntimeTranslationLocale): str
 }
 
 const termReplacements = [
-  ...Object.entries(AI_TRAINER_NAMES).map(([source, value]) => ({ source, ...value })),
+  // "상대" is a plain word ("opponent"), so swapping it anywhere in a line would also rewrite
+  // nicknames that contain it; sentences that name the opponent translate it in their pattern.
+  ...Object.entries(AI_TRAINER_NAMES)
+    .filter(([source]) => source !== "상대")
+    .map(([source, value]) => ({ source, ...value })),
   ...Object.entries(catalog.pokemon).map(([source, value]) => ({ source, ...value })),
   ...Object.entries(catalog.moves).map(([source, value]) => ({ source, ...value })),
   ...Object.entries(catalog.battleItems).map(([source, value]) => ({ source, ...value })),
@@ -1305,6 +1321,46 @@ function translateTournamentStatus(value: string, locale: RuntimeTranslationLoca
     .reduce(function replacePhrase(current, [source, replacement]) {
       return current.replaceAll(source, replacement);
     }, matchCountLocalized);
+}
+
+/**
+ * "내 상태 · {identity} · {status} · …": the first segment is the player's own nickname, which is
+ * kept as is so words inside it (준비, 참가, 상대, …) are not swapped for status terms.
+ */
+function translateOwnTournamentStatus(value: string, locale: RuntimeTranslationLocale): string {
+  const [identity = "", ...rest] = value.split(" · ");
+  const localizedIdentity =
+    identity === "참가 정보 확인 중" ? EXACT_RUNTIME_TEXT[identity][locale] : identity;
+  return rest.length > 0
+    ? `${localizedIdentity} · ${translateTournamentSegments(rest.join(" · "), locale)}`
+    : localizedIdentity;
+}
+
+/** Translates each " · " status segment; opponent nicknames after "상대" stay untouched. */
+function translateTournamentSegments(value: string, locale: RuntimeTranslationLocale): string {
+  return value
+    .split(" · ")
+    .map(function translateSegment(segment) {
+      // "8강 2경기" in a position label is the match number within that round, not a count.
+      const ordinal = segment.match(/^(8강|4강|결승) (\d+)경기$/);
+      if (ordinal) {
+        const stage = translateTournamentStatus(ordinal[1]!, locale);
+        return locale === "en-US"
+          ? `${stage} · Match ${ordinal[2]}`
+          : `${stage} 第${ordinal[2]}試合`;
+      }
+      const advanced = segment.match(/^(8강|4강|결승) 진출$/);
+      if (advanced) {
+        const stage = translateTournamentStatus(advanced[1]!, locale);
+        return locale === "en-US" ? `Advanced to the ${stage}` : `${stage}進出`;
+      }
+      const opponent = segment.match(/^(다음 상대|상대) (.+)$/);
+      if (opponent) {
+        return `${translateTournamentStatus(opponent[1]!, locale)} ${opponent[2]}`;
+      }
+      return translateTournamentStatus(segment, locale);
+    })
+    .join(" · ");
 }
 
 function translateBattleEffect(effect: string, locale: RuntimeTranslationLocale): string {
