@@ -3,6 +3,7 @@ import type { PokeLoungeCopy } from "../../../poke-lounge-copy";
 import { PixelButton, PixelPanel } from "../../../ui/poke-lounge-ui-primitives";
 import type { PokeLoungeRuntimeState } from "../game-page-state";
 import { checkServerRoomResume, clearStoredServerRoomResume } from "../network/server-room";
+import { useServerReturn } from "./use-server-return";
 
 type RoomResume = NonNullable<Extract<PokeLoungeRuntimeState, { screen: "room" }>["roomResume"]>;
 
@@ -43,6 +44,8 @@ export function RoomResumePanel({
       controller.abort();
     };
   }, [roomResume, request, continuing]);
+  // Check again by itself once the server is back; entering the game stays the player's choice.
+  useServerReturn(status === "failed", () => setRequest(value => value + 1));
 
   return (
     <PixelPanel className="grid gap-3 p-4" data-room-resume-panel>

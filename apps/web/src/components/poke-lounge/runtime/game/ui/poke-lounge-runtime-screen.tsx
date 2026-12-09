@@ -33,6 +33,7 @@ import {
 import type { PublicRoomStatus, PublicRoomSummary } from "../network/public-room-directory";
 import { WebRtcSignalingPanel } from "./web-rtc-signaling-panel";
 import { usePublicRooms } from "./use-public-rooms";
+import { useServerReturn } from "./use-server-return";
 import { StarterSelectionScreen } from "./starter-selection-screen";
 import { STARTER_MODES, type StarterMode } from "@poke-lounge/battle/starter-selection";
 import { getStarterModeCopy } from "./starter-mode-copy";
@@ -1066,6 +1067,17 @@ function RuntimeErrorScreen({
     new URL(typeof window === "undefined" ? "http://localhost/ko-KR" : window.location.href),
   );
   const [retrying, setRetrying] = useState(false);
+  const retry = async () => {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await state.onRetry?.();
+    } finally {
+      setRetrying(false);
+    }
+  };
+  // Same action as the retry button, taken for the player once the server is back.
+  const waitingForServer = useServerReturn(Boolean(state.onRetry) && !retrying, retry);
   const gnb = getSiteGnbCopy(copy.locale);
   useSiteGnb({
     back: {
@@ -1094,6 +1106,14 @@ function RuntimeErrorScreen({
           >
             {copy.startup.errorCodeLabel}: {state.errorCode}
           </p>
+          {waitingForServer ? (
+            <p
+              className="m-0 text-xs font-black leading-[1.45] text-[#315d4b]"
+              data-game-startup-auto-retry
+            >
+              {copy.startup.autoRetryWaiting}
+            </p>
+          ) : null}
           <div
             className={
               "grid gap-2 [&_button]:min-h-12 [&_button]:rounded-md [&_button]:border-2 [&_button]:border-[#17231c] [&_button]:font-black " +
@@ -1102,19 +1122,7 @@ function RuntimeErrorScreen({
             data-game-startup-error-actions="true"
           >
             {state.onRetry ? (
-              <button
-                type="button"
-                disabled={retrying}
-                onClick={async function handleClick() {
-                  setRetrying(true);
-                  try {
-                    await state.onRetry?.();
-                  } finally {
-                    setRetrying(false);
-                  }
-                }}
-                data-game-startup-retry
-              >
+              <button type="button" disabled={retrying} onClick={retry} data-game-startup-retry>
                 {state.retryKind === "reconnect"
                   ? retrying
                     ? copy.startup.reconnecting

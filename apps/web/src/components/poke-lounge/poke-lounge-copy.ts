@@ -153,6 +153,7 @@ export interface PokeLoungeCopy {
     retrying: string;
     reconnect: string;
     reconnecting: string;
+    autoRetryWaiting: string;
     lobby: string;
   };
   lobby: {
@@ -440,6 +441,7 @@ const KOREAN_COPY: PokeLoungeCopy = {
     retrying: "다시 불러오는 중...",
     reconnect: "같은 방 재접속",
     reconnecting: "같은 방에 연결하는 중…",
+    autoRetryWaiting: "서버에 다시 연결되면 자동으로 다시 시도합니다…",
     lobby: "입장 화면으로 돌아가기",
   },
   lobby: {
@@ -748,6 +750,7 @@ const ENGLISH_COPY: PokeLoungeCopy = {
     retrying: "Loading again...",
     reconnect: "Reconnect to room",
     reconnecting: "Reconnecting to room…",
+    autoRetryWaiting: "We'll try again automatically once the server is back…",
     lobby: "Back to play selection",
   },
   lobby: {
@@ -1058,6 +1061,7 @@ const JAPANESE_COPY: PokeLoungeCopy = {
     retrying: "再読み込み中...",
     reconnect: "同じルームに再接続",
     reconnecting: "ルームに再接続中…",
+    autoRetryWaiting: "サーバーに接続でき次第、自動で再試行します…",
     lobby: "プレイ選択に戻る",
   },
   lobby: {
