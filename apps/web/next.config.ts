@@ -63,6 +63,12 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // No browser or proxy cache may keep these past a deploy: the proxy in front of the site
+      // otherwise stretches the default lifetime of public files to hours.
+      ...["/sw.js", "/offline.html"].map(source => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      })),
     ];
   },
 };
