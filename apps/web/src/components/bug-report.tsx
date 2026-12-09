@@ -156,7 +156,7 @@ export function BugReport({
           {copy.open}
         </button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent closeLabel={copy.cancel}>
         <DialogHeader>
           <DialogTitle>{copy.title}</DialogTitle>
           <DialogDescription>{copy.description}</DialogDescription>

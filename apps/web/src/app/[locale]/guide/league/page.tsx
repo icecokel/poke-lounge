@@ -6,7 +6,11 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { POKE_LOUNGE_SITE_NAME, resolveMetadataLocale } from "@/lib/seo/page-metadata";
+import {
+  createPokeLoungeMetadata,
+  POKE_LOUNGE_SITE_NAME,
+  resolveMetadataLocale,
+} from "@/lib/seo/page-metadata";
 import { guideCapture } from "../guide-capture";
 import styles from "./page.module.css";
 
@@ -35,35 +39,22 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "LeagueGuide" });
   const title = `${t("title")} | ${POKE_LOUNGE_SITE_NAME}`;
   const description = t.markup("summary", { phrase: chunks => chunks });
-  const canonical = `/${locale}${guidePath}`;
-  const shareImage = guideCapture("league", "battle", locale)?.src ?? `${assetRoot}/card.webp`;
+  const battle = guideCapture("league", "battle", locale);
 
-  return {
+  // The shared helper also sets og:locale and its alternates, which this page used to omit.
+  return createPokeLoungeMetadata({
+    locale,
+    page: "leagueGuide",
     title,
     description,
-    alternates: {
-      canonical,
-      languages: {
-        ...Object.fromEntries(
-          routing.locales.map(language => [language, `/${language}${guidePath}`]),
-        ),
-        "x-default": `/${routing.defaultLocale}${guidePath}`,
-      },
+    image: {
+      url: battle?.src ?? `${assetRoot}/card.webp`,
+      width: battle?.width ?? 860,
+      height: battle?.height ?? 645,
+      type: "image/webp",
+      alt: t("media.battle"),
     },
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      siteName: POKE_LOUNGE_SITE_NAME,
-      images: [{ url: shareImage, alt: t("media.battle") }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [shareImage],
-    },
-  };
+  });
 }
 
 function Screenshot({

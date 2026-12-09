@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useParams } from "next/navigation";
 import { reportClientDiagnostic } from "@/lib/client-diagnostics";
 
 // This boundary renders above NextIntlClientProvider, so it cannot use next-intl messages.
@@ -10,9 +11,9 @@ const ERROR_COPY = {
   "ja-JP": { message: "画面の表示中にエラーが発生しました。", retry: "もう一度試す" },
 } as const;
 
-function getErrorCopy() {
-  const segment = typeof window === "undefined" ? "" : window.location.pathname.split("/")[1];
-  return segment === "en-US" || segment === "ja-JP" ? ERROR_COPY[segment] : ERROR_COPY["ko-KR"];
+// Route params rather than window.location, so the server-rendered fallback is already localized.
+function getErrorCopy(locale: unknown) {
+  return locale === "en-US" || locale === "ja-JP" ? ERROR_COPY[locale] : ERROR_COPY["ko-KR"];
 }
 
 export default function AppError({
@@ -33,7 +34,7 @@ export default function AppError({
     });
   }, [error]);
 
-  const copy = getErrorCopy();
+  const copy = getErrorCopy(useParams()?.locale);
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6">

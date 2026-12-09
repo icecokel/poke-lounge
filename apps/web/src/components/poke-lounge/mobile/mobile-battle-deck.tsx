@@ -15,8 +15,8 @@ import { MoveLearningPanel, LearnedMoveNotice } from "../runtime/game/ui/move-le
 import { getMoveTypeColor, MoveTypeLabel } from "../runtime/game/ui/move-type-label";
 import { getMoveLearningCopy } from "../runtime/game/ui/move-learning-copy";
 import {
+  localizeItemDescription,
   localizeMobileBattleUiState,
-  localizeRuntimeText,
 } from "../runtime/game/i18n/runtime-game-localization";
 import { useLocalizedBattleUi } from "../runtime/game/battle/use-localized-battle-ui";
 import { primePokeLoungeAudio } from "../runtime/game/audio/poke-lounge-audio";
@@ -667,8 +667,9 @@ export function MobileBattleBagDeck(props: DeckProps) {
             id={item.id}
             name={item.name}
             count={item.count}
-            description={localizeRuntimeText(
+            description={localizeItemDescription(
               getInventoryItemById(item.id)?.description ?? "",
+              getInventoryItemById(item.id)?.displayName ?? "",
               copy.locale,
             )}
             selected={selection.candidate?.identity === item.id}

@@ -7,7 +7,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
-import { POKE_LOUNGE_SITE_NAME } from "@/lib/seo/page-metadata";
+import {
+  createPokeLoungeMetadata,
+  POKE_LOUNGE_SITE_NAME,
+  resolveMetadataLocale,
+} from "@/lib/seo/page-metadata";
 
 import { guideCapture } from "../guide-capture";
 import styles from "./page.module.css";
@@ -34,7 +38,21 @@ const sections = [
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "MultiplayerGuide" });
-  return { title: `${t("title")} | ${POKE_LOUNGE_SITE_NAME}`, description: t("summary") };
+  const field = guideCapture("multiplayer", "field", locale);
+  // Without its own alternates and Open Graph tags this page inherited the home page's.
+  return createPokeLoungeMetadata({
+    locale: resolveMetadataLocale(locale),
+    page: "multiplayerGuide",
+    title: `${t("title")} | ${POKE_LOUNGE_SITE_NAME}`,
+    description: t("summary"),
+    image: {
+      url: field?.src ?? `${assetPath}/field.webp`,
+      width: field?.width ?? 480,
+      height: field?.height ?? 360,
+      type: "image/webp",
+      alt: t("images.field"),
+    },
+  });
 }
 
 export default async function MultiplayerGuidePage({ params }: Props) {
