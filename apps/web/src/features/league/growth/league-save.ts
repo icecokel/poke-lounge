@@ -158,11 +158,11 @@ export function parseLeagueSave(
     save.league.growth.expMultiplierPermille > 20000
   )
     return null;
+  // The tutor teaches one move every two hours with no cap, so this list has no length limit.
   const applied = save.league.appliedTutorOfferIds;
   if (
     applied !== undefined &&
     (!Array.isArray(applied) ||
-      applied.length > 8 ||
       new Set(applied).size !== applied.length ||
       applied.some(id => typeof id !== "string" || !TUTOR_OFFER_ID.test(id)))
   )
