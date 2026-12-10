@@ -621,3 +621,10 @@ input.resumeCode.resumeCode {
   font-size: var(--pl-kit-small);
   color: var(--color-ink-muted);
 }
+
+.titleActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}

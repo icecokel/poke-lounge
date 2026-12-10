@@ -3,6 +3,7 @@ mod tutor_store;
 
 use super::super::{
     League, db,
+    dex::{self, Mark, Source},
     error::{LeagueError, Result},
     views,
 };
@@ -47,6 +48,16 @@ fn active(r: &Value) -> Result<()> {
         return Err(LeagueError::new(409, "LEAGUE_RUN_NOT_ACTIVE"));
     }
     Ok(())
+}
+/// The run checks a mint makes before asking the judge: owned, active, season open.
+pub(in crate::league) async fn check_open_run<C: GenericClient + Sync>(
+    c: &C,
+    id: Uuid,
+    user: Uuid,
+) -> Result<()> {
+    let r = run(c, id, user, "").await?;
+    active(&r)?;
+    open(&season(c, views::integer(&r["season_id"])? as i32, "").await?)
 }
 fn retry_conflict() -> LeagueError {
     let mut e = LeagueError::unavailable();
@@ -203,6 +214,14 @@ impl League {
         let result = json!({"run":views::run(&r),"starter":mon,"growth":growth(&r)});
         tx.commit().await?;
         tracing::info!(event="league.run_started",run=%id,starter=species);
+        dex::note(
+            slot.as_ref(),
+            user,
+            &[species],
+            Mark::Caught,
+            Source::Starter,
+        )
+        .await;
         Ok(result)
     }
     pub async fn growth_save_get(&self, user: Uuid, id: Uuid) -> Result<Value> {
@@ -359,6 +378,17 @@ impl League {
         insert_mon(&tx, id, key, "capture", mon).await?;
         tx.execute("UPDATE poke_lounge_league_run SET mint_count=mint_count+1,updated_at=now() WHERE id=$1", &[&id]).await?;
         tx.commit().await?;
+        let species = mon["speciesId"]
+            .as_i64()
+            .and_then(|v| i16::try_from(v).ok());
+        dex::note(
+            slot.as_ref(),
+            user,
+            species.as_slice(),
+            Mark::Caught,
+            Source::Capture,
+        )
+        .await;
         Ok(Some(mon.clone()))
     }
 }
@@ -619,6 +649,11 @@ impl League {
         let result = battle_view(&b, npc, &s["rules_version"]);
         tx.commit().await?;
         tracing::info!(event="league.badge_started",run=%id,battle=%battle_id,badge=index);
+        let c = slot.as_ref();
+        let party = dex::member_species(&claim["members"]);
+        dex::note(c, user, &party, Mark::Caught, Source::Party).await;
+        let npc = dex::member_species(&prepared["npcParty"]["members"]);
+        dex::note(c, user, &npc, Mark::Seen, Source::Badge).await;
         Ok(result)
     }
     pub async fn growth_badge_result(

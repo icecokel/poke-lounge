@@ -40,6 +40,9 @@ import {
   type LeagueSaveSyncStatus,
 } from "./server-save-sync";
 import { startLeagueMintQueue } from "./mint-queue";
+import { startLeagueSeenReporter } from "../dex/seen-reporter";
+import { LeagueDex } from "../dex/dex-screen";
+import { getDexCopy } from "../dex/copy";
 import { NicknameForm } from "./nickname-form";
 import { StarterSelect } from "./starter-select";
 import { LeagueFieldRuntime } from "./field-runtime";
@@ -179,9 +182,9 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     remote: LeagueSaveEnvelope;
     tutorLessons: readonly LeagueTutorLesson[];
   } | null>(null);
-  const [stage, setStage] = useState<"field" | "dialogue" | "badge" | "tutor" | "gatekeeper">(
-    "field",
-  );
+  const [stage, setStage] = useState<
+    "field" | "dialogue" | "badge" | "tutor" | "gatekeeper" | "dex"
+  >("field");
   const [place, setPlace] = useState<LeagueFieldPlace>("town");
   const [plateau, setPlateau] = useState<WorldMapModel | "failed" | null>(null);
   const [plateauLoads, setPlateauLoads] = useState(0);
@@ -279,6 +282,15 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     },
     [session, town, plateau],
   );
+  const openDex = useCallback(() => {
+    // An encounter already starting would be cut off by stopping the field.
+    if (document.querySelector("[data-world-battle-transition][data-active]")) return;
+    // The dex covers the map: the field stops (saving where the trainer stands) like a gym
+    // battle does, and a fresh field starts from that spot when the dex closes.
+    stopFieldRef.current?.();
+    setStage("dex");
+  }, []);
+  const closeDex = useCallback(() => setStage("field"), []);
   const closeGatekeeper = () => {
     setTutorVisits(count => count + 1);
     setStage("field");
@@ -391,6 +403,11 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
       closed,
       session.initialSaveTrigger,
     );
+    const stopSeen = startLeagueSeenReporter({
+      runId: session.storage.getEnvelope().runId,
+      battle: session.battle,
+      store: session.store,
+    });
     stopMints = startLeagueMintQueue(
       session.store,
       session.storage,
@@ -405,6 +422,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
       sync.exit("unmount");
       sync.stop();
       stopMints();
+      stopSeen();
     };
   }, [session, runtime, closed, conflict, copy.maxMints, copy.error]);
   function chooseSave(save: LeagueSaveEnvelope) {
@@ -525,13 +543,22 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
         status={saving}
         nextGym={gymName}
         onExit={() => onExit("home")}
+        dexLabel={getDexCopy(runtime.locale).open}
+        onDex={stage === "field" && !battleActive ? openDex : undefined}
         locale={runtime.locale}
         test={status.test}
         notice={notice}
         inert={talking}
         onDismissNotice={() => setNotice("")}
       />
-      {stage === "badge" ? (
+      {stage === "dex" ? (
+        <div
+          className="relative z-50 col-[1/-1] row-[2/-1] min-h-0 overflow-hidden"
+          data-league-dex-stage=""
+        >
+          <LeagueDex locale={runtime.locale} variant="field" onClose={closeDex} />
+        </div>
+      ) : stage === "badge" ? (
         <BadgeFlow
           session={session}
           runtime={runtime}

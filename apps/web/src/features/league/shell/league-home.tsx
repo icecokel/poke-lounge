@@ -28,6 +28,7 @@ import {
 } from "./copy";
 import { formatKst } from "./kst";
 import { leagueOpponentName } from "../npc-name";
+import { getDexCopy } from "../dex/copy";
 import styles from "./league-frame.module.css";
 
 function formatClock(seconds: number) {
@@ -46,6 +47,7 @@ export function LeagueHome({
   onGrowth,
   onResume,
   onRecords,
+  onDex,
   onRefresh,
   onAccount,
 }: {
@@ -58,6 +60,7 @@ export function LeagueHome({
   onGrowth(): void;
   onResume(): void;
   onRecords(): void;
+  onDex(): void;
   onRefresh(): void;
   onAccount(): void;
 }) {
@@ -351,9 +354,14 @@ export function LeagueHome({
               headingId="league-standings"
               title={text.standings}
               action={
-                <Button size="small" onClick={onRecords}>
-                  {text.records}
-                </Button>
+                <div className={styles.titleActions}>
+                  <Button size="small" onClick={onDex}>
+                    {getDexCopy(locale).open}
+                  </Button>
+                  <Button size="small" onClick={onRecords}>
+                    {text.records}
+                  </Button>
+                </div>
               }
             />
             <ItemList as="ol" className={styles.standings}>

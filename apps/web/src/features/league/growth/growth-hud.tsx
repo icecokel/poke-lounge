@@ -114,6 +114,9 @@ interface GrowthStatusProps {
   status: LeagueSaveSyncStatus;
   nextGym?: string;
   onExit(): void;
+  /** Opens the dex; absent while the field cannot pause (battles, conversations). */
+  onDex?: () => void;
+  dexLabel?: string;
 }
 
 export function GrowthMobileStatus({
@@ -122,6 +125,8 @@ export function GrowthMobileStatus({
   status,
   nextGym,
   onExit,
+  onDex,
+  dexLabel,
   locale,
   test,
   notice,
@@ -167,12 +172,24 @@ export function GrowthMobileStatus({
       >
         {summary}
       </p>
-      <button
-        onClick={onExit}
-        className="row-span-2 min-h-11 rounded-[10px] border-2 border-[#17231c] bg-[#f8fbf0] px-2.5 text-xs font-black shadow-[0_2px_0_#17231c] active:translate-y-[2px] active:shadow-none"
-      >
-        {copy.home}
-      </button>
+      <div className="row-span-2 flex gap-1.5">
+        {dexLabel && (
+          <button
+            onClick={onDex}
+            disabled={!onDex}
+            data-league-dex-open=""
+            className="min-h-11 rounded-[10px] border-2 border-[#17231c] bg-[#f8fbf0] px-2.5 text-xs font-black shadow-[0_2px_0_#17231c] active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:shadow-none"
+          >
+            {dexLabel}
+          </button>
+        )}
+        <button
+          onClick={onExit}
+          className="min-h-11 rounded-[10px] border-2 border-[#17231c] bg-[#f8fbf0] px-2.5 text-xs font-black shadow-[0_2px_0_#17231c] active:translate-y-[2px] active:shadow-none"
+        >
+          {copy.home}
+        </button>
+      </div>
       <p
         className={cn(
           "flex min-w-0 flex-wrap gap-x-2 text-xs font-bold text-[#4a5b4d]",

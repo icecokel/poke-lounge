@@ -27,6 +27,7 @@ pub enum Kind {
     Save,
     Entry,
     Match,
+    Dex,
 }
 struct Budget {
     since: Instant,
@@ -34,7 +35,7 @@ struct Budget {
     all: u32,
     entries: u32,
     matches: u32,
-    growth: [u32; 4],
+    growth: [u32; 5],
 }
 #[derive(Default)]
 pub struct Limiter(Mutex<HashMap<Subject, Budget>>);
@@ -60,7 +61,7 @@ impl Limiter {
             all: 0,
             entries: 0,
             matches: 0,
-            growth: [0; 4],
+            growth: [0; 5],
         });
         if now.duration_since(b.since) >= Duration::from_secs(60) {
             *b = Budget {
@@ -69,7 +70,7 @@ impl Limiter {
                 all: 0,
                 entries: 0,
                 matches: 0,
-                growth: [0; 4],
+                growth: [0; 5],
             };
         }
         b.touched = now;
@@ -81,6 +82,7 @@ impl Limiter {
             Kind::Badge => b.growth[2] = b.growth[2].saturating_add(1),
             Kind::Mint => b.growth[1] = b.growth[1].saturating_add(1),
             Kind::Save => b.growth[3] = b.growth[3].saturating_add(1),
+            Kind::Dex => b.growth[4] = b.growth[4].saturating_add(1),
             Kind::Read => (),
         }
         let over_kind_limit = match kind {
@@ -88,6 +90,7 @@ impl Limiter {
             Kind::Mint => b.growth[1] > 12,
             Kind::Badge => b.growth[2] > 8,
             Kind::Save => b.growth[3] > 8,
+            Kind::Dex => b.growth[4] > 6,
             Kind::Entry => b.entries > 3,
             Kind::Match => b.matches > 6,
             Kind::Read => false,

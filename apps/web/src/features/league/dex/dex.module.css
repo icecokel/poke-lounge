@@ -1,0 +1,572 @@
+/* League dex: a numbered log on the league's own panels and tokens. */
+
+.dex {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--pl-color-ink);
+  font-family: var(--pl-font-game);
+}
+
+/* In the field the dex replaces the map and controls; only its list or entry scrolls. */
+.dex[data-variant="field"] {
+  height: 100%;
+  padding: 10px 12px 12px;
+  background: var(--pl-color-surface);
+}
+
+.header {
+  display: grid;
+  gap: 8px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.titleRow > button {
+  gap: 4px;
+}
+
+.counters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.counters > div {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 2px solid var(--pl-color-ink);
+  border-radius: 4px;
+  background: var(--pl-color-surface-raised);
+}
+
+.counters dt {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  color: var(--pl-color-ink-muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.counters dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.tools {
+  display: grid;
+  gap: 8px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.chip.chip {
+  min-height: 44px;
+  padding: 4px 6px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--pl-color-ink);
+  border-radius: 4px;
+  background: var(--pl-color-surface-raised);
+  color: var(--pl-color-ink);
+  font: inherit;
+  font-size: 16px; /* 16px keeps phones from zooming on focus. */
+  font-weight: 700;
+}
+
+.search input:focus-visible {
+  outline: 3px solid var(--pl-color-focus);
+  outline-offset: 2px;
+}
+
+.notice {
+  margin: 0;
+  padding: 8px 10px;
+  border: 2px dashed var(--pl-color-shadow);
+  border-radius: 4px;
+  color: var(--pl-color-ink-muted);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+.state {
+  display: grid;
+  gap: 10px;
+  min-height: 160px;
+  place-content: center;
+  text-align: center;
+}
+
+.list {
+  min-height: 0;
+  max-height: min(62dvh, 640px);
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--pl-panel-border, 2px) solid var(--pl-color-ink);
+  border-radius: var(--pl-panel-radius, 8px);
+  background: var(--pl-color-surface-raised);
+  list-style: none;
+}
+
+.dex[data-variant="field"] .list {
+  flex: 1;
+  max-height: none;
+}
+
+/* Rows off screen skip layout and paint, which keeps all 493 cheap. */
+.row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 49px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--pl-color-surface-muted);
+}
+
+.rowButton {
+  display: grid;
+  width: 100%;
+  min-height: 48px;
+  grid-template-columns: 4.4em 40px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rowButton[data-cursor] {
+  background: var(--pl-color-gold-soft);
+  box-shadow: inset 5px 0 var(--pl-color-johto);
+}
+
+.rowButton:focus-visible {
+  outline: 3px solid var(--pl-color-focus);
+  outline-offset: -3px;
+}
+
+.row[data-state="unseen"] .rowButton {
+  color: var(--pl-color-ink-muted);
+  cursor: default;
+}
+
+.number {
+  font-size: 12px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sprite {
+  display: inline-block;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.icon {
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+}
+
+.large {
+  width: 120px;
+  height: 120px;
+}
+
+/* Caught mark: a capsule split in two, drawn with the league palette. */
+.ball {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border: 2px solid var(--pl-color-ink);
+  border-radius: 50%;
+  background: linear-gradient(
+    180deg,
+    var(--pl-color-red) 0 42%,
+    var(--pl-color-ink) 42% 58%,
+    var(--pl-color-surface-raised) 58% 100%
+  );
+}
+
+.detail {
+  display: grid;
+  min-height: 0;
+  align-content: start;
+  gap: 12px;
+}
+
+.dex[data-variant="field"] .detail {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.detailNav {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px;
+}
+
+.detailNav > button {
+  justify-content: center;
+  min-width: 44px;
+  padding: 4px;
+}
+
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+
+.cardTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.portrait {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px;
+  border: 2px solid var(--pl-color-ink);
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, transparent 70%, var(--pl-color-surface-muted) 70%),
+    var(--pl-color-surface-raised);
+}
+
+.portrait figure {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+}
+
+.portrait figcaption {
+  color: var(--pl-color-ink-muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.typeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cry.cry {
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.facts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  font-size: 12px;
+}
+
+.facts dt {
+  color: var(--pl-color-ink-muted);
+  font-weight: 800;
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 900;
+}
+
+.locked {
+  margin: 0;
+  padding: 14px 12px;
+  border: 2px dashed var(--pl-color-shadow);
+  border-radius: 4px;
+  color: var(--pl-color-ink-muted);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.section {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 2px solid var(--pl-color-ink);
+  border-radius: 4px;
+  background: var(--pl-color-surface-raised);
+}
+
+.section h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.meta {
+  margin: 0;
+  color: var(--pl-color-ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.stats {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.stat dt {
+  font-weight: 800;
+}
+
+.stat dd {
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.stat[data-total] {
+  padding-top: 4px;
+  border-top: 2px solid var(--pl-color-surface-muted);
+}
+
+.statValue {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.bar {
+  height: 8px;
+  overflow: hidden;
+  border: 2px solid var(--pl-color-ink);
+  border-radius: 2px;
+  background: var(--pl-color-surface-muted);
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--pl-color-warning);
+}
+
+.bar > span[data-tier="mid"] {
+  background: var(--pl-color-hp);
+}
+
+.bar > span[data-tier="high"] {
+  background: var(--pl-color-blue);
+}
+
+.abilities {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.abilities dt {
+  font-weight: 900;
+}
+
+.abilities dd {
+  margin: 0;
+  color: var(--pl-color-ink-muted);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.evolution {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arrow {
+  flex-shrink: 0;
+  color: var(--pl-color-ink-muted);
+}
+
+.member {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 2px;
+  border: 2px solid var(--pl-color-ink);
+  border-radius: 4px;
+  background: var(--pl-color-surface-raised);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  text-align: start;
+  cursor: pointer;
+}
+
+.member:disabled {
+  cursor: default;
+}
+
+.member:not([data-current]):disabled {
+  border-style: dashed;
+  color: var(--pl-color-ink-muted);
+}
+
+.member[data-current] {
+  background: var(--pl-color-gold-soft);
+}
+
+.member:focus-visible {
+  outline: 3px solid var(--pl-color-focus);
+  outline-offset: 2px;
+}
+
+.member small {
+  display: block;
+  color: var(--pl-color-ink-muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.moves {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.moves th,
+.moves td {
+  padding: 4px 6px;
+  text-align: start;
+}
+
+.moves thead th {
+  color: var(--pl-color-ink-muted);
+  font-weight: 800;
+}
+
+.moves tbody tr {
+  border-top: 1px solid var(--pl-color-surface-muted);
+}
+
+.moves tbody td:first-child {
+  width: 3em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}
+
+.moves tbody th {
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+/* The shared label has a fixed width sized for battle menus; English and Japanese type names
+   ("Electric", "Psychic") overflow it, so in the dex it grows with its text. */
+.dex [data-poke-lounge-move-type] {
+  display: inline-block;
+  width: auto;
+  min-width: 2.5rem;
+  padding-inline: 6px;
+}
+
+.moves thead th {
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .large {
+    width: 96px;
+    height: 96px;
+  }
+}
