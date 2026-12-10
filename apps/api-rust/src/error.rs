@@ -94,6 +94,14 @@ macro_rules! log_fields {
 }
 pub(crate) use log_fields;
 static BUSY_LOGGED_S: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// The Postgres server message safe to log: DETAIL/HINT can quote row values, so they are left out.
+pub(crate) fn db_detail(error: &tokio_postgres::Error) -> String {
+    let text = match error.as_db_error() {
+        Some(db) => format!("{}: {}", db.severity(), db.message()),
+        None => error.to_string(),
+    };
+    text.chars().filter(|c| !c.is_control()).take(300).collect()
+}
 impl AppError {
     pub fn storage_error(&self) -> Option<&redis::RedisError> {
         match self {
@@ -192,11 +200,7 @@ impl AppError {
             // Other variants already carry their whole cause in their display text.
             Self::ComputeRejected(reason) => reason.clone(),
             Self::ComputeInvalid(check) => (*check).to_owned(),
-            // Server message only; DETAIL/HINT can quote row values.
-            Self::Database(error) => match error.as_db_error() {
-                Some(db) => format!("{}: {}", db.severity(), db.message()),
-                None => error.to_string(),
-            },
+            Self::Database(error) => db_detail(error),
             Self::Corrupt(error) => format!("{:?}: {error}", error.classify()),
             _ => return None,
         };

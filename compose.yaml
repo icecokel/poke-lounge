@@ -6,7 +6,13 @@ x-logging: &bounded-logging
     max-size: "20m"
     max-file: "10"
 
+# The app images run as uid 10001 and need no Linux capabilities.
+x-app-hardening: &app-hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+
 x-node-app: &node-app
+  <<: *app-hardening
   image: poke-lounge-node:${POKE_LOUNGE_IMAGE_TAG:-local}
   init: true
   logging: *bounded-logging
@@ -133,6 +139,7 @@ services:
     stop_grace_period: 15s
 
   api:
+    <<: *app-hardening
     image: poke-lounge-api-rust:${POKE_LOUNGE_IMAGE_TAG:-local}
     build:
       context: .

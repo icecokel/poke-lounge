@@ -26,7 +26,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
-    net::{IpAddr, SocketAddr},
+    net::{IpAddr, Ipv6Addr, SocketAddr},
     sync::{Arc, atomic::Ordering},
     time::{Duration, Instant},
 };
@@ -51,6 +51,8 @@ pub struct AppState {
     pub sockets: Arc<Semaphore>,
     pub pending_sockets: Arc<Semaphore>,
     pub pending_by_ip: Arc<std::sync::Mutex<HashMap<IpAddr, usize>>>,
+    /// Open WebSockets (pending or subscribed) per client key, see `client_ip`.
+    pub open_by_ip: Arc<std::sync::Mutex<HashMap<IpAddr, usize>>>,
     pub origins: Arc<Vec<HeaderValue>>,
     pub trusted_proxies: Arc<Vec<IpNet>>,
     pub budgets: Arc<Mutex<HashMap<IpAddr, Budget>>>,
@@ -60,15 +62,51 @@ pub struct Budget {
     count: u32,
     creates: u32,
     diagnostics: u32,
+    rom: u32,
     discord_starts: u32,
     discord_callbacks: u32,
     limited_logged: bool,
     discord_limited_logged: bool,
 }
+impl Budget {
+    fn fresh(since: Instant) -> Self {
+        Self {
+            since,
+            count: 0,
+            creates: 0,
+            diagnostics: 0,
+            rom: 0,
+            discord_starts: 0,
+            discord_callbacks: 0,
+            limited_logged: false,
+            discord_limited_logged: false,
+        }
+    }
+}
+const BUDGET_WINDOW: Duration = Duration::from_secs(60);
+const TRACKED_CLIENTS: usize = 4096;
 static CONCURRENCY_LIMIT_LOGGED_S: std::sync::atomic::AtomicU64 =
     std::sync::atomic::AtomicU64::new(0);
 static CLIENT_TABLE_LIMIT_LOGGED_S: std::sync::atomic::AtomicU64 =
     std::sync::atomic::AtomicU64::new(0);
+static ORIGIN_REJECTED_LOGGED_S: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+/// Marks a response whose rejection was already logged at a bounded rate, so `api.request` drops
+/// to debug for it instead of writing one warn line per request.
+#[derive(Clone, Copy)]
+pub(crate) struct RateLoggedRejection;
+/// The quiet response of `error`, marked so `api.request` does not log it at warn either.
+pub(crate) fn rate_logged_response(error: AppError) -> Response {
+    let mut response = error.into_quiet_response();
+    response.extensions_mut().insert(RateLoggedRejection);
+    response
+}
+/// Short, stable tag for a client key: SHA-256 prefix, so the raw address never reaches the log.
+pub(crate) fn client_tag(ip: IpAddr) -> String {
+    let mut hash = crate::repository::hash_bytes(ip.to_string().as_bytes());
+    hash.truncate(12);
+    hash
+}
 /// True at most once per second per slot: overload rejections must not turn into log floods.
 pub(crate) fn first_this_second(slot: &std::sync::atomic::AtomicU64) -> bool {
     let now = std::time::SystemTime::now()
@@ -208,8 +246,17 @@ async fn ready(State(state): State<AppState>) -> AppResult<Json<Value>> {
         json!({"status":"ok","backend":"rust","engineVersion":ENGINE_VERSION.trim(),"serverNowMs":now,"lastRoomTickMs":state.rooms.last_tick_ms.load(Ordering::Relaxed),"uptime":state.started.elapsed().as_secs()}),
     ))
 }
-/// The peer is authoritative unless it is a configured proxy; then walk X-Forwarded-For from the right.
+/// The key every per-client table is charged to: the client address, with IPv6 cut to its /64.
+/// One IPv6 subscriber usually holds a whole /64, so full addresses would let one client appear
+/// as unlimited clients. IPv4 (including IPv4-mapped IPv6) stays the full address.
 pub(crate) fn client_ip(peer: IpAddr, headers: &HeaderMap, trusted: &[IpNet]) -> IpAddr {
+    match forwarded_client(peer, headers, trusted) {
+        IpAddr::V6(ip) => IpAddr::V6(Ipv6Addr::from(u128::from(ip) & !u128::from(u64::MAX))),
+        ip => ip,
+    }
+}
+/// The peer is authoritative unless it is a configured proxy; then walk X-Forwarded-For from the right.
+fn forwarded_client(peer: IpAddr, headers: &HeaderMap, trusted: &[IpNet]) -> IpAddr {
     let peer = peer.to_canonical();
     let is_trusted = |ip: &IpAddr| trusted.iter().any(|network| network.contains(ip));
     if !is_trusted(&peer) {
@@ -242,32 +289,31 @@ async fn limits(State(state): State<AppState>, request: Request, next: Next) -> 
         }
         return AppError::Busy.into_quiet_response();
     };
-    if let Some(origin) = request.headers().get(header::ORIGIN)
-        && !state.origins.contains(origin)
-    {
-        tracing::warn!(event = "http.origin_rejected", origin = %origin.to_str().unwrap_or("non-ascii").chars().take(120).collect::<String>(), path = %request.uri().path());
-        return AppError::Forbidden.into_response();
-    }
+    // Charge the client before the Origin check, so a flood of foreign-Origin requests is limited too.
     if let Some(peer) = request.extensions().get::<ConnectInfo<SocketAddr>>() {
         let ip = client_ip(peer.0.ip(), request.headers(), &state.trusted_proxies);
+        let now = Instant::now();
         let mut budgets = state.budgets.lock().await;
-        budgets.retain(|_, b| b.since.elapsed() < Duration::from_secs(60));
-        if budgets.len() >= 4096 && !budgets.contains_key(&ip) {
-            if first_this_second(&CLIENT_TABLE_LIMIT_LOGGED_S) {
-                tracing::warn!(event = "http.limited", limit = "tracked_clients", path = %request.uri().path());
+        if budgets.len() >= TRACKED_CLIENTS && !budgets.contains_key(&ip) {
+            budgets.retain(|_, b| now.duration_since(b.since) < BUDGET_WINDOW);
+            if budgets.len() >= TRACKED_CLIENTS {
+                // Still full of live windows: forget the oldest window rather than refuse a newcomer.
+                if first_this_second(&CLIENT_TABLE_LIMIT_LOGGED_S) {
+                    tracing::warn!(event = "http.limited", limit = "tracked_clients", action = "evict_oldest", tracked = budgets.len(), path = %request.uri().path());
+                }
+                if let Some(oldest) = budgets
+                    .iter()
+                    .min_by_key(|(_, b)| b.since)
+                    .map(|(key, _)| *key)
+                {
+                    budgets.remove(&oldest);
+                }
             }
-            return AppError::Busy.into_quiet_response();
         }
-        let budget = budgets.entry(ip).or_insert(Budget {
-            since: Instant::now(),
-            count: 0,
-            creates: 0,
-            diagnostics: 0,
-            discord_starts: 0,
-            discord_callbacks: 0,
-            limited_logged: false,
-            discord_limited_logged: false,
-        });
+        let budget = budgets.entry(ip).or_insert_with(|| Budget::fresh(now));
+        if now.duration_since(budget.since) >= BUDGET_WINDOW {
+            *budget = Budget::fresh(now);
+        }
         budget.count += 1;
         if request.method() == Method::POST
             && matches!(
@@ -283,6 +329,11 @@ async fn limits(State(state): State<AppState>, request: Request, next: Next) -> 
             "/diagnostics/bug-reports" if request.method() == Method::POST => {
                 budget.diagnostics += 60
             }
+            // A tab reports once a minute and when hidden: 120 a minute per client leaves room
+            // for several tabs behind one address.
+            "/usage/sessions" if request.method() == Method::POST => budget.diagnostics += 5,
+            // About 2 MB each; a tab loads it once per game start.
+            "/poke-lounge/rom-data" if request.method() == Method::GET => budget.rom += 1,
             _ => {}
         }
         let discord_limit = match request.uri().path() {
@@ -299,6 +350,7 @@ async fn limits(State(state): State<AppState>, request: Request, next: Next) -> 
         if budget.count > 6_000
             || budget.creates > 60
             || budget.diagnostics > 600
+            || budget.rom > 30
             || discord_limit.is_some()
         {
             let limit = if budget.count > 6_000 {
@@ -307,6 +359,8 @@ async fn limits(State(state): State<AppState>, request: Request, next: Next) -> 
                 "creates_per_minute"
             } else if budget.diagnostics > 600 {
                 "diagnostics_per_minute"
+            } else if budget.rom > 30 {
+                "rom_data_per_minute"
             } else {
                 discord_limit.expect("Discord budget exceeded")
             };
@@ -318,13 +372,21 @@ async fn limits(State(state): State<AppState>, request: Request, next: Next) -> 
             // Once per client per budget window, so a flooding client cannot flood the log.
             if !*limited_logged {
                 *limited_logged = true;
-                tracing::warn!(event = "http.limited", limit, path = %request.uri().path(), count = budget.count, creates = budget.creates, diagnostics = budget.diagnostics);
+                tracing::warn!(event = "http.limited", limit, path = %request.uri().path(), count = budget.count, creates = budget.creates, diagnostics = budget.diagnostics, rom = budget.rom);
             }
             if discord_limit == Some(limit) {
                 return state.auth.discord_login_failed();
             }
             return AppError::Busy.into_quiet_response();
         }
+    }
+    if let Some(origin) = request.headers().get(header::ORIGIN)
+        && !state.origins.contains(origin)
+    {
+        if first_this_second(&ORIGIN_REJECTED_LOGGED_S) {
+            tracing::warn!(event = "http.origin_rejected", origin = %origin.to_str().unwrap_or("non-ascii").chars().take(120).collect::<String>(), path = %request.uri().path());
+        }
+        return rate_logged_response(AppError::Forbidden);
     }
     // WebSocket upgrades return immediately. The connection has separate limits and deadlines.
     let path = request.uri().path().to_owned();
@@ -370,8 +432,20 @@ async fn diagnostics(State(state): State<AppState>, request: Request, next: Next
         .get("x-room-instance")
         .and_then(|value| value.to_str().ok())
         .and_then(|value| Uuid::parse_str(value).ok());
+    // Hash of the client key (see `client_ip`), so limits and failures can be tied to one client.
+    let client = request
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|peer| {
+            client_tag(client_ip(
+                peer.0.ip(),
+                request.headers(),
+                &state.trusted_proxies,
+            ))
+        })
+        .unwrap_or_else(|| "unknown".to_owned());
     let start = Instant::now();
-    let span = tracing::info_span!("http.request", request_id = %id, route = %route, method = %method, room_instance_id = ?room_instance_id, room_code = ?room_code, command_id = ?command_id, release = %state.release);
+    let span = tracing::info_span!("http.request", request_id = %id, route = %route, method = %method, client = %client, room_instance_id = ?room_instance_id, room_code = ?room_code, command_id = ?command_id, release = %state.release);
     let mut response = next.run(request).instrument(span).await;
     response.headers_mut().insert(
         "x-request-id",
@@ -380,18 +454,23 @@ async fn diagnostics(State(state): State<AppState>, request: Request, next: Next
     response
         .headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response.headers_mut().insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
     let status = response.status().as_u16();
     let duration_ms = start.elapsed().as_millis() as u64;
+    let rate_logged = response.extensions().get::<RateLoggedRejection>().is_some();
     if status >= 500 {
-        tracing::error!(event="api.request",request_id=%id,%route,%method,room_instance_id=?room_instance_id,room_code=?room_code,command_id=?command_id,release=%state.release,status,duration_ms);
-    } else if status == StatusCode::TOO_MANY_REQUESTS.as_u16() {
-        tracing::debug!(event="api.request",request_id=%id,%route,%method,release=%state.release,status,duration_ms,limited=true);
+        tracing::error!(event="api.request",request_id=%id,%route,%method,%client,room_instance_id=?room_instance_id,room_code=?room_code,command_id=?command_id,release=%state.release,status,duration_ms);
+    } else if status == StatusCode::TOO_MANY_REQUESTS.as_u16() || rate_logged {
+        tracing::debug!(event="api.request",request_id=%id,%route,%method,%client,release=%state.release,status,duration_ms,limited=true);
     } else if status >= 400 || duration_ms >= 1_000 {
-        tracing::warn!(event="api.request",request_id=%id,%route,%method,room_instance_id=?room_instance_id,room_code=?room_code,command_id=?command_id,release=%state.release,status,duration_ms);
+        tracing::warn!(event="api.request",request_id=%id,%route,%method,%client,room_instance_id=?room_instance_id,room_code=?room_code,command_id=?command_id,release=%state.release,status,duration_ms);
     } else if method == Method::GET && route.starts_with("/health") {
         tracing::debug!(event="api.request",request_id=%id,%route,%method,release=%state.release,status,duration_ms);
     } else {
-        tracing::info!(event="api.request",request_id=%id,%route,%method,room_instance_id=?room_instance_id,room_code=?room_code,command_id=?command_id,release=%state.release,status,duration_ms);
+        tracing::info!(event="api.request",request_id=%id,%route,%method,%client,room_instance_id=?room_instance_id,room_code=?room_code,command_id=?command_id,release=%state.release,status,duration_ms);
     }
     response
 }
@@ -639,6 +718,18 @@ fn clean_text(value: &str, max: usize) -> String {
         .to_owned()
 }
 
+/// Postgres `jsonb` cannot store U+0000, so a context holding it anywhere would fail the insert.
+fn has_nul(value: &Value) -> bool {
+    match value {
+        Value::String(text) => text.contains('\0'),
+        Value::Array(items) => items.iter().any(has_nul),
+        Value::Object(map) => map
+            .iter()
+            .any(|(key, item)| key.contains('\0') || has_nul(item)),
+        _ => false,
+    }
+}
+
 async fn bug_report(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -664,6 +755,7 @@ async fn bug_report(
             .as_ref()
             .is_none_or(|locale| valid_label(locale, 8))
         && (context.is_null() || context.is_object())
+        && !has_nul(&context)
         && context.to_string().len() <= 32 * 1024;
     if !valid {
         return Err(AppError::Invalid("Bug report is invalid"));
@@ -1319,8 +1411,16 @@ async fn action(
             .await?,
     ))
 }
-async fn rom(State(state): State<AppState>) -> Json<Value> {
-    success(state.data.rom())
+/// The success envelope was serialized once at startup; each request shares those bytes.
+async fn rom(State(state): State<AppState>) -> Response {
+    (
+        [(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/json"),
+        )],
+        state.data.rom_response(),
+    )
+        .into_response()
 }
 async fn account_disabled() -> AppError {
     AppError::AccountDisabled

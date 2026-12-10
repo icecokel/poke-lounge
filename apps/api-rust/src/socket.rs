@@ -21,18 +21,32 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::sync::{OwnedSemaphorePermit, broadcast};
+use tracing::Instrument;
 use uuid::Uuid;
 
 const SEND_TIMEOUT: Duration = Duration::from_secs(3);
 pub(crate) const PENDING_SOCKET_CAPACITY: usize = 32;
 const PENDING_SOCKETS_PER_IP: usize = 8;
+/// Open sockets per client key: a LAN party behind one NAT (8 players a room, a few tabs or rooms)
+/// still fits.
+const OPEN_SOCKETS_PER_IP: usize = 32;
 const FIRST_FRAME_TIMEOUT: Duration = Duration::from_secs(5);
+/// Frames that each cost a room-actor request and a Redis clock read. The web client sends
+/// `room.subscribe` once per (re)connect or recovery and keeps at most one `room.world-resync`
+/// in flight, so this is far above legitimate use. Excess frames are dropped, not fatal.
+const RESYNC_FRAMES_PER_SECOND: u32 = 10;
+/// The web client never sends `room.heartbeat` (the server heartbeats every 5 s); this only
+/// bounds the cost of a client that does.
+const HEARTBEAT_FRAMES_PER_SECOND: u32 = 2;
+static UPGRADE_REJECTED_LOGGED_S: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
 
-struct PendingIp {
+/// One counted socket in a per-client table; the count is released when the guard drops.
+struct ClientSlot {
     ip: IpAddr,
     map: Arc<Mutex<HashMap<IpAddr, usize>>>,
 }
-impl Drop for PendingIp {
+impl Drop for ClientSlot {
     fn drop(&mut self) {
         let mut map = self.map.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(count) = map.get_mut(&self.ip) {
@@ -43,20 +57,40 @@ impl Drop for PendingIp {
         }
     }
 }
-fn admit_pending_ip(state: &AppState, ip: IpAddr) -> AppResult<PendingIp> {
-    let mut map = state
-        .pending_by_ip
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+fn admit_client(
+    table: &Arc<Mutex<HashMap<IpAddr, usize>>>,
+    ip: IpAddr,
+    max: usize,
+) -> Option<ClientSlot> {
+    let mut map = table.lock().unwrap_or_else(|e| e.into_inner());
     let count = map.entry(ip).or_default();
-    if *count >= PENDING_SOCKETS_PER_IP {
-        return Err(AppError::Busy);
+    if *count >= max {
+        return None;
     }
     *count += 1;
-    Ok(PendingIp {
+    Some(ClientSlot {
         ip,
-        map: state.pending_by_ip.clone(),
+        map: table.clone(),
     })
+}
+/// The rejection response, logged at most once a second across all reasons.
+fn reject_upgrade(reason: &'static str, client: IpAddr, error: AppError) -> Response {
+    if crate::http::first_this_second(&UPGRADE_REJECTED_LOGGED_S) {
+        tracing::warn!(event = "socket.upgrade_rejected", reason, client = %crate::http::client_tag(client), code = error.code());
+    }
+    crate::http::rate_logged_response(error)
+}
+/// Client-controlled text bounded for a log field, like the first-frame path.
+fn bounded(text: &str) -> String {
+    text.chars().filter(|c| !c.is_control()).take(200).collect()
+}
+/// Counts one frame in a one-second window; false when the window is already full.
+fn within_rate(window: &mut (Instant, u32), max: u32) -> bool {
+    if window.0.elapsed() >= Duration::from_secs(1) {
+        *window = (Instant::now(), 0);
+    }
+    window.1 += 1;
+    window.1 <= max
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -81,21 +115,31 @@ pub async fn upgrade(
     headers: HeaderMap,
     ws: WebSocketUpgrade,
 ) -> AppResult<Response> {
-    let origin = headers.get(header::ORIGIN).ok_or(AppError::Forbidden)?;
+    let ip = crate::http::client_ip(peer.ip(), &headers, &state.trusted_proxies);
+    let Some(origin) = headers.get(header::ORIGIN) else {
+        return Ok(reject_upgrade("missing_origin", ip, AppError::Forbidden));
+    };
+    // A present but foreign Origin was already refused by the HTTP limits layer.
     if !state.origins.contains(origin) || state.shutdown.is_cancelled() {
         return Err(AppError::Forbidden);
     }
-    let ip = crate::http::client_ip(peer.ip(), &headers, &state.trusted_proxies);
-    let ip_guard = admit_pending_ip(&state, ip)?;
-    let pending = state
-        .pending_sockets
-        .clone()
-        .try_acquire_owned()
-        .map_err(|_| AppError::Busy)?;
+    let Some(open_guard) = admit_client(&state.open_by_ip, ip, OPEN_SOCKETS_PER_IP) else {
+        return Ok(reject_upgrade("open_per_client", ip, AppError::Busy));
+    };
+    let Some(ip_guard) = admit_client(&state.pending_by_ip, ip, PENDING_SOCKETS_PER_IP) else {
+        return Ok(reject_upgrade("pending_per_client", ip, AppError::Busy));
+    };
+    let Ok(pending) = state.pending_sockets.clone().try_acquire_owned() else {
+        return Ok(reject_upgrade("pending_global", ip, AppError::Busy));
+    };
+    // The upgraded connection runs in its own task; keep the request span (request_id, client).
+    let span = tracing::Span::current();
     Ok(ws
         .max_message_size(16 * 1024)
         .max_frame_size(16 * 1024)
-        .on_upgrade(move |socket| connection(socket, state, pending, ip_guard)))
+        .on_upgrade(move |socket| {
+            connection(socket, state, pending, ip_guard, open_guard).instrument(span)
+        }))
 }
 async fn send(socket: &mut WebSocket, event: &str, payload: Value) -> AppResult<()> {
     send_message(
@@ -114,7 +158,9 @@ async fn connection(
     mut socket: WebSocket,
     state: AppState,
     pending: OwnedSemaphorePermit,
-    ip_guard: PendingIp,
+    ip_guard: ClientSlot,
+    // Held for the whole connection; released when this future ends.
+    _open_guard: ClientSlot,
 ) {
     let id = Uuid::new_v4();
     let first = tokio::time::timeout(FIRST_FRAME_TIMEOUT, socket.recv()).await;
@@ -137,8 +183,7 @@ async fn connection(
     let subscription = match subscription {
         Ok(subscription) => subscription,
         Err((detail_reason, detail)) => {
-            let detail: Option<String> =
-                detail.map(|text| text.chars().filter(|c| !c.is_control()).take(200).collect());
+            let detail: Option<String> = detail.as_deref().map(bounded);
             tracing::warn!(event="socket.subscription_rejected",connection_id=%id,reason="invalid_frame",detail_reason,detail=?detail);
             let _ = send(
                 &mut socket,
@@ -166,7 +211,7 @@ async fn connection(
     let (handle, hash, room_id) = match prepared {
         Ok(prepared) => prepared,
         Err(error) => {
-            tracing::warn!(event="socket.subscription_rejected",connection_id=%id,reason="invalid_identity_or_room",code=error.code(),error=%error,room_instance_id=?subscription.room_instance_id,player_id=%subscription.player_id);
+            tracing::warn!(event="socket.subscription_rejected",connection_id=%id,reason="invalid_identity_or_room",code=error.code(),error=%error,room_instance_id=?subscription.room_instance_id,player_id=%bounded(&subscription.player_id));
             let _ = send(
                 &mut socket,
                 "room.subscription-error",
@@ -280,6 +325,8 @@ async fn serve(
     let mut seen = Instant::now();
     let mut budget_start = Instant::now();
     let mut count = 0_u32;
+    let mut resync_window = (Instant::now(), 0_u32);
+    let mut heartbeat_window = (Instant::now(), 0_u32);
     loop {
         tokio::select! {
             _=state.shutdown.cancelled()=>return Ok(()),
@@ -305,14 +352,20 @@ async fn serve(
                     Message::Text(text)=>{
                         *stage="frame_parse";
                         let frame:Frame=serde_json::from_str(&text).map_err(|error|{
-                            tracing::warn!(event="socket.frame_invalid",connection_id=%connection,player_id=%identity.player_id,detail=%error);
+                            tracing::warn!(event="socket.frame_invalid",connection_id=%connection,player_id=%identity.player_id,detail=%bounded(&error.to_string()));
                             AppError::Invalid("Invalid websocket frame")
                         })?;
                         match frame.event.as_str(){
+                            "room.subscribe"|"room.world-resync" if !within_rate(&mut resync_window,RESYNC_FRAMES_PER_SECOND)=>{
+                                tracing::debug!(event="socket.frame_dropped",connection_id=%connection,frame_event=%frame.event);
+                            }
+                            "room.heartbeat" if !within_rate(&mut heartbeat_window,HEARTBEAT_FRAMES_PER_SECOND)=>{
+                                tracing::debug!(event="socket.frame_dropped",connection_id=%connection,frame_event="room.heartbeat");
+                            }
                             "room.subscribe"=>{
                                 *stage="resubscribe";
                                 let sub:Subscription=serde_json::from_value(frame.payload).map_err(|error|{
-                                    tracing::warn!(event="socket.frame_invalid",connection_id=%connection,player_id=%identity.player_id,frame_event="room.subscribe",detail=%error);
+                                    tracing::warn!(event="socket.frame_invalid",connection_id=%connection,player_id=%identity.player_id,frame_event="room.subscribe",detail=%bounded(&error.to_string()));
                                     AppError::Invalid("Invalid subscription")
                                 })?;
                                 if sub.room_code!=identity.room_code||sub.player_id!=identity.player_id||sub.session_id!=identity.session_id||sub.room_instance_id!=identity.room_instance_id{*stage="resubscribe_identity_mismatch";return Err(AppError::Forbidden);}

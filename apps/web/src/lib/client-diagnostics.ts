@@ -362,7 +362,28 @@ type Pending = {
   page: "poke-lounge" | "other";
   release?: string;
   version: number;
+  /** Later failures of the same transport kind merged into this report while it waited. */
+  folded: number;
 };
+// Failures where the request never got an answer. Offline, every retry fails this way with a
+// fresh request ID, so these share one queued report per cause and code instead of one each.
+const TRANSPORT_CAUSES: ReadonlySet<string> = new Set([
+  "timeout",
+  "aborted",
+  "fetch_failure",
+  "body_read",
+  "socket",
+]);
+// A report carrying a user-facing code always stands alone so support can find that code.
+function transportKey(
+  event: Pick<ClientDiagnostic, "code" | "userCode">,
+  snapshot: DiagnosticSnapshot,
+): string | undefined {
+  const cause = snapshot.request?.causeType;
+  return cause && TRANSPORT_CAUSES.has(cause) && !event.userCode
+    ? `transport:${cause}:${label(event.code) ?? "UNKNOWN"}`
+    : undefined;
+}
 const STORAGE_KEY = "poke-lounge.diagnostics.v1";
 const RETENTION_MS = 24 * 60 * 60 * 1000;
 const MAX_PENDING = 16;
@@ -370,6 +391,7 @@ let restored = false;
 const queue: Pending[] = [];
 const duplicates = new Map<string, number>();
 const reported = new WeakMap<DiagnosticSnapshot, string>();
+const foldedSnapshots = new WeakSet<DiagnosticSnapshot>();
 let active: Pending | undefined;
 let pumping = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -390,6 +412,8 @@ function payload(item: Pending) {
     environment: snapshot.environment,
     delivery: getClientDiagnosticStats(),
     attempt: item.attempts,
+    // Inside errorText: the API rejects unknown top-level fields but logs errorText verbatim.
+    folded: item.folded || undefined,
   };
   // Rust limits errorText by UTF-8 bytes, not JS string length. Trim whole fields, never JSON.
   while (new TextEncoder().encode(JSON.stringify(detail)).length > 8000) {
@@ -559,9 +583,10 @@ export function resumeClientDiagnostics(): void {
           queue.push({
             event,
             snapshot,
-            key: snapshot.request?.requestId ?? id,
+            key: transportKey(event, snapshot) ?? snapshot.request?.requestId ?? id,
             id,
             version: 0,
+            folded: integer(read(detail, "folded"), 100_000) ?? 0,
             attempts: integer(read(entry, "attempts"), 10000) ?? 0,
             nextAttemptAt: 0,
             page: read(body, "page") === "poke-lounge" ? "poke-lounge" : "other",
@@ -705,13 +730,25 @@ export function reportClientDiagnostic(event: ClientDiagnostic): void {
     snapshot.causes ??= errorCauses(event.error);
     if (event.error && typeof event.error === "object" && !findFailure(event.error))
       failures.set(event.error, snapshot);
+    const transport = transportKey(event, snapshot);
     const key =
+      transport ??
       snapshot.request?.requestId ??
       `${event.code}:${event.script ?? event.resourcePath ?? ""}:${JSON.stringify(snapshot.causes)}`;
     const pending =
       active?.snapshot === snapshot || active?.key === key
         ? active
         : queue.find(item => item.snapshot === snapshot || item.key === key);
+    if (pending && transport && pending.snapshot !== snapshot) {
+      // A different request failing the same way: count it, keep the first report's details.
+      if (!foldedSnapshots.has(snapshot)) {
+        foldedSnapshots.add(snapshot);
+        pending.folded++;
+      }
+      stats.droppedDuplicate++;
+      persistQueue();
+      return;
+    }
     if (pending) {
       // A room handler adds the user-facing code to the same request failure before delivery.
       if (
@@ -775,6 +812,7 @@ export function reportClientDiagnostic(event: ClientDiagnostic): void {
       attempts: 0,
       nextAttemptAt: 0,
       version: 0,
+      folded: 0,
       id: crypto.randomUUID(),
       page:
         routing.locales.some(locale => window.location.pathname === `/${locale}`) ||
