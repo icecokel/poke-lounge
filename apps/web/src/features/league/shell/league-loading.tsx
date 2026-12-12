@@ -1,3 +1,4 @@
+import { Heading, Panel, Text } from "@/components/poke-lounge/ui-kit";
 import type { LeagueLocale } from "../contract";
 import { getLeagueCopy } from "./copy";
 import { getGuideCopy } from "./guide-copy";
@@ -10,10 +11,12 @@ export function LeagueBootPanel({ locale }: { locale: LeagueLocale }) {
     <>
       <LeagueGuide lead={getGuideCopy(locale).welcome} line={text.loading} />
       <div className={styles.content}>
-        <section className={`${styles.panel} ${styles.menuPanel}`} role="status">
-          <h2 className={styles.panelTitle}>{text.title}</h2>
-          <p className={styles.meta}>{text.loading}</p>
-        </section>
+        <Panel asChild padding={4}>
+          <section className={styles.menuPanel} role="status">
+            <Heading>{text.title}</Heading>
+            <Text tone="muted">{text.loading}</Text>
+          </section>
+        </Panel>
       </div>
     </>
   );

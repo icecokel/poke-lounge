@@ -10,6 +10,9 @@
  */
 import { dirname } from "path";
 import { fileURLToPath } from "url";
+import designsnitch from "designsnitch";
+import designSystem from "./designsnitch.config.json" with { type: "json" };
+import { designPaths, enforcedPaths } from "./designsnitch-scope.mjs";
 import { FlatCompat } from "@eslint/eslintrc";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -19,6 +22,27 @@ const __dirname = dirname(__filename);
 const compat = new FlatCompat({
   baseDirectory: __dirname,
 });
+
+function scriptPatterns(paths) {
+  return paths
+    .filter(path => !path.endsWith(".css"))
+    .map(path => {
+      const pattern = path.replace("[locale]", "[[]locale[]]");
+      return /\.[jt]sx?$/.test(pattern) ? pattern : pattern + "/**/*.{js,jsx,ts,tsx}";
+    });
+}
+
+function designRules(severity) {
+  return {
+    "designsnitch/color-use-token": severity,
+    "designsnitch/color-unknown": severity,
+    "designsnitch/use-ds-component": severity,
+    "designsnitch/radius-use-token": severity,
+    "designsnitch/radius-unknown": severity,
+    "designsnitch/font-size-use-token": severity,
+    "designsnitch/font-size-unknown": severity,
+  };
+}
 
 const eslintConfig = [
   {
@@ -47,6 +71,16 @@ const eslintConfig = [
         },
       ],
     },
+  },
+  {
+    files: scriptPatterns(designPaths),
+    plugins: { designsnitch },
+    settings: { designsnitch: { ...designSystem, root: __dirname } },
+    rules: designRules("warn"),
+  },
+  {
+    files: scriptPatterns(enforcedPaths),
+    rules: designRules("error"),
   },
 ];
 

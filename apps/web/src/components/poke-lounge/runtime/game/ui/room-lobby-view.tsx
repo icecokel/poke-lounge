@@ -21,8 +21,24 @@ import {
   nextAiDifficulty,
   type AiDifficulty,
 } from "@poke-lounge/battle/ai-difficulty";
-import { cn } from "@/lib/utils";
-import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "../../../ui/site-gnb";
+import {
+  ActionBar,
+  Badge,
+  Button,
+  Checkbox,
+  EmptyState,
+  Frame,
+  Heading,
+  IconButton,
+  Inline,
+  ItemList,
+  ListRow,
+  Notice,
+  ScrollArea,
+  SectionHeader,
+  Text,
+} from "../../../ui-kit";
+import { useSiteGnb } from "../../../ui/site-gnb";
 import { getSiteGnbCopy } from "../../../ui/site-gnb-copy";
 import { useEffect, useId, useRef, useState } from "react";
 import { getPokeLoungeCopyForUrl } from "../../../poke-lounge-copy";
@@ -39,12 +55,6 @@ import { getRoomLobbyCopy } from "./room-lobby-copy";
 import { createRoomLobbyViewState } from "./room-lobby-screen";
 import { useRoomLobbyCommands } from "./use-room-lobby-commands";
 import { getStarterModeCopy } from "./starter-mode-copy";
-
-const SECONDARY_BUTTON =
-  "inline-flex min-h-11 min-w-0 touch-manipulation items-center justify-center gap-2 rounded-[7px] border-2 border-[#627f85] bg-[linear-gradient(#fffdf0_50%,#dfe9df_50%)] px-2.5 py-2 font-bold text-[#304e36] shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#536b73] [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-[#985512] focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:border-[#96a39b] disabled:bg-[#dfe5d8] disabled:text-[#586766] disabled:shadow-[inset_0_0_0_2px_#eef0e6]";
-
-const PRIMARY_BUTTON =
-  "inline-flex min-h-12 min-w-0 touch-manipulation items-center justify-center gap-2 rounded-lg border-2 border-[#304550] bg-[linear-gradient(#638f62_50%,#386747_50%)] px-2.5 py-2 font-bold text-white shadow-[var(--hg-button)] [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-[#985512] focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:border-[#96a39b] disabled:bg-[#dfe5d8] disabled:text-[#586766] disabled:shadow-[inset_0_0_0_2px_#eef0e6]";
 
 export function RoomLobbyScreen({
   roomShareAvailable,
@@ -140,22 +150,19 @@ export function RoomLobbyScreen({
       state.privateRoomAccessCode ?? state.projection.roomCode,
     ),
     actions: onOpenSettings ? (
-      <button
-        type="button"
-        className={SITE_GNB_ICON_BUTTON}
+      <IconButton
+        bar
+        label={fullCopy.settingsOpenLabel}
+        icon={<Menu size={22} aria-hidden />}
         onClick={onOpenSettings}
-        aria-label={fullCopy.settingsOpenLabel}
-        title={fullCopy.settingsOpenLabel}
         data-poke-lounge-mobile-menu="true"
-      >
-        <Menu size={22} aria-hidden="true" />
-      </button>
+      />
     ) : undefined,
   });
 
   return (
     <section
-      className="absolute inset-0 grid min-h-0 min-w-0 place-items-stretch overflow-hidden bg-[#edf3e5] [background-image:var(--hg-stripes)] p-2 text-base leading-[1.45] text-[var(--hg-ink)]"
+      className={styles.lobby}
       data-room-lobby="true"
       data-room-lobby-info-open={showInfo ? "true" : undefined}
       aria-labelledby={titleId}
@@ -169,50 +176,41 @@ export function RoomLobbyScreen({
       }}
       onKeyUp={event => event.stopPropagation()}
     >
-      <div
-        className={`${styles.panel} grid h-full min-h-0 min-w-0 w-full grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden rounded-[10px] border-[3px] border-[#304550] bg-[#edf3e5] shadow-[inset_0_0_0_2px_#fffdf0,0_4px_0_#304550]`}
-      >
-        <h1 ref={heading} tabIndex={-1} id={titleId} className="sr-only">
+      <Frame className={styles.panel}>
+        <Heading level={1} ref={heading} tabIndex={-1} id={titleId} className="sr-only">
           {getSiteGnbCopy(fullCopy.locale).lobby(
             state.privateRoomAccessCode ?? state.projection.roomCode,
           )}
-        </h1>
-        <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 border-b-[3px] border-[#526e7a] bg-[#e2edf0] px-3 pt-2 pb-2 text-[0.8125rem] text-[#50624c]">
-          <span data-room-lobby-starter-mode>
+        </Heading>
+        <div className={styles.summary}>
+          <Badge tone="info" data-room-lobby-starter-mode>
             {
               getStarterModeCopy(fullCopy.locale).modes[
                 state.projection.starterSelection?.mode ?? "classic"
               ]
             }
-          </span>
-          <div className="flex min-w-0 flex-wrap items-center gap-2 [&_strong]:rounded [&_strong]:border [&_strong]:border-[#8299a0] [&_strong]:bg-[#fffdf0] [&_strong]:px-1.5 [&_strong]:py-px [&_strong]:font-mono [&_strong]:text-[0.9375rem] [&_strong]:text-[#273a2d] [&_strong]:[overflow-wrap:anywhere]">
+          </Badge>
+          <Inline className={styles.roomCode}>
             <span>{state.privateRoomAccessCode ? text.privateCode : text.room}</span>
             <strong data-room-lobby-code>
               {state.privateRoomAccessCode ?? state.projection.roomCode}
             </strong>
             {state.privateRoomAccessCode ? (
-              <RoomCodeCopyButton
-                code={state.privateRoomAccessCode}
-                copy={fullCopy.roomEntry}
-                className={SECONDARY_BUTTON}
-              />
+              <RoomCodeCopyButton code={state.privateRoomAccessCode} copy={fullCopy.roomEntry} />
             ) : null}
-          </div>
-          <span
-            className="flex items-center gap-[5px] [&_b]:whitespace-nowrap [&_b]:text-[#273a2d] [&_b]:tabular-nums"
-            data-room-lobby-duration
-          >
-            <Clock3 size={16} aria-hidden="true" />
+          </Inline>
+          <span className={styles.duration} data-room-lobby-duration>
+            <Clock3 size={16} aria-hidden />
             <span>
               {text.duration} <b>{duration}</b>
             </span>
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+        <div className={styles.tools}>
           {roomShareAvailable ? (
-            <button
+            <Button
               type="button"
-              className="flex-1 inline-flex min-h-11 min-w-0 touch-manipulation items-center justify-center gap-2 rounded-[7px] border-2 border-[#627f85] bg-[linear-gradient(#fffdf0_50%,#dfe9df_50%)] px-2.5 py-2 font-bold text-[#304e36] shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#536b73] [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-[#985512] focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:border-[#96a39b] disabled:bg-[#dfe5d8] disabled:text-[#586766] disabled:shadow-[inset_0_0_0_2px_#eef0e6]"
+              size="small"
               onClick={onRoomShare}
               aria-label={shareText}
               data-room-lobby-share="true"
@@ -221,14 +219,14 @@ export function RoomLobbyScreen({
               <span role="status" aria-live="polite">
                 {shareText}
               </span>
-            </button>
+            </Button>
           ) : (
             <span className="flex-1 text-sm">{view.isHost ? text.hostWaiting : text.eyebrow}</span>
           )}
-          <button
+          <Button
             ref={infoButton}
             type="button"
-            className="inline-flex min-h-11 min-w-0 touch-manipulation items-center justify-center gap-2 rounded-[7px] border-2 border-[#627f85] bg-[linear-gradient(#fffdf0_50%,#dfe9df_50%)] px-2.5 py-2 font-bold text-[#304e36] shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#536b73] [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-[#985512] focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:border-[#96a39b] disabled:bg-[#dfe5d8] disabled:text-[#586766] disabled:shadow-[inset_0_0_0_2px_#eef0e6]"
+            size="small"
             data-room-lobby-controls
             aria-expanded={showInfo}
             aria-controls={infoId}
@@ -240,116 +238,109 @@ export function RoomLobbyScreen({
               <CircleHelp size={18} aria-hidden="true" />
             )}
             <span>{showInfo ? text.closeInfo : text.info}</span>
-          </button>
+          </Button>
         </div>
         <div className="min-h-0 min-w-0 overflow-hidden px-3">
           <section
             className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto]"
             aria-label={copy.participantListLabel}
           >
-            <div className="flex items-center justify-between gap-2 pb-[7px] [&_h2]:text-sm [&_h2]:font-extrabold [&_p]:flex [&_p]:flex-wrap [&_p]:gap-2.5 [&_p]:text-xs [&_p]:text-[#596a52]">
-              <div>
-                <h2>{text.players}</h2>
-                <p>
-                  {copy.participantCount(view.participantCount)}{" "}
-                  <span className="font-bold text-[#315c3e]">
-                    {text.readyCount(readyCount, participants.length)}
-                  </span>
-                </p>
-              </div>
+            <div className={styles.participantsTitle}>
+              <SectionHeader
+                title={text.players}
+                action={
+                  <Badge tone="success">{text.readyCount(readyCount, participants.length)}</Badge>
+                }
+              />
+              <Text size="small" tone="muted">
+                {copy.participantCount(view.participantCount)}
+              </Text>
             </div>
-            <ul
-              className="m-0 grid min-h-0 min-w-0 list-none content-start gap-[7px] overflow-y-auto overscroll-contain px-[3px] pt-[3px] pb-2 [scroll-padding-block:4px]"
-              data-room-lobby-participants="true"
-              tabIndex={0}
-              aria-label={copy.participantListLabel}
-              onKeyDown={event => {
-                if (event.key !== "Home" && event.key !== "End") return;
-                event.preventDefault();
-                event.currentTarget.scrollTop =
-                  event.key === "Home" ? 0 : event.currentTarget.scrollHeight;
-              }}
-            >
-              {state.projection.participants.map(participant => (
-                <ParticipantRow
-                  key={participant.playerId}
-                  participant={participant}
-                  projection={state.projection}
-                  locale={fullCopy.locale}
-                  canEditAi={view.isHost && mutation === null && !!own?.connected}
-                  onChangeDifficulty={difficulty =>
-                    void runMutation("ai-difficulty", () =>
-                      state.onChangeAiDifficulty(participant.playerId, difficulty),
-                    )
-                  }
-                  onRemove={() =>
-                    void runMutation("ai-remove", () => state.onRemoveAi(participant.playerId))
-                  }
-                />
-              ))}
-              {view.isHost && aiFillEnabled && view.participantCount < 8 ? (
-                <li>
-                  <button
-                    type="button"
-                    className={cn(
-                      SECONDARY_BUTTON,
-                      "min-h-[68px] w-full justify-start gap-2 border-dashed border-[#7c969a] bg-[#f4f7ec] p-[9px] text-[#49613f] shadow-none",
-                    )}
-                    disabled={mutation !== null || !own?.connected}
-                    onClick={() => void runMutation("ai-add", state.onAddAi)}
-                    data-room-lobby-ai-add="true"
-                  >
-                    <span
-                      className="grid h-9 w-8 shrink-0 place-items-center rounded-md border-2 border-[#6c8c91] bg-[linear-gradient(#bdd8df_50%,#eaf1e8_50%)] text-[#3e6678]"
-                      aria-hidden="true"
-                    >
-                      <Bot size={24} />
-                    </span>
-                    {copy.addAiAction}
-                    <Plus size={20} className="ml-auto shrink-0" aria-hidden="true" />
-                  </button>
-                </li>
-              ) : null}
-              {state.projection.participants.length === 0 ? (
-                <li className="p-6 text-center text-[#617154]">{text.empty}</li>
-              ) : null}
-            </ul>
-            <div className="text-[0.6875rem] text-[#5a6b50]" data-room-lobby-ai-fill>
-              {state.onChangeAiFillEnabled && view.isHost ? (
-                <label className="flex min-h-12 cursor-pointer items-center gap-2 font-bold">
-                  <input
-                    type="checkbox"
-                    name="ai-fill"
-                    checked={aiFillEnabled}
-                    disabled={mutation !== null || !own?.connected}
-                    aria-describedby={aiFillHintId}
-                    className="size-[1.25em] accent-[#355c3f] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    onChange={event => {
-                      const enabled = event.currentTarget.checked;
-                      void runMutation("ai-fill", () => state.onChangeAiFillEnabled!(enabled));
-                    }}
+            <ScrollArea asChild label={copy.participantListLabel}>
+              <ItemList
+                as="ul"
+                className={styles.participants}
+                data-room-lobby-participants="true"
+                tabIndex={0}
+                aria-label={copy.participantListLabel}
+                onKeyDown={event => {
+                  if (event.key !== "Home" && event.key !== "End") return;
+                  event.preventDefault();
+                  event.currentTarget.scrollTop =
+                    event.key === "Home" ? 0 : event.currentTarget.scrollHeight;
+                }}
+              >
+                {state.projection.participants.map(participant => (
+                  <ParticipantRow
+                    key={participant.playerId}
+                    participant={participant}
+                    projection={state.projection}
+                    locale={fullCopy.locale}
+                    canEditAi={view.isHost && mutation === null && !!own?.connected}
+                    onChangeDifficulty={difficulty =>
+                      void runMutation("ai-difficulty", () =>
+                        state.onChangeAiDifficulty(participant.playerId, difficulty),
+                      )
+                    }
+                    onRemove={() =>
+                      void runMutation("ai-remove", () => state.onRemoveAi(participant.playerId))
+                    }
                   />
-                  {aiFillEnabled ? text.aiFillOn : text.aiFillOff}
-                </label>
+                ))}
+                {view.isHost && aiFillEnabled && view.participantCount < 8 ? (
+                  <li>
+                    <Button
+                      type="button"
+                      className={styles.add}
+                      full
+                      disabled={mutation !== null || !own?.connected}
+                      onClick={() => void runMutation("ai-add", state.onAddAi)}
+                      data-room-lobby-ai-add="true"
+                    >
+                      <span className={styles.avatar} aria-hidden="true">
+                        <Bot size={24} />
+                      </span>
+                      {copy.addAiAction}
+                      <Plus size={20} className="ml-auto shrink-0" aria-hidden="true" />
+                    </Button>
+                  </li>
+                ) : null}
+                {state.projection.participants.length === 0 ? (
+                  <li>
+                    <EmptyState compact title={text.empty} />
+                  </li>
+                ) : null}
+              </ItemList>
+            </ScrollArea>
+            <div className={styles.fill} data-room-lobby-ai-fill>
+              {state.onChangeAiFillEnabled && view.isHost ? (
+                <Checkbox
+                  label={aiFillEnabled ? text.aiFillOn : text.aiFillOff}
+                  name="ai-fill"
+                  checked={aiFillEnabled}
+                  disabled={mutation !== null || !own?.connected}
+                  aria-describedby={aiFillHintId}
+                  onChange={event => {
+                    const enabled = event.currentTarget.checked;
+                    void runMutation("ai-fill", () => state.onChangeAiFillEnabled!(enabled));
+                  }}
+                />
               ) : (
                 <p className="flex items-center gap-1.5 py-1.5">
                   <Bot size={16} aria-hidden="true" />
                   {aiFillEnabled ? text.aiFillOn : text.aiFillOff}
                 </p>
               )}
-              <p id={aiFillHintId} className="pb-1.5">
+              <Text size="small" tone="muted" id={aiFillHintId}>
                 {text.aiFillHint}
-              </p>
+              </Text>
             </div>
           </section>
         </div>
-        <footer
-          className="grid gap-1.5 border-t-[3px] border-[#526e7a] bg-[#fffdf0] px-3 pt-2 pb-[9px] shadow-[inset_0_3px_0_#e9d689]"
-          data-room-lobby-actions="true"
-        >
+        <ActionBar className={styles.actions} data-room-lobby-actions="true">
           <p
             id={statusId}
-            className="flex items-start gap-[7px] text-[0.8125rem] leading-[1.3] data-[complete=true]:text-[#315c3e] [&_svg]:mt-px"
+            className={styles.status}
             role="status"
             data-room-lobby-status="true"
             data-complete={!mutation && view.startDisabledReason === null}
@@ -361,21 +352,18 @@ export function RoomLobbyScreen({
             )}
             <span>{status}</span>
           </p>
-          <p
-            role="alert"
-            className="text-sm text-[#9d302b] [overflow-wrap:anywhere] empty:hidden"
-            data-room-lobby-error="true"
-          >
-            {errorMessage}
-          </p>
-          <div
-            className="flex gap-2.5 [&>button]:min-h-[46px] [&>button]:flex-1 [&>button]:px-2.5 [&>button]:py-2"
-            aria-busy={mutation !== null}
-          >
+          <div role="alert" data-room-lobby-error="true" className="empty:hidden">
+            {errorMessage && (
+              <Notice tone="danger" announce={false}>
+                {errorMessage}
+              </Notice>
+            )}
+          </div>
+          <div className={styles.buttons} aria-busy={mutation !== null}>
             {own ? (
-              <button
+              <Button
                 type="button"
-                className={cn(view.ownReady ? SECONDARY_BUTTON : PRIMARY_BUTTON)}
+                variant={view.ownReady ? "secondary" : "ready"}
                 aria-pressed={view.ownReady}
                 disabled={view.readyDisabled}
                 onClick={() => void runMutation("ready", () => state.onSetReady(!view.ownReady))}
@@ -389,12 +377,12 @@ export function RoomLobbyScreen({
                 {!view.ownReady && mutation !== "ready" ? (
                   <Check size={20} aria-hidden="true" />
                 ) : null}
-              </button>
+              </Button>
             ) : null}
             {view.isHost ? (
-              <button
+              <Button
                 type="button"
-                className="inline-flex min-h-12 min-w-0 touch-manipulation items-center justify-center gap-2 rounded-lg border-2 border-[#304550] bg-[linear-gradient(#638f62_50%,#386747_50%)] px-2.5 py-2 font-bold text-white shadow-[var(--hg-button)] [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-[#985512] focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:border-[#96a39b] disabled:bg-[#dfe5d8] disabled:text-[#586766] disabled:shadow-[inset_0_0_0_2px_#eef0e6]"
+                variant="primary"
                 disabled={view.startDisabledReason !== null}
                 aria-describedby={statusId}
                 onClick={() => void runMutation("start", state.onStart)}
@@ -402,14 +390,14 @@ export function RoomLobbyScreen({
               >
                 {mutation === "start" ? text.startPending : text.start}
                 <ChevronRight size={20} aria-hidden="true" />
-              </button>
+              </Button>
             ) : null}
           </div>
-          <p className="text-center text-[0.6875rem] leading-[1.25] text-[#66735d]">
+          <Text size="small" tone="muted" className="text-center">
             {copy.starterSelectionHint}
-          </p>
-        </footer>
-      </div>
+          </Text>
+        </ActionBar>
+      </Frame>
       {showInfo ? <RoomGameGuide locale={fullCopy.locale} id={infoId} onClose={closeInfo} /> : null}
     </section>
   );
@@ -442,40 +430,40 @@ function ParticipantRow({
   const name = localizeTrainerName(participant.displayName, fullCopy.locale);
   const state = !participant.connected ? "offline" : participant.ready ? "ready" : "waiting";
   return (
-    <li
-      className="group/participant grid min-h-[68px] grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 rounded-[7px] border border-[#7c969a] bg-[linear-gradient(#fffdf0_0_50%,#e3edf0_50%)] p-[9px] shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#9aada9] data-[room-lobby-self=true]:border-2 data-[room-lobby-self=true]:border-[#a47d39] data-[room-lobby-self=true]:bg-[linear-gradient(#fff4c9_50%,#ebddb3_50%)] data-[room-lobby-self=true]:p-2 data-[room-lobby-self=true]:shadow-[inset_0_0_0_2px_#fffdf0] data-[state=offline]:border-dashed data-[state=offline]:bg-[#e6e3db]"
+    <ListRow
+      className={styles.participant}
       data-room-lobby-participant="true"
       data-player-id={participant.playerId}
       data-room-lobby-self={self ? "true" : undefined}
       data-state={state}
-    >
-      <span
-        className="grid h-9 w-8 place-items-center rounded-md border-2 border-[#6c8c91] bg-[linear-gradient(#bdd8df_50%,#eaf1e8_50%)] text-[#3e6678]"
-        aria-hidden="true"
-      >
-        {ai ? <Bot size={24} /> : <UserRound size={24} />}
-      </span>
-      <div className="min-w-0">
-        <div className="flex flex-nowrap items-baseline gap-x-1.5 gap-y-1 [&_strong]:min-w-0 [&_strong]:text-[0.9375rem] [&_strong]:leading-[1.35] [&_strong]:font-bold [&_strong]:[overflow-wrap:anywhere] [&_strong]:[word-break:keep-all]">
+      leading={
+        <span className={styles.avatar} aria-hidden>
+          {ai ? <Bot size={22} /> : <UserRound size={22} />}
+        </span>
+      }
+      title={
+        <Inline gap={1}>
           <strong>{name}</strong>
-          {self ? (
-            <span className="shrink-0 rounded bg-[#355c3f] px-[5px] text-[0.6875rem] whitespace-nowrap text-white">
-              {text.me}
-            </span>
-          ) : null}
-        </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-[7px] gap-y-[3px] text-[0.6875rem] text-[#617154] [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1">
-          {host ? (
-            <span data-room-lobby-badge="true">
-              <Crown size={13} aria-hidden="true" />
+          {self && <Badge tone="success">{text.me}</Badge>}
+          {host && (
+            <Badge tone="warning" data-room-lobby-badge="true">
+              <Crown size={13} aria-hidden />
               {copy.hostBadge}
-            </span>
-          ) : null}
-          {ai ? <span data-room-lobby-badge="true">{copy.aiBadge}</span> : null}
+            </Badge>
+          )}
+          {ai && (
+            <Badge tone="info" data-room-lobby-badge="true">
+              {copy.aiBadge}
+            </Badge>
+          )}
+        </Inline>
+      }
+      description={
+        <Inline gap={1}>
           {ai ? (
-            <button
-              type="button"
-              className="inline-flex items-center gap-0.5 rounded-full border border-[#b9c8ae] bg-[#f4f7ec] px-[7px] py-0.5 font-bold leading-[1.35] text-[#49613f] enabled:hover:bg-[#e8f0db] focus-visible:outline-2 focus-visible:outline-[#315c3e] focus-visible:outline-offset-2 disabled:cursor-default disabled:border-transparent disabled:bg-transparent disabled:text-[#617154]"
+            <Button
+              size="small"
+              className={styles.difficulty}
               disabled={!canEditAi}
               onClick={() => onChangeDifficulty(nextAiDifficulty(difficulty))}
               aria-label={copy.aiBadge + ": " + difficultyLabel}
@@ -483,21 +471,21 @@ function ParticipantRow({
               data-difficulty={difficulty}
             >
               {difficultyLabel}
-              {canEditAi ? <ChevronRight size={12} aria-hidden="true" /> : null}
-            </button>
+              {canEditAi ? <ChevronRight size={12} aria-hidden /> : null}
+            </Button>
           ) : null}
           {spectator ? <span>{text.spectators}</span> : null}
           {!host && !ai && !spectator ? <span>{text.human}</span> : null}
-          <span
-            className="ml-auto inline-flex items-center gap-1 rounded border border-[#b3a480] bg-[#f8eed2] px-[5px] py-0.5 text-[0.6875rem] font-semibold text-[#726948] group-data-[state=ready]/participant:border-[#87a479] group-data-[state=ready]/participant:bg-[#dbeccf] group-data-[state=ready]/participant:text-[#2c6039] group-data-[state=offline]/participant:border-[#b1887b] group-data-[state=offline]/participant:bg-[#f0d8d0] group-data-[state=offline]/participant:text-[#9e4431]"
+          <Badge
+            tone={state === "offline" ? "danger" : state === "ready" ? "success" : "neutral"}
             data-room-lobby-badge="true"
           >
             {state === "offline" ? (
-              <WifiOff size={16} aria-hidden="true" />
+              <WifiOff size={15} aria-hidden />
             ) : state === "ready" ? (
-              <Check size={16} aria-hidden="true" />
+              <Check size={15} aria-hidden />
             ) : (
-              <Clock3 size={16} aria-hidden="true" />
+              <Clock3 size={15} aria-hidden />
             )}
             {state === "offline"
               ? copy.disconnected
@@ -506,22 +494,21 @@ function ParticipantRow({
                 : state === "ready"
                   ? copy.ready
                   : copy.notReady}
-          </span>
-        </div>
-      </div>
-
-      {ai && canEditAi ? (
-        <button
-          type="button"
-          className="grid size-11 place-items-center rounded-[10px] border border-[#d5c6b5] bg-[#fff7eb] text-[#855041] focus-visible:outline-2 focus-visible:outline-[#985512] focus-visible:outline-offset-2"
-          onClick={onRemove}
-          aria-label={text.removeAi(name)}
-          data-room-lobby-ai-remove={participant.playerId}
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
-      ) : null}
-    </li>
+          </Badge>
+        </Inline>
+      }
+      action={
+        ai && canEditAi ? (
+          <IconButton
+            variant="ghost"
+            label={text.removeAi(name)}
+            icon={<X size={18} aria-hidden />}
+            onClick={onRemove}
+            data-room-lobby-ai-remove={participant.playerId}
+          />
+        ) : null
+      }
+    />
   );
 }
 

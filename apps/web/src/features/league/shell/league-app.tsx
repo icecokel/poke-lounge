@@ -40,19 +40,18 @@ import { LeagueBootPanel } from "./league-loading";
 import { PageReloadButton } from "@/components/poke-lounge/ui/page-reload-button";
 import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "@/components/poke-lounge/ui/site-gnb";
 import { getSiteGnbCopy } from "@/components/poke-lounge/ui/site-gnb-copy";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+
 import { getGuideCopy } from "./guide-copy";
 import frame from "./league-frame.module.css";
-import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
+import {
+  Button,
+  ConfirmDialog,
+  Heading,
+  Notice,
+  Panel,
+  Text,
+} from "@/components/poke-lounge/ui-kit";
+
 import { leagueErrorLabel, leagueErrorMessage, useRateLimitCooldown } from "./league-errors";
 import { BugReport } from "@/components/bug-report";
 import { RecordsScreen, type RecordsCache } from "../records/records-screen";
@@ -245,15 +244,15 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
     if (!mismatch) return LeagueJudgedBattle;
     return function VersionBlockedBattle({ onAbort }: LeagueJudgedBattleProps) {
       return (
-        <div className={frame.panel} role="alert">
-          <p>{text.version}</p>
-          <PixelButton className={frame.primary} onClick={() => window.location.reload()}>
+        <Panel className={frame.actions}>
+          <Notice tone="danger">{text.version}</Notice>
+          <Button variant="primary" onClick={() => window.location.reload()}>
             {text.refresh}
-          </PixelButton>
-          <PixelButton className={frame.secondary} onClick={onAbort}>
+          </Button>
+          <Button variant="secondary" onClick={onAbort}>
             {text.cancel}
-          </PixelButton>
-        </div>
+          </Button>
+        </Panel>
       );
     };
   }, [mismatch, text.version, text.refresh, text.cancel]);
@@ -308,25 +307,19 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   );
   return (
     <>
-      <AlertDialog open={leaveAttempt} onOpenChange={setLeaveAttempt}>
-        <AlertDialogContent className={frame.dialog}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{gnb.leaveChallengeTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{gnb.leaveChallengeDescription}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{gnb.stay}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setLeaveAttempt(false);
-                home();
-              }}
-            >
-              {gnb.leaveConfirm}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={leaveAttempt}
+        onOpenChange={setLeaveAttempt}
+        title={gnb.leaveChallengeTitle}
+        description={gnb.leaveChallengeDescription}
+        confirmLabel={gnb.leaveConfirm}
+        cancelLabel={gnb.stay}
+        placement="bottom"
+        onConfirm={() => {
+          setLeaveAttempt(false);
+          home();
+        }}
+      />
       {/* Wait for the server status so a test build does not flash the mismatch warning. */}
       {status && <LeagueTestModeBanner locale={locale} test={status.test} />}
       <div
@@ -338,16 +331,18 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
         {screen === "boot" && <LeagueBootPanel locale={locale} />}
         {screen === "closed" && (
           <div className={frame.content}>
-            <section className={`${frame.panel} ${frame.menuPanel}`}>
-              <h2 className={frame.panelTitle}>{text.title}</h2>
-              <p className={frame.meta}>{guideText.closed}</p>
-            </section>
+            <Panel asChild padding={4}>
+              <section className={frame.menuPanel}>
+                <Heading>{text.title}</Heading>
+                <Text tone="muted">{guideText.closed}</Text>
+              </section>
+            </Panel>
           </div>
         )}
         {notice && (
-          <p role="status" className={`${frame.content} ${frame.meta}`}>
-            {notice}
-          </p>
+          <div className={frame.content}>
+            <Notice>{notice}</Notice>
+          </div>
         )}
         {screen === "login" && (
           <>
@@ -379,7 +374,7 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
         {screen === "account" && me && (
           <>
             <div className={frame.content}>
-              <div className={`${frame.panel} ${frame.menuPanel}`}>
+              <Panel padding={4} className={frame.menuPanel}>
                 <LeagueAccountScreen
                   locale={locale}
                   displayName={
@@ -399,36 +394,30 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
                   guestAllowed={status?.guestAllowed ?? false}
                   onHome={home}
                 />
-              </div>
+              </Panel>
             </div>
           </>
         )}
         {screen === "error" && (
           <>
             <div className={frame.content}>
-              <div className={`${frame.panel} ${frame.menuPanel}`}>
-                <h2 className={frame.panelTitle}>{guideText.trouble}</h2>
-                <p role="alert" className={frame.message}>
-                  {leagueErrorMessage(error, locale)}
-                </p>
+              <Panel padding={4} className={frame.menuPanel}>
+                <Heading>{guideText.trouble}</Heading>
+                <Notice tone="danger">{leagueErrorMessage(error, locale)}</Notice>
                 <div className={frame.actions}>
-                  <PixelButton
-                    className={frame.primary}
-                    disabled={blocked}
-                    onClick={() => void boot()}
-                  >
+                  <Button variant="primary" disabled={blocked} onClick={() => void boot()}>
                     {text.retry}
-                  </PixelButton>
-                  <PixelButton className={frame.secondary} onClick={() => window.location.reload()}>
+                  </Button>
+                  <Button variant="secondary" onClick={() => window.location.reload()}>
                     {text.refresh}
-                  </PixelButton>
+                  </Button>
                 </div>
                 <BugReport
                   source="league-error"
                   locale={locale}
                   errorText={leagueErrorLabel(error, locale)}
                 />
-              </div>
+              </Panel>
             </div>
           </>
         )}

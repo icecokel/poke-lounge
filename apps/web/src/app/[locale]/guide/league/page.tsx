@@ -3,9 +3,18 @@ import Image from "next/image";
 import NextLink from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Button } from "@/components/ui/button";
+import {
+  ButtonLink,
+  Container,
+  Heading,
+  MediaFrame,
+  Screen,
+  Text,
+  Split,
+} from "@/components/poke-lounge/ui-kit";
+
 import { Link } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
+import { LanguageLinks } from "../../language-links";
 import {
   createPokeLoungeMetadata,
   POKE_LOUNGE_SITE_NAME,
@@ -72,7 +81,7 @@ function Screenshot({
   const capture = guideCapture("league", name, locale);
 
   return (
-    <figure className={styles.capture}>
+    <MediaFrame className={styles.capture}>
       <Image
         src={capture ?? `${assetRoot}/${name}.webp`}
         alt={alt}
@@ -81,7 +90,7 @@ function Screenshot({
         priority={priority}
         unoptimized
       />
-    </figure>
+    </MediaFrame>
   );
 }
 
@@ -94,60 +103,74 @@ export default async function LeagueGuidePage() {
   const phrase = (chunks: React.ReactNode) => <span className={styles.keepPhrase}>{chunks}</span>;
 
   return (
-    <div className={styles.page}>
+    <Screen className={styles.page} padded={false} dotted={false}>
       <a className={styles.skipLink} href="#league-guide">
         {game("introSkipToContent")}
       </a>
       <header className={styles.header}>
-        <div className={`${styles.shell} ${styles.headerInner}`}>
+        <Container width="guide" className={`${styles.shell} ${styles.headerInner}`}>
           <Link href="/game" className={styles.brand}>
             <span className={styles.brandMark} aria-hidden="true" />
             {game("introBrand")}
           </Link>
-          <nav className={styles.languages} aria-label={game("introLanguages")}>
-            {routing.locales.map(language => (
-              <a
-                key={language}
-                href={`/${language}${guidePath}`}
-                hrefLang={language}
-                aria-current={locale === language ? "page" : undefined}
-              >
-                {game(`introLanguage-${language}`)}
-              </a>
-            ))}
-          </nav>
-        </div>
+          <LanguageLinks
+            locale={locale}
+            label={game("introLanguages")}
+            hrefFor={language => `/${language}${guidePath}`}
+            nameFor={language => game(`introLanguage-${language}`)}
+          />
+        </Container>
       </header>
 
       <main id="league-guide" tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="league-title">
-          <div className={`${styles.shell} ${styles.heroInner}`}>
-            <div className={styles.heroCopy}>
-              <h1 id="league-title">{t("title")}</h1>
-              <p>{t.rich("summary", { phrase })}</p>
-              <Button asChild className={styles.play}>
-                <NextLink href={`/${locale}/league`} prefetch={false}>
-                  {t("play")} <ArrowRight aria-hidden="true" />
-                </NextLink>
-              </Button>
-            </div>
-            <Screenshot locale={locale} name="reception" alt={t("media.reception")} priority />
-          </div>
+          <Container width="guide" className={`${styles.shell} ${styles.heroInner}`}>
+            <Split
+              ratio="1:1"
+              gap={5}
+              className={styles.split}
+              main={
+                <div className={styles.heroCopy}>
+                  <Heading level={1} id="league-title">
+                    {t("title")}
+                  </Heading>
+                  <Text>{t.rich("summary", { phrase })}</Text>
+                  <ButtonLink asChild size="large" variant="primary">
+                    <NextLink href={`/${locale}/league`} prefetch={false}>
+                      {t("play")} <ArrowRight aria-hidden="true" />
+                    </NextLink>
+                  </ButtonLink>
+                </div>
+              }
+              aside={
+                <Screenshot locale={locale} name="reception" alt={t("media.reception")} priority />
+              }
+            />
+          </Container>
         </section>
 
         <section className={`${styles.shell} ${styles.section}`} aria-labelledby="league-route">
-          <h2 id="league-route">{t("route")}</h2>
+          <Heading level={2} id="league-route">
+            {t("route")}
+          </Heading>
           <ol className={styles.steps}>
             {steps.map((step, index) => (
               <li key={step} className={styles.step}>
-                <div className={styles.stepCopy}>
-                  <span className={styles.stepNumber} aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <h3>{t(`${step}Title`)}</h3>
-                  <p>{t(`${step}Body`)}</p>
-                </div>
-                <Screenshot locale={locale} name={step} alt={t(`media.${step}`)} />
+                <Split
+                  ratio="1:1"
+                  gap={5}
+                  className={styles.split}
+                  main={
+                    <div className={styles.stepCopy}>
+                      <span className={styles.stepNumber} aria-hidden="true">
+                        {index + 1}
+                      </span>
+                      <Heading level={3}>{t(`${step}Title`)}</Heading>
+                      <Text>{t(`${step}Body`)}</Text>
+                    </div>
+                  }
+                  aside={<Screenshot locale={locale} name={step} alt={t(`media.${step}`)} />}
+                />
               </li>
             ))}
           </ol>
@@ -155,7 +178,9 @@ export default async function LeagueGuidePage() {
 
         <section className={styles.rules} aria-labelledby="league-rules">
           <div className={`${styles.shell} ${styles.section}`}>
-            <h2 id="league-rules">{t("rulesTitle")}</h2>
+            <Heading level={2} id="league-rules">
+              {t("rulesTitle")}
+            </Heading>
             <dl className={styles.rulesList}>
               {rules.map(rule => (
                 <div key={rule}>
@@ -169,21 +194,32 @@ export default async function LeagueGuidePage() {
 
         <div className={`${styles.shell} ${styles.section}`}>
           <section className={styles.detail} aria-labelledby="league-rank">
-            <div className={styles.detailCopy}>
-              <h2 id="league-rank">{t("rankingTitle")}</h2>
-              <p>{t.rich("rankingBody", { phrase })}</p>
-              <p>{t("defenseBody")}</p>
-              <p>{t("npcBody")}</p>
-            </div>
-            <Screenshot locale={locale} name="ranking" alt={t("media.ranking")} />
+            <Split
+              ratio="1:1"
+              gap={5}
+              className={styles.split}
+              main={
+                <div className={styles.detailCopy}>
+                  <Heading level={2} id="league-rank">
+                    {t("rankingTitle")}
+                  </Heading>
+                  <Text>{t.rich("rankingBody", { phrase })}</Text>
+                  <Text>{t("defenseBody")}</Text>
+                  <Text>{t("npcBody")}</Text>
+                </div>
+              }
+              aside={<Screenshot locale={locale} name="ranking" alt={t("media.ranking")} />}
+            />
           </section>
         </div>
 
         <section className={styles.season} aria-labelledby="league-season">
           <div className={`${styles.shell} ${styles.section}`}>
-            <h2 id="league-season">{t("seasonTitle")}</h2>
-            <p>{t("seasonBody")}</p>
-            <p>{t("officialBody")}</p>
+            <Heading level={2} id="league-season">
+              {t("seasonTitle")}
+            </Heading>
+            <Text>{t("seasonBody")}</Text>
+            <Text>{t("officialBody")}</Text>
           </div>
         </section>
       </main>
@@ -195,6 +231,6 @@ export default async function LeagueGuidePage() {
           {t("multiplayer")} <ArrowRight size={16} aria-hidden="true" />
         </NextLink>
       </footer>
-    </div>
+    </Screen>
   );
 }

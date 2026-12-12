@@ -2,18 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LogIn, LogOut } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import styles from "../runtime/game/ui/trainer-name-entry.module.css";
-import { Button } from "@/components/ui/button";
+import { Button, ConfirmDialog, Notice } from "@/components/poke-lounge/ui-kit";
 import { getAccountLogoutCopy } from "./account-logout-copy";
 import type { PokeLoungeLocale } from "../poke-lounge-copy";
 import {
@@ -196,10 +185,10 @@ export function DiscordAccountButton({
         <Button
           ref={trigger}
           type="button"
-          variant="outline"
+          full
+          size="large"
           disabled={pending}
           onClick={() => setConfirmOpen(true)}
-          className="h-auto min-h-12 w-full bg-[var(--pl-color-surface-raised)] whitespace-normal break-words rounded-[4px] border-2 border-[var(--pl-color-ink)] font-black text-[var(--pl-color-ink)] shadow-[0_3px_0_var(--pl-color-ink)] font-[inherit] hover:bg-[var(--pl-color-gold-soft)] active:translate-y-[2px] active:shadow-[0_1px_0_var(--pl-color-ink)]"
         >
           <LogOut size={20} aria-hidden="true" />
           {session.user.provider === "discord"
@@ -210,45 +199,33 @@ export function DiscordAccountButton({
         <Button
           ref={trigger}
           type="button"
-          variant="outline"
+          full
+          size="large"
+          variant={compact ? "secondary" : "primary"}
           disabled={pending}
           onClick={handleLogin}
-          className={`h-auto min-h-12 w-full ${compact ? "bg-[var(--pl-color-surface-raised)]" : "bg-[var(--pl-color-gold)]"} whitespace-normal rounded-[4px] border-2 border-[var(--pl-color-ink)] font-black text-[var(--pl-color-ink)] shadow-[0_3px_0_var(--pl-color-ink)] font-[inherit] hover:bg-[var(--pl-color-gold-soft)] active:translate-y-[2px] active:shadow-[0_1px_0_var(--pl-color-ink)]`}
         >
           <LogIn size={20} aria-hidden="true" />
           {text.login}
         </Button>
       ) : null}
-      {error ? (
-        <p className="text-destructive text-sm" role="alert">
-          {error}
-        </p>
-      ) : null}
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent
-          className={styles.dialog}
-          onCloseAutoFocus={event => {
-            event.preventDefault();
-            trigger.current?.focus({ preventScroll: true });
-          }}
-        >
-          <AlertDialogHeader>
-            <AlertDialogTitle>{logoutText.title}</AlertDialogTitle>
-            <AlertDialogDescription>{logoutText.description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{text.cancel}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              className="bg-[var(--pl-color-danger)]! text-[var(--pl-color-surface-raised)]! hover:bg-[#a83d35]!"
-              disabled={pending}
-              onClick={handleLogout}
-            >
-              {text.confirm}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {error && <Notice tone="danger">{error}</Notice>}
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        placement="bottom"
+        danger
+        title={logoutText.title}
+        description={logoutText.description}
+        confirmLabel={text.confirm}
+        cancelLabel={text.cancel}
+        pending={pending}
+        onConfirm={handleLogout}
+        onCloseAutoFocus={event => {
+          event.preventDefault();
+          trigger.current?.focus({ preventScroll: true });
+        }}
+      />
     </>
   );
 }

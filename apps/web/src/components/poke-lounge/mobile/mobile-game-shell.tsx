@@ -1,6 +1,6 @@
 "use client";
 
-import { PageReloadButton } from "../ui/page-reload-button";
+import { MobileSettingsScreen, type MobileSettingsProps } from "./mobile-settings-screen";
 import { useSiteGnb } from "../ui/site-gnb";
 import { MoveLearningPanel } from "../runtime/game/ui/move-learning-panel";
 
@@ -12,7 +12,6 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { Button } from "@/components/ui/button";
 import type { PokeLoungeCopy } from "../poke-lounge-copy";
 import { primePokeLoungeAudio } from "../runtime/game/audio/poke-lounge-audio";
 
@@ -33,10 +32,9 @@ import {
 import { MobileBattleDeck } from "./mobile-battle-deck";
 import { MobileTaskScreen } from "./mobile-task-screen";
 import { MobilePokemonCard, MobileItemRow, MobilePokemonThumbnail } from "./mobile-selection-cards";
-import { CircleDot, MessageSquare, Volume2, VolumeX, ChevronRight } from "lucide-react";
+import { CircleDot, MessageSquare, Volume2, VolumeX } from "lucide-react";
 import { MobilePlayStatus, MobileGameSummary } from "./mobile-play-status";
 import { getMobileUiCopy } from "./mobile-ui-copy";
-import { getRoomLobbyCopy } from "../runtime/game/ui/room-lobby-copy";
 import type { GameStateStore } from "../runtime/game/state/game-state-store";
 import {
   localizeMobileWorldUiState,
@@ -125,29 +123,6 @@ const getMobileJoystickKeyboardOffset = (
       (directions.includes("up") ? keyboardOffset : 0),
   };
 };
-
-interface MobileSettingsProps {
-  autosaveLabel: string;
-  connectionLabel: string;
-  hydrationFallbackMessage: string | null;
-  hydrationRetryDisabled: boolean;
-  hydrationRetryLabel: string;
-  localRoomShare: boolean;
-  onClose(): void;
-  onExit(): void;
-  onRetryHydration(): void;
-  onRoomShare(): void;
-  onVolumeCycle(): void;
-  open: boolean;
-  partySlots: PokeLoungePartySlotSummary[];
-  roomShareAvailable: boolean;
-  roomShareStatus: "idle" | "success" | "error";
-  roomLeaveLabel: string | null;
-  volumeAriaLabel: string;
-  volumeLabel: string;
-  /** Shown on the control pad's volume button. */
-  volumePercent: number;
-}
 
 export interface MobileGameShellProps {
   lobby?: boolean;
@@ -771,134 +746,6 @@ function formatMobileHp(
   }
 
   return `${currentHp}/${maxHp}${statusLabel ? ` · ${statusLabel}` : ""}`;
-}
-
-function MobileSettingsScreen({
-  lobby = false,
-  copy,
-  open,
-  onClose,
-  onOpenHelp,
-  onExit,
-  onVolumeCycle,
-  volumeAriaLabel,
-  volumeLabel,
-  roomShareAvailable,
-  onRoomShare,
-  roomShareStatus,
-  localRoomShare,
-  hydrationFallbackMessage,
-  onRetryHydration,
-  hydrationRetryDisabled,
-  hydrationRetryLabel,
-  connectionLabel,
-  autosaveLabel,
-  roomLeaveLabel,
-  gameStateStore,
-  competitive,
-}: MobileSettingsProps & {
-  lobby?: boolean;
-  copy: PokeLoungeCopy;
-  onOpenHelp?: () => void;
-  gameStateStore?: GameStateStore;
-  competitive?: boolean;
-}) {
-  if (!open) return null;
-  return (
-    <MobileTaskScreen
-      title={copy.settingsTitle}
-      name="settings"
-      backLabel={copy.settingsClose}
-      onBack={onClose}
-      returnFocusSelector={lobby ? "[data-poke-lounge-mobile-menu='true']" : "#game-root"}
-      footer={
-        <button
-          type="button"
-          className="min-h-14 w-full touch-manipulation rounded-lg border-2 border-[#543e38] bg-[linear-gradient(#ac5748_50%,#864033_50%)] px-3 py-2 font-bold text-white shadow-[var(--hg-button)] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 disabled:cursor-default disabled:border-[#8d9c98] disabled:bg-[#d8e0d6] disabled:text-[#536164]"
-          onClick={onExit}
-          data-poke-lounge-mobile-game-exit="true"
-          data-room-leave={roomLeaveLabel ? "true" : undefined}
-        >
-          {roomLeaveLabel ?? copy.settingsExit}
-        </button>
-      }
-    >
-      <div className="grid gap-3 [&>button]:h-auto [&>button]:min-h-14 [&>button]:whitespace-normal [&>button]:text-base">
-        <button
-          type="button"
-          className="min-h-14 w-full touch-manipulation rounded-lg border-2 border-[#304550] bg-[linear-gradient(#5c9268_50%,#3a694c_50%)] px-3 py-2 font-bold text-white shadow-[var(--hg-button)] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 disabled:cursor-default disabled:border-[#8d9c98] disabled:bg-[#d8e0d6] disabled:text-[#536164] disabled:shadow-[inset_0_0_0_2px_#eef0e8]"
-          onClick={onClose}
-        >
-          {lobby
-            ? getRoomLobbyCopy(copy.locale).returnToLobby
-            : getMobileUiCopy(copy.locale).returnToGame}
-        </button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onVolumeCycle}
-          aria-label={volumeAriaLabel}
-          className="h-auto min-h-14 justify-between gap-3 whitespace-normal rounded-[7px] border-2 border-[#78909b] bg-[linear-gradient(#fffdf0_50%,#e4edf0_50%)] px-4 py-3 text-left text-base text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#536d79] hover:bg-[linear-gradient(#fffdf0_50%,#e4edf0_50%)] hover:text-[#304550] [&>span]:min-w-0 [&>span]:flex-1"
-          data-poke-lounge-setting-action="volume"
-        >
-          <Volume2 size={22} aria-hidden="true" />
-          <span>{volumeLabel}</span>
-          <ChevronRight size={20} aria-hidden="true" />
-        </Button>
-        <PageReloadButton locale={copy.locale} confirmBeforeReload />
-        {onOpenHelp ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onOpenHelp}
-            data-poke-lounge-mobile-help="true"
-          >
-            {copy.mobile.help}
-          </Button>
-        ) : null}
-        {roomShareAvailable ? (
-          <Button type="button" variant="outline" onClick={onRoomShare}>
-            {roomShareStatus === "success"
-              ? copy.settingsShareCopied
-              : roomShareStatus === "error"
-                ? copy.settingsShareFailed
-                : localRoomShare
-                  ? copy.settingsLocalShare
-                  : copy.settingsShare}
-          </Button>
-        ) : null}
-        <MobileGameSummary
-          copy={copy}
-          gameStateStore={gameStateStore}
-          competitive={competitive}
-          detail
-        />
-        <div
-          className="grid gap-2 rounded-[7px] border-2 border-[#82989d] bg-[repeating-linear-gradient(0deg,#f4f8ed_0_24px,#e8efe3_24px_48px)] p-4 text-sm whitespace-pre-line shadow-[inset_0_0_0_2px_#fffdf0]"
-          aria-live="polite"
-        >
-          <span>{connectionLabel}</span>
-          <span>{autosaveLabel}</span>
-          {hydrationFallbackMessage ? (
-            <span data-testid="poke-lounge-state-hydration-local-fallback">
-              {hydrationFallbackMessage}
-            </span>
-          ) : null}
-        </div>
-        {hydrationFallbackMessage ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onRetryHydration}
-            disabled={hydrationRetryDisabled}
-            data-testid="poke-lounge-state-hydration-retry"
-          >
-            {hydrationRetryLabel}
-          </Button>
-        ) : null}
-      </div>
-    </MobileTaskScreen>
-  );
 }
 
 function TouchHoldButton({

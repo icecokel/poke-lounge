@@ -1,20 +1,8 @@
-@font-face {
-  font-family: "Lounge Pixel";
-  src: url("/fonts/galmuri/Galmuri11.woff2") format("woff2");
-  font-display: swap;
-}
-
 .page {
-  --ink: #28394b;
-  --muted: #435442;
-  --paper: #fffde9;
-  --green: #225b42;
-  --gold: #f4bd52;
-  --line: #bccca6;
   min-height: 100dvh;
-  color: var(--ink);
-  background: var(--paper);
-  font-family: "Lounge Pixel", sans-serif;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  font-family: var(--pl-kit-pixel);
   overflow-wrap: anywhere;
 }
 
@@ -23,7 +11,7 @@
 }
 
 .page :is(a, button):focus-visible {
-  outline: 3px solid #a45a14;
+  outline: 3px solid var(--color-focus);
   outline-offset: 4px;
 }
 
@@ -64,7 +52,7 @@
   white-space: nowrap;
 }
 
-.shell {
+.page .shell {
   width: min(100% - 2rem, 68rem);
   margin-inline: auto;
 }
@@ -76,8 +64,8 @@
   left: 1rem;
   padding: 0.75rem;
   transform: translateY(-150%);
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--color-ink);
+  background: var(--color-paper);
 }
 
 .skipLink:focus {
@@ -85,9 +73,9 @@
 }
 
 .header {
-  border-bottom: 3px solid #1c2c43;
-  color: var(--paper);
-  background: #304563;
+  border-bottom: 3px solid var(--color-ink);
+  color: var(--color-paper);
+  background: var(--color-forest);
 }
 
 .headerInner,
@@ -117,7 +105,11 @@
   place-items: center;
   border: 2px solid currentColor;
   border-radius: 50%;
-  background: linear-gradient(var(--gold) 0 43%, currentColor 43% 57%, var(--paper) 57%);
+  background: linear-gradient(
+    var(--color-gold) 0 43%,
+    currentColor 43% 57%,
+    var(--color-paper) 57%
+  );
 }
 
 .brandMark::after {
@@ -125,44 +117,18 @@
   aspect-ratio: 1;
   border: 1px solid currentColor;
   border-radius: 50%;
-  background: var(--paper);
+  background: var(--color-paper);
   content: "";
 }
 
-.languages {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.languages a {
-  display: grid;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  place-items: center;
-  border-bottom: 2px solid transparent;
-  font-size: 0.75rem;
-}
-
-.languages a[aria-current="page"],
-.languages a:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
 .hero {
-  border-bottom: 3px solid var(--line);
-  background: #e7efd8;
+  border-bottom: 3px solid var(--color-line);
+  background: var(--color-soft);
 }
 
-.heroInner,
-.step,
-.detail {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+.split > div {
   align-items: center;
-  gap: clamp(1.5rem, 5vw, 4.5rem);
 }
-
 .heroInner {
   padding-block: clamp(2.5rem, 7vw, 6rem);
 }
@@ -178,39 +144,13 @@
 .heroCopy p {
   max-width: 34ch;
   font-size: 1.125rem;
-  color: var(--muted);
-}
-
-.play.play {
-  justify-content: space-between;
-  height: auto;
-  min-height: 3.375rem;
-  margin-top: 0.5rem;
-  padding: 0.75rem 1rem;
-  border: 3px solid var(--ink);
-  border-radius: 5px;
-  background: var(--gold);
-  box-shadow: 0 4px 0 #17251c;
-  color: var(--ink);
-  font:
-    700 1rem/1.5 "Lounge Pixel",
-    sans-serif;
-  white-space: normal;
-}
-
-.play.play:hover {
-  background: #ffd676;
+  color: var(--color-ink-muted);
 }
 
 .capture {
   width: 100%;
-  overflow: hidden;
-  border: 3px solid var(--ink);
-  border-radius: 7px;
-  background: #f5f8ed;
-  box-shadow: 0 4px 0 #17251c;
+  box-shadow: var(--pl-kit-panel-shadow);
 }
-
 .capture img {
   display: block;
   width: 100%;
@@ -230,7 +170,7 @@
 .step,
 .detail + .detail {
   padding-block: clamp(1.5rem, 4vw, 3.25rem);
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
 }
 
 .step:last-child,
@@ -243,15 +183,15 @@
   min-width: 2.25rem;
   min-height: 2.25rem;
   place-items: center;
-  border: 2px solid var(--green);
+  border: 2px solid var(--color-forest);
   border-radius: 4px;
-  color: var(--green);
+  color: var(--color-forest);
   font-weight: 700;
 }
 
 .rules {
-  border-block: 1px solid var(--line);
-  background: #edf2dd;
+  border-block: 1px solid var(--color-line);
+  background: var(--color-canvas);
 }
 
 .rulesList {
@@ -263,7 +203,7 @@
 
 .rulesList div {
   padding-top: 1rem;
-  border-top: 2px solid var(--line);
+  border-top: 2px solid var(--color-line);
 }
 
 .rulesList dt {
@@ -276,9 +216,9 @@
 }
 
 .season {
-  border-top: 3px solid #324c42;
-  color: var(--paper);
-  background: var(--green);
+  border-top: 3px solid var(--color-ink);
+  color: var(--color-paper);
+  background: var(--color-forest);
 }
 
 .season p {
@@ -291,7 +231,7 @@
   align-items: center;
   gap: 0.5rem;
   min-height: 2.75rem;
-  color: var(--green);
+  color: var(--color-forest);
   text-underline-offset: 0.25rem;
 }
 
@@ -304,9 +244,6 @@
 }
 
 @media (max-width: 47rem) {
-  .heroInner,
-  .step,
-  .detail,
   .rulesList {
     grid-template-columns: minmax(0, 1fr);
   }

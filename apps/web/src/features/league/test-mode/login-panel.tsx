@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, Panel, Heading, Notice } from "@/components/poke-lounge/ui-kit";
+
 import type { LeagueLocale, LeagueTestModeView } from "../contract";
 import { LeagueApiError } from "../api/core";
 import { leagueErrorMessage } from "../shell/league-errors";
@@ -54,29 +55,26 @@ export function LeagueTestLoginPanel({
     }
   }
   return (
-    <section className="grid gap-3 rounded-lg border p-4" aria-label={text.accounts}>
-      <h2 className="font-bold">{text.accounts}</h2>
-      <div className="flex flex-wrap gap-3">
-        {Array.from({ length: test.accounts }, (_, index) => index + 1).map(account => (
-          <Button
-            key={account}
-            variant="outline"
-            disabled={busy}
-            onClick={() => void login(account)}
-          >
-            {text.account} {account}
-          </Button>
-        ))}
-      </div>
-      {busy && <p role="status">{text.loggingIn}</p>}
-      {error && (
-        <>
-          <p role="alert">{error}</p>
-          <Button disabled={busy} onClick={() => selected !== null && void login(selected)}>
-            {text.retry}
-          </Button>
-        </>
-      )}
-    </section>
+    <Panel tone="soft" asChild padding={3}>
+      <section className="grid gap-3" aria-label={text.accounts}>
+        <Heading>{text.accounts}</Heading>
+        <div className="grid grid-cols-2 gap-3">
+          {Array.from({ length: test.accounts }, (_, index) => index + 1).map(account => (
+            <Button key={account} size="small" disabled={busy} onClick={() => void login(account)}>
+              {text.account} {account}
+            </Button>
+          ))}
+        </div>
+        {busy && <p role="status">{text.loggingIn}</p>}
+        {error && (
+          <>
+            <Notice tone="danger">{error}</Notice>
+            <Button disabled={busy} onClick={() => selected !== null && void login(selected)}>
+              {text.retry}
+            </Button>
+          </>
+        )}
+      </section>
+    </Panel>
   );
 }

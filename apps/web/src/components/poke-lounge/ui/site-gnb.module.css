@@ -21,11 +21,11 @@
   height: var(--site-gnb-bar-height);
   padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0
     max(8px, env(safe-area-inset-left, 0px));
-  border-bottom: 2px solid var(--pl-color-shadow);
-  background: var(--pl-color-surface-raised);
-  box-shadow: inset 0 -2px 0 var(--pl-color-surface-muted);
-  color: var(--pl-color-ink);
-  font-family: var(--pl-font-game);
+  border-bottom: 2px solid var(--color-line);
+  background: var(--color-paper);
+  box-shadow: inset 0 -2px 0 var(--color-soft);
+  color: var(--color-ink);
+  font-family: var(--pl-kit-pixel);
   word-break: keep-all;
 }
 
@@ -47,64 +47,9 @@
   }
 }
 
-/* Back and trailing icon buttons: the PixelButton face at a fixed 40px square. */
 .bar .icon {
-  position: relative;
-  display: inline-grid;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
   flex: none;
-  place-items: center;
-  gap: 0;
-  margin: 0;
   padding: 0;
-  border: 2px solid var(--pl-color-ink);
-  border-radius: 4px;
-  background: var(--pl-color-surface-raised);
-  box-shadow:
-    0 3px 0 var(--pl-color-ink),
-    inset 0 0 0 1px rgb(255 255 255 / 72%);
-  color: var(--pl-color-ink);
-  font: inherit;
-  font-weight: 900;
-  text-decoration: none;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background var(--pl-motion-press, 80ms),
-    translate var(--pl-motion-press, 80ms),
-    box-shadow var(--pl-motion-press, 80ms);
-}
-
-/* 40px face, 48px touch target. */
-.bar .icon::after {
-  position: absolute;
-  inset: -4px;
-  content: "";
-}
-
-.bar .icon:hover {
-  background: var(--pl-color-gold-soft);
-}
-
-.bar .icon:active:not(:disabled) {
-  translate: 0 2px;
-  box-shadow: 0 1px 0 var(--pl-color-ink);
-}
-
-.bar .icon:focus-visible {
-  outline: 3px solid var(--pl-color-focus);
-  outline-offset: 2px;
-}
-
-.bar .icon:disabled {
-  cursor: default;
-  background: var(--pl-color-surface-muted);
-  box-shadow: none;
-  color: var(--pl-color-ink-muted);
-  opacity: 0.68;
 }
 
 .brand {
@@ -123,15 +68,15 @@
   width: 28px;
   height: 28px;
   flex: none;
-  border: 2px solid var(--pl-color-ink);
+  border: 2px solid var(--color-ink);
   border-radius: 50%;
   background: linear-gradient(
     to bottom,
-    var(--pl-color-gold) 0 44%,
-    var(--pl-color-ink) 44% 56%,
-    var(--pl-color-surface-raised) 56% 100%
+    var(--color-gold) 0 44%,
+    var(--color-ink) 44% 56%,
+    var(--color-paper) 56% 100%
   );
-  box-shadow: 0 2px 0 rgb(36 49 59 / 32%);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--color-ink) 32%, transparent);
 }
 
 .logo::after {
@@ -141,9 +86,9 @@
   width: 10px;
   height: 10px;
   translate: -50% -50%;
-  border: 2px solid var(--pl-color-ink);
+  border: 2px solid var(--color-ink);
   border-radius: 50%;
-  background: var(--pl-color-surface-raised);
+  background: var(--color-paper);
   content: "";
 }
 
@@ -166,7 +111,7 @@
   flex: 0 1000 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--pl-color-ink-muted);
+  color: var(--color-ink-muted);
   font-size: 12px;
   font-weight: 800;
   line-height: 1.3;
@@ -175,7 +120,7 @@
 
 .separator {
   flex: none;
-  color: var(--pl-color-shadow);
+  color: var(--color-line);
 }
 
 .current {

@@ -12,9 +12,9 @@
   gap: 6px;
   margin-inline: -12px;
   padding: 9px 12px 8px;
-  border-block: 2px solid #17231c;
-  background: var(--pl-color-surface-muted);
-  color: var(--pl-color-ink);
+  border-block: 2px solid var(--color-ink);
+  background: var(--color-soft);
+  color: var(--color-ink);
 }
 
 .title {
@@ -31,30 +31,30 @@
   height: 34px;
   flex-shrink: 0;
   place-items: center;
-  border: 3px solid #17231c;
+  border: 3px solid var(--color-ink);
   border-radius: 50%;
-  background: #fffdf0;
+  background: var(--color-paper);
   box-shadow:
-    inset -3px -3px 0 rgb(0 0 0 / 18%),
-    inset 3px 3px 0 rgb(255 255 255 / 55%),
-    0 2px 0 #0d1510;
-  color: #17231c;
-  font-family: var(--pl-font-game);
+    inset -3px -3px 0 color-mix(in srgb, var(--color-black) 18%, transparent),
+    inset 3px 3px 0 color-mix(in srgb, var(--color-white) 55%, transparent),
+    0 2px 0 var(--color-ink);
+  color: var(--color-ink);
+  font-family: var(--pl-kit-pixel);
   font-size: 17px;
   font-weight: 900;
   line-height: 1;
 }
 
 .gold {
-  background: #f5ce62;
+  background: var(--color-gold);
 }
 
 .silver {
-  background: #d3dbe0;
+  background: var(--color-info-soft);
 }
 
 .bronze {
-  background: #d99a5e;
+  background: var(--color-butter);
 }
 
 .name {
@@ -69,40 +69,6 @@
   flex-wrap: wrap;
   gap: 6px;
   padding-left: 44px;
-}
-
-.tag {
-  display: inline-flex;
-  min-height: 22px;
-  align-items: center;
-  padding: 0 8px;
-  border: 2px solid #0d1510;
-  border-radius: 4px;
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 22%);
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-}
-
-.champion {
-  background: #f5ce62;
-  color: #17231c;
-}
-
-.elite {
-  background: #6b4fa8;
-  color: #fffdf0;
-}
-
-.source {
-  background: #fffdf0;
-  color: #24313b;
-}
-
-.me {
-  background: #2f7d24;
-  color: #fffdf0;
 }
 
 .party {
@@ -135,7 +101,7 @@
   border: 2px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: #17231c;
+  color: var(--color-ink);
   font: inherit;
   text-align: center;
   cursor: pointer;
@@ -146,14 +112,14 @@
 }
 
 .member:focus-visible {
-  outline: 3px solid var(--pl-color-focus, #2f6b78);
+  outline: 3px solid var(--color-focus);
   outline-offset: 1px;
 }
 
 .member[aria-expanded="true"] {
-  border-color: #17231c;
-  background: color-mix(in srgb, var(--slot-type) 20%, #fffdf0);
-  box-shadow: 0 3px 0 #17231c;
+  border-color: var(--color-ink);
+  background: color-mix(in srgb, var(--slot-type) 20%, var(--color-paper));
+  box-shadow: 0 3px 0 var(--color-ink);
 }
 
 .member:disabled {
@@ -168,7 +134,7 @@
   border-radius: 50%;
   background: radial-gradient(
     circle at 50% 72%,
-    color-mix(in srgb, var(--slot-type) 30%, #fffdf0) 0 52%,
+    color-mix(in srgb, var(--slot-type) 30%, var(--color-paper)) 0 52%,
     transparent 54%
   );
 }
@@ -182,10 +148,10 @@
 }
 
 .level {
-  font-family: var(--pl-font-game);
+  font-family: var(--pl-kit-pixel);
   font-size: 12px;
   font-weight: 900;
-  color: #304550;
+  color: var(--color-ink);
 }
 
 .detail {
@@ -193,7 +159,7 @@
   gap: 6px;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 2px dashed rgb(23 35 28 / 30%);
+  border-top: 2px dashed color-mix(in srgb, var(--color-ink) 30%, transparent);
 }
 
 .detail[hidden] {
@@ -209,7 +175,7 @@
 
 .detailName {
   margin-right: 2px;
-  color: #17231c;
+  color: var(--color-ink);
   font-size: 15px;
   font-weight: 900;
 }
@@ -229,8 +195,8 @@
   padding: 2px 6px 2px 3px;
   border-radius: 5px;
   background: var(--move-type);
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 24%);
-  color: #fff;
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--color-black) 24%, transparent);
+  color: var(--color-white);
   font-size: 13px;
   font-weight: 800;
   line-height: 1.2;
@@ -241,7 +207,7 @@
   min-width: 3.6em;
   padding: 1px 4px;
   border-radius: 3px;
-  background: rgb(0 0 0 / 34%);
+  background: color-mix(in srgb, var(--color-black) 34%, transparent);
   font-size: 11px;
   font-weight: 900;
   text-align: center;
@@ -250,12 +216,16 @@
 
 .moveName {
   min-width: 0;
-  text-shadow: 0 1px 0 rgb(0 0 0 / 45%);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--color-black) 45%, transparent);
   overflow-wrap: anywhere;
+}
+
+.moveName:lang(ja) {
+  text-wrap: balance;
 }
 
 .moveEmpty {
   grid-column: 1 / -1;
   justify-content: center;
-  background: #8a958b;
+  background: var(--color-line);
 }

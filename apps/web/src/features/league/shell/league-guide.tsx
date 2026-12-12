@@ -1,9 +1,10 @@
+import { DialogueBox } from "@/components/poke-lounge/ui-kit";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import type { LeagueLocale } from "../contract";
 import { leagueText } from "./copy";
 import styles from "./league-frame.module.css";
-import entry from "@/components/poke-lounge/runtime/game/ui/trainer-name-entry.module.css";
+import entry from "./league-guide.module.css";
 
 export function LeagueGuideScene({ locale }: { locale: LeagueLocale }) {
   const label = leagueText(locale, "라운지 안내원", "Lounge guide", "ラウンジ案内人");
@@ -30,12 +31,12 @@ export function LeagueGuideScene({ locale }: { locale: LeagueLocale }) {
 /** The dialogue changes while the front desk scene stays mounted. */
 export function LeagueGuide({ lead, line }: { lead?: ReactNode; line: ReactNode }) {
   return (
-    <div className={`${entry.dialogue} ${styles.dialogue}`} aria-live="polite">
-      {lead ? <p>{lead}</p> : null}
-      <h2>{line}</h2>
-      <span className={entry.advance} aria-hidden="true">
-        ▼
-      </span>
-    </div>
+    <DialogueBox
+      className={styles.dialogue}
+      lead={lead}
+      speaker={line}
+      level={2}
+      indicator={<span className={entry.advance}>▼</span>}
+    />
   );
 }

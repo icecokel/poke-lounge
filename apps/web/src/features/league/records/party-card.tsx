@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge, Heading } from "@/components/poke-lounge/ui-kit";
 import { useId, useState, type CSSProperties } from "react";
 import { getGen4TypeName } from "@poke-lounge/battle/adventure/battle/battle-rom-data";
 import {
@@ -22,7 +23,7 @@ import styles from "./party-card.module.css";
 type Member = StandingEntry["publicParty"][number];
 
 const MEDALS: Record<number, string> = { 1: styles.gold, 2: styles.silver, 3: styles.bronze };
-const NEUTRAL_TYPE = "#8a958b";
+const NEUTRAL_TYPE = "var(--pl-color-shadow)";
 
 function typeName(typeId: number, locale: LeagueLocale) {
   return localizeTypeName(getGen4TypeName(typeId), locale);
@@ -54,25 +55,21 @@ export function PartyCard({
   return (
     <section className={styles.card}>
       <header className={styles.head}>
-        <h3 className={styles.title}>
+        <Heading level={3} className={styles.title}>
           <span className={`${styles.medal} ${MEDALS[entry.position] ?? ""}`}>
             {entry.position}
           </span>
           <span className="sr-only">. </span>
           <span className={styles.name}>{leagueOpponentName(entry, locale)}</span>
-        </h3>
+        </Heading>
         <p className={styles.tags}>
-          <span
-            className={`${styles.tag} ${entry.position === 1 ? styles.champion : styles.elite}`}
-          >
-            {role}
-          </span>
+          <Badge tone={entry.position === 1 ? "warning" : "info"}>{role}</Badge>
           <span className="sr-only"> · </span>
-          <span className={`${styles.tag} ${styles.source}`}>{party}</span>
+          <Badge>{party}</Badge>
           {isMe && (
             <>
               <span className="sr-only"> · </span>
-              <span className={`${styles.tag} ${styles.me}`}>{getRecordsCopy(locale).me}</span>
+              <Badge tone="success">{getRecordsCopy(locale).me}</Badge>
             </>
           )}
         </p>

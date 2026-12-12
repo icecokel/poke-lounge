@@ -81,6 +81,10 @@ jobs:
       - name: Formatting
         run: pnpm format:check
 
+      - name: DesignSnitch 이관 파일 검사 및 나머지 진단 보고
+        working-directory: apps/web
+        run: pnpm exec node scripts/check-designsnitch.mjs
+
       - name: Required static checks
         run: |
           pnpm exec prettier --check ".github/workflows/**/*.{yml,yaml}"

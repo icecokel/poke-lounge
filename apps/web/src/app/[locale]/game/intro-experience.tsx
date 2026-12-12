@@ -7,9 +7,10 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, Gamepad2, Pause, Play, Trophy } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
+import { ButtonLink, Switch, Button } from "@/components/poke-lounge/ui-kit";
+
 import { getPathname, Link } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
+import { LanguageLinks } from "../language-links";
 
 import { guideCapture } from "../guide/guide-capture";
 import { ModeScrollStory } from "./mode-scroll-story";
@@ -50,19 +51,19 @@ function StartLink({ mode }: { mode: Mode }) {
   const locale = useLocale();
 
   return mode === "league" ? (
-    <Button asChild className={styles.cta} data-mode="league">
+    <ButtonLink asChild variant="primary" size="large" className={styles.cta} data-mode="league">
       <NextLink href={`/${locale}/league`} prefetch={false}>
         <Trophy aria-hidden="true" />
         {t("introPlayLeague")}
       </NextLink>
-    </Button>
+    </ButtonLink>
   ) : (
-    <Button asChild className={styles.cta} data-mode="multiplayer">
+    <ButtonLink asChild variant="ready" size="large" className={styles.cta} data-mode="multiplayer">
       <Link href="/game/poke-lounge" prefetch={false}>
         <Gamepad2 aria-hidden="true" />
         {t("introPlayTogether")}
       </Link>
-    </Button>
+    </ButtonLink>
   );
 }
 
@@ -70,21 +71,12 @@ function Languages({ footer = false }: { footer?: boolean }) {
   const t = useTranslations("Game");
   const locale = useLocale();
   return (
-    <nav
-      className={styles.languages}
-      aria-label={t(footer ? "introFooterLanguages" : "introLanguages")}
-    >
-      {routing.locales.map(language => (
-        <a
-          key={language}
-          href={getPathname({ href: "/game", locale: language })}
-          hrefLang={language}
-          aria-current={locale === language ? "page" : undefined}
-        >
-          {t(`introLanguage-${language}`)}
-        </a>
-      ))}
-    </nav>
+    <LanguageLinks
+      locale={locale}
+      label={t(footer ? "introFooterLanguages" : "introLanguages")}
+      hrefFor={language => getPathname({ href: "/game", locale: language })}
+      nameFor={language => t(`introLanguage-${language}`)}
+    />
   );
 }
 
@@ -260,7 +252,8 @@ function GameplayVideo({ motionPaused }: { motionPaused: boolean }) {
       <div className={styles.videoCopy}>
         <h3>{t("introVideoTitle")}</h3>
         <p>{t("introVideoDescription")}</p>
-        <button
+        <Button
+          variant="link"
           type="button"
           className={styles.textLink}
           onClick={toggleVideo}
@@ -268,7 +261,7 @@ function GameplayVideo({ motionPaused }: { motionPaused: boolean }) {
         >
           {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
           {t(playing ? "introPauseVideo" : "introWatch")}
-        </button>
+        </Button>
         {error && (
           <p role="alert">
             {t("introVideoError")} <a href={videoPath}>{t("introVideoFallback")}</a>
@@ -341,22 +334,15 @@ export function IntroExperience() {
           <Brand />
           <div className={styles.headerTools}>
             <Languages />
-            <Button
-              type="button"
-              variant="ghost"
-              className={styles.motionButton}
-              role="switch"
-              aria-checked={!paused}
+            <Switch
+              labelClassName={styles.motionButton}
+              label={<span>{t("introMotionLabel")}</span>}
+              title={t(paused ? "introMotionOff" : "introMotionOn")}
+              checked={!paused}
               disabled={systemReduced}
-              onClick={toggleMotion}
+              onChange={toggleMotion}
               aria-describedby={systemReduced ? "intro-motion-system" : undefined}
-            >
-              <span>{t("introMotionLabel")}</span>
-              <span className={styles.motionState} aria-hidden="true">
-                {t(paused ? "introMotionOff" : "introMotionOn")}
-              </span>
-              <span className={styles.toggleTrack} aria-hidden="true" />
-            </Button>
+            />
           </div>
         </div>
         {systemReduced && (

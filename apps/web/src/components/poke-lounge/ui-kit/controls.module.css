@@ -1,0 +1,347 @@
+.button,
+.choices label,
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pl-kit-space-2);
+  border: var(--pl-kit-border);
+  border-radius: var(--pl-kit-radius);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  min-height: var(--pl-kit-control);
+  padding: 8px 16px;
+  font: bold 14px/1.45 var(--pl-kit-pixel);
+  text-decoration: none;
+  text-align: center;
+  box-shadow: var(--pl-kit-lift);
+  transition:
+    background 100ms,
+    transform 100ms,
+    box-shadow 100ms;
+}
+.button[data-variant="primary"] {
+  background: var(--color-gold);
+}
+.button[data-variant="ready"] {
+  color: var(--color-paper);
+  background: var(--color-forest);
+}
+.button[data-selected="true"] {
+  background: var(--color-butter);
+  color: var(--color-ink);
+  box-shadow:
+    inset 5px 0 var(--color-forest),
+    var(--pl-kit-lift);
+}
+.button[data-variant="danger"] {
+  color: var(--color-paper);
+  background: var(--color-danger);
+}
+.button[data-variant="link"],
+.button[data-variant="ghost"] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.button[data-size="small"] {
+  padding: 6px 10px;
+  font-size: var(--pl-kit-small);
+}
+.button[data-size="large"] {
+  min-height: 52px;
+  padding: 12px 20px;
+  font-size: 16px;
+}
+.button[data-full="true"] {
+  width: 100%;
+}
+.button[data-icon] {
+  aspect-ratio: 1;
+  padding: 0;
+}
+.button:disabled,
+.tabs button:disabled,
+.check:has(:disabled),
+.choices label:has(:disabled) {
+  opacity: 0.53;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.button:not(:disabled):hover {
+  filter: brightness(0.95);
+}
+.button[data-variant="ghost"]:hover {
+  background: var(--color-soft);
+}
+.button:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.spinner {
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field label,
+.choices legend,
+.check {
+  font: bold 14px/1.5 var(--pl-kit-pixel);
+}
+.field input {
+  width: 100%;
+  min-height: var(--pl-kit-control);
+  padding: 8px 12px;
+  background: var(--color-paper);
+  border: var(--pl-kit-border);
+  border-radius: var(--pl-kit-radius);
+  font-size: 16px;
+  box-shadow: inset 0 2px color-mix(in srgb, var(--color-ink) 12%, transparent);
+}
+.field [aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+.field .hint {
+  font-size: var(--pl-kit-small);
+  color: var(--color-ink-muted);
+}
+.field [role="alert"] {
+  color: var(--color-danger);
+}
+.field input:disabled {
+  background: var(--color-canvas);
+  color: var(--color-ink-muted);
+}
+.check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--pl-kit-control);
+  cursor: pointer;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-forest);
+}
+.check input[role="switch"],
+.choices input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.check > input[role="switch"] + span {
+  display: flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  border: var(--pl-kit-border);
+  background: var(--color-line);
+  border-radius: 16px;
+  padding: 2px;
+}
+.check > input[role="switch"] + span::after {
+  content: "";
+  border-radius: 50%;
+  background: var(--color-paper);
+  width: 16px;
+  height: 16px;
+  transition: transform 0.12s;
+}
+.check input:checked + span {
+  background: var(--color-forest);
+}
+.check input:checked + span::after {
+  transform: translateX(20px);
+}
+.check input:focus-visible + span,
+.choices label:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.choices {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.choices legend {
+  padding: 0;
+  margin-bottom: var(--pl-kit-space-2);
+}
+.choices > div {
+  container-type: inline-size;
+  display: flex;
+  gap: var(--pl-kit-space-2);
+  flex-wrap: wrap;
+}
+.choices label {
+  cursor: pointer;
+  flex: 1 1 76px;
+  position: relative;
+  box-shadow: none;
+  padding: 8px;
+  gap: 6px;
+  font-size: 13px;
+  border-color: var(--color-line);
+}
+.choices label:has(:checked) {
+  background: var(--color-butter);
+  border-color: var(--color-ink);
+}
+.choices label:hover:not(:has(:disabled)) {
+  border-color: var(--color-forest);
+}
+.choices label > span[aria-hidden] {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-ink-muted);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex: none;
+}
+.choices span[aria-hidden] svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+  visibility: hidden;
+}
+.choices input:checked + span {
+  background: var(--color-forest);
+  color: var(--color-paper);
+  border-color: var(--color-forest);
+}
+.choices input:checked + span svg {
+  visibility: visible;
+}
+.tabs {
+  container-type: inline-size;
+  display: flex;
+  gap: var(--pl-kit-space-1);
+  border-bottom: var(--pl-kit-border);
+  flex-wrap: wrap;
+}
+.tabs button {
+  padding: 8px 12px;
+  flex: 1 1 auto;
+  background: transparent;
+  border: 0;
+  border-radius: 6px 6px 0 0;
+  box-shadow: none;
+  color: var(--color-ink-muted);
+}
+.tabs button:hover:enabled {
+  background: var(--color-soft);
+}
+.tabs button[data-state="active"],
+.tabs button[data-state="active"]:hover {
+  color: var(--color-paper);
+  background: var(--color-forest);
+  box-shadow: inset 0 -4px var(--color-gold);
+}
+.tabBody {
+  padding-top: var(--pl-kit-space-4);
+}
+@container (max-width: 520px) {
+  .tabs button {
+    font-size: 12px;
+    padding: 8px 4px;
+    gap: 4px;
+  }
+  .tabs button svg {
+    display: none;
+  }
+}
+
+@container (max-width: 366px) {
+  .choices label {
+    padding-inline: 4px;
+    gap: 4px;
+  }
+  .choices > div:has(label:nth-child(3)) > label > svg {
+    display: none;
+  }
+}
+
+.button[data-variant="link"] {
+  text-decoration: underline;
+}
+.button[data-size="touch"] {
+  min-height: 56px;
+}
+.button[data-icon] {
+  min-width: 44px;
+}
+.button[data-bar="true"] {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  min-width: 40px;
+}
+.button[data-bar="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.button,
+.tabs button,
+.choices label,
+.check {
+  cursor: pointer;
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.button {
+  max-width: 100%;
+  white-space: normal;
+}
+.button > svg {
+  flex: none;
+}
+.field,
+.choices,
+.inputRow,
+.inputRow input {
+  min-width: 0;
+}
+.inputRow {
+  display: flex;
+  gap: var(--pl-kit-space-2);
+  flex-wrap: wrap;
+}
+.inputRow input {
+  flex: 1 1 9rem;
+}
+.button:focus-visible,
+.field input:focus-visible,
+.tabs button:focus-visible,
+.check input[type="checkbox"]:not([role]):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.tabBody[data-state="inactive"] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .choices label,
+  .check > input[role="switch"] + span::after,
+  .tabs button {
+    transition: none;
+  }
+  .spinner {
+    animation: none;
+  }
+}

@@ -1,16 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  Button,
+  ItemList,
+  Notice,
+  Overlay,
+  Text,
+  TextField,
+} from "@/components/poke-lounge/ui-kit";
 import { issueGuestResumeCode } from "../api/league";
 import type { LeagueLocale } from "../contract";
 import { getLeagueCopy } from "../shell/copy";
@@ -91,94 +89,79 @@ export function GuestResumeCode({
 
   const buttonText = pending ? text.loading : issued ? text.guestCodeNew : text.guestCodeGet;
   return (
-    <Dialog
-      open={open}
-      onOpenChange={next => {
-        dialogOpen.current = next;
-        setOpen(next);
-        setCode("");
-        setError(null);
-        setCopyMessage("");
-        clearTimeout(copyTimer.current);
-      }}
-    >
-      <p role="status" className={styles.meta}>
+    <>
+      <Text role="status" size="small" tone="muted">
         {issued ? text.guestCodeIssued : text.guestCodeNotIssued}
-      </p>
-      {issued && <p className={styles.meta}>{text.guestCodeRotateNotice}</p>}
-      <DialogTrigger asChild>
-        <PixelButton type="button" className={styles.secondary} disabled={pending}>
-          {buttonText}
-        </PixelButton>
-      </DialogTrigger>
-      <DialogContent className={styles.dialog} showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>
-            {code ? text.guestCodeLabel : issued ? text.guestCodeConfirm : text.guestCodeGet}
-          </DialogTitle>
-          <DialogDescription>
-            {code
-              ? text.guestCodeOnce
-              : issued
-                ? text.guestCodeRotateNotice
-                : text.guestCodeWarning}
-          </DialogDescription>
-        </DialogHeader>
+      </Text>
+      {issued && (
+        <Text size="small" tone="muted">
+          {text.guestCodeRotateNotice}
+        </Text>
+      )}
+      <Overlay
+        open={open}
+        placement="bottom"
+        title={code ? text.guestCodeLabel : issued ? text.guestCodeConfirm : text.guestCodeGet}
+        description={
+          code ? text.guestCodeOnce : issued ? text.guestCodeRotateNotice : text.guestCodeWarning
+        }
+        trigger={<Button disabled={pending}>{buttonText}</Button>}
+        closeAction={<Button>{text.close}</Button>}
+        onOpenChange={next => {
+          dialogOpen.current = next;
+          setOpen(next);
+          setCode("");
+          setError(null);
+          setCopyMessage("");
+          clearTimeout(copyTimer.current);
+        }}
+      >
         {code ? (
           <>
-            <div className={styles.field}>
-              <label htmlFor="league-issued-code">{text.guestCodeLabel}</label>
-              <input
-                ref={codeField}
-                id="league-issued-code"
-                className={styles.resumeCode}
-                type="text"
-                value={code}
-                readOnly
-                autoComplete="off"
-                spellCheck={false}
-                aria-describedby="league-code-warning league-code-rotate"
-              />
-            </div>
-            <PixelButton
+            <TextField
+              label={text.guestCodeLabel}
+              ref={codeField}
+              id="league-issued-code"
+              className={styles.resumeCode}
+              type="text"
+              value={code}
+              readOnly
+              autoComplete="off"
+              spellCheck={false}
+              aria-describedby="league-code-warning league-code-rotate"
+            />
+            <Button
               type="button"
-              className={styles.primary}
+              variant="primary"
+              size="large"
               {...{ command: "--copy", commandfor: "league-issued-code" }}
               onClick={() => {
                 if (!("CommandEvent" in window)) void copy();
               }}
             >
               {text.guestCodeCopy}
-            </PixelButton>
+            </Button>
             <p role="status" className={styles.meta}>
               {copyMessage}
             </p>
-            <ul className={styles.codeWarnings}>
+            <ItemList className={styles.codeWarnings}>
               <li id="league-code-warning">{text.guestCodeWarning}</li>
               <li id="league-code-rotate">{text.guestCodeRotateNotice}</li>
-            </ul>
+            </ItemList>
           </>
         ) : (
-          <PixelButton
+          <Button
             type="button"
-            className={styles.primary}
+            variant="primary"
+            size="large"
             disabled={pending}
             onClick={() => void issue()}
           >
             {buttonText}
-          </PixelButton>
+          </Button>
         )}
-        {error !== null && (
-          <p role="alert" className={styles.message}>
-            {leagueErrorMessage(error, locale)}
-          </p>
-        )}
-        <DialogClose asChild>
-          <PixelButton type="button" className={styles.secondary}>
-            {text.close}
-          </PixelButton>
-        </DialogClose>
-      </DialogContent>
-    </Dialog>
+        {error !== null && <Notice tone="danger">{leagueErrorMessage(error, locale)}</Notice>}
+      </Overlay>
+    </>
   );
 }

@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type MutableRefObject } from "react";
-import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
+import {
+  Button,
+  EmptyState,
+  Heading,
+  Notice,
+  Panel,
+  Tabs,
+  Text,
+} from "@/components/poke-lounge/ui-kit";
+
 import styles from "../shell/league-frame.module.css";
 import { LeagueApiError } from "../api/core";
 import {
@@ -178,99 +187,64 @@ export function RecordsScreen({
   const error = tab === "hall" ? hallError : mineError;
   const pending = tab === "hall" ? hallPending : minePending;
   const blocked = tab === "hall" ? hallBlocked : mineBlocked;
-  return (
-    <div className={styles.records}>
-      <h2 className={styles.panelTitle}>{text.records}</h2>
-      <div role="tablist" aria-label={text.records} className={styles.tabs}>
-        {tabs.map((value, index) => (
-          <PixelButton
-            key={value}
-            id={`${id}-${value}-tab`}
-            role="tab"
-            aria-selected={tab === value}
-            aria-controls={tab === value ? `${id}-${value}-panel` : undefined}
-            tabIndex={tab === value ? 0 : -1}
-            selected={tab === value}
-            className={styles.small}
-            onClick={() => setTab(value)}
-            onKeyDown={event => {
-              let next = index;
-              if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-              else if (event.key === "ArrowLeft") next = (index + tabs.length - 1) % tabs.length;
-              else if (event.key === "Home") next = 0;
-              else if (event.key === "End") next = tabs.length - 1;
-              else return;
-              event.preventDefault();
-              setTab(tabs[next]);
-              event.currentTarget.parentElement
-                ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
-                [next]?.focus();
-            }}
-          >
-            {copy[value]}
-          </PixelButton>
-        ))}
-      </div>
-      {namesFailed && <p role="status">{copy.namesFailed}</p>}
-      <div
-        role="tabpanel"
-        id={`${id}-${tab}-panel`}
-        aria-labelledby={`${id}-${tab}-tab`}
-        tabIndex={0}
-        className={`${styles.panel} ${styles.recordsPanel}`}
-      >
-        {tab === "standings" ? (
-          !validEntries(standings.entries) ? (
-            <p role="alert">{leagueErrorMessage(corruptResponse(), locale)}</p>
-          ) : standings.entries.length === 0 ? (
-            <p className={styles.empty}>{copy.noSeason}</p>
-          ) : (
-            <>
-              <h3 className="font-bold">
-                {standings.season?.displayName[locale] ?? `${copy.season} ${standings.seasonId}`}
-              </h3>
-              {standings.entries.map(entry => (
-                <PartyCard
-                  key={entry.position}
-                  entry={entry}
-                  locale={locale}
-                  namesReady={namesReady}
-                  isMe={
-                    standings.seasonId === me.season?.id &&
-                    entry.acceptSeq !== undefined &&
-                    entry.acceptSeq === me.best?.acceptSeq
-                  }
-                />
-              ))}
-            </>
-          )
+  const content = (
+    <Panel padding={3} className={styles.recordsPanel}>
+      {namesFailed && <Notice tone="warning">{copy.namesFailed}</Notice>}
+      {tab === "standings" ? (
+        !validEntries(standings.entries) ? (
+          <Notice tone="danger">{leagueErrorMessage(corruptResponse(), locale)}</Notice>
+        ) : standings.entries.length === 0 ? (
+          <EmptyState title={copy.noSeason} />
         ) : (
           <>
-            {status.season?.openEnded && (
-              <p className={styles.meta}>{text.preLeagueNoSettlement}</p>
-            )}
-            {pending && <p role="status">{text.loading}</p>}
-            {error != null && (
-              <div className="grid gap-2" role="alert">
-                <p>{leagueErrorMessage(error, locale)}</p>
-                <PixelButton
-                  className={styles.secondary}
-                  disabled={pending || blocked}
-                  onClick={() => void reload(tab)}
-                >
-                  {copy.reload}
-                </PixelButton>
-              </div>
-            )}
-            {tab === "hall" &&
-              hall &&
-              (hall.seasons.length === 0 ? (
-                <p className={styles.empty}>{copy.noHall}</p>
-              ) : (
-                [...hall.seasons]
-                  .sort((a, b) => b.seasonId - a.seasonId)
-                  .map((season, index) => (
-                    <details key={season.seasonId} open={index === 0} className={styles.panel}>
+            <Heading level={3}>
+              {standings.season?.displayName[locale] ?? `${copy.season} ${standings.seasonId}`}
+            </Heading>
+            {standings.entries.map(entry => (
+              <PartyCard
+                key={entry.position}
+                entry={entry}
+                locale={locale}
+                namesReady={namesReady}
+                isMe={
+                  standings.seasonId === me.season?.id &&
+                  entry.acceptSeq !== undefined &&
+                  entry.acceptSeq === me.best?.acceptSeq
+                }
+              />
+            ))}
+          </>
+        )
+      ) : (
+        <>
+          {status.season?.openEnded && (
+            <Text size="small" tone="muted">
+              {text.preLeagueNoSettlement}
+            </Text>
+          )}
+          {pending && <p role="status">{text.loading}</p>}
+          {error != null && (
+            <Notice tone="danger">
+              <p>{leagueErrorMessage(error, locale)}</p>
+              <Button
+                variant="secondary"
+                disabled={pending || blocked}
+                onClick={() => void reload(tab)}
+              >
+                {copy.reload}
+              </Button>
+            </Notice>
+          )}
+          {tab === "hall" &&
+            hall &&
+            (hall.seasons.length === 0 ? (
+              <EmptyState title={copy.noHall} />
+            ) : (
+              [...hall.seasons]
+                .sort((a, b) => b.seasonId - a.seasonId)
+                .map((season, index) => (
+                  <Panel asChild padding={3} tone="plain" key={season.seasonId}>
+                    <details open={index === 0}>
                       <summary className="min-h-11 cursor-pointer content-center font-bold">
                         {copy.season} {season.seasonId}
                       </summary>
@@ -285,45 +259,64 @@ export function RecordsScreen({
                         ))}
                       </div>
                     </details>
-                  ))
-              ))}
-            {tab === "mine" &&
-              mine &&
-              (seasons.length === 0 ? (
-                <p className={styles.empty}>{copy.noRecords}</p>
-              ) : (
-                <table className="w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
-                  <thead>
-                    <tr>
-                      {[copy.season, copy.bestRank, copy.finalRank].map(label => (
-                        <th key={label} scope="col" className="p-2">
-                          {label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {seasons.map(season => (
-                      <tr key={season.seasonId} className="border-t">
-                        <th scope="row" className="p-2">
-                          {season.seasonId === status.season?.id
-                            ? status.season.displayName[locale]
-                            : season.seasonId}
-                        </th>
-                        <td className="p-2">{season.bestRank ?? copy.outside}</td>
-                        <td className="p-2">
-                          {season.seasonId === status.season?.id && status.season.openEnded
-                            ? "—"
-                            : (season.finalRank ?? copy.unsettled)}
-                        </td>
-                      </tr>
+                  </Panel>
+                ))
+            ))}
+          {tab === "mine" &&
+            mine &&
+            (seasons.length === 0 ? (
+              <EmptyState title={copy.noRecords} />
+            ) : (
+              <table className="w-full table-fixed text-left text-sm [overflow-wrap:anywhere]">
+                <thead>
+                  <tr>
+                    {[copy.season, copy.bestRank, copy.finalRank].map(label => (
+                      <th key={label} scope="col" className="p-2">
+                        {label}
+                      </th>
                     ))}
-                  </tbody>
-                </table>
-              ))}
-          </>
-        )}
-      </div>
+                  </tr>
+                </thead>
+                <tbody>
+                  {seasons.map(season => (
+                    <tr key={season.seasonId} className="border-t">
+                      <th scope="row" className="p-2">
+                        {season.seasonId === status.season?.id
+                          ? status.season.displayName[locale]
+                          : season.seasonId}
+                      </th>
+                      <td className="p-2">{season.bestRank ?? copy.outside}</td>
+                      <td className="p-2">
+                        {season.seasonId === status.season?.id && status.season.openEnded
+                          ? "—"
+                          : (season.finalRank ?? copy.unsettled)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ))}
+        </>
+      )}
+    </Panel>
+  );
+  return (
+    <div className={styles.records}>
+      <Heading>{text.records}</Heading>
+      <Tabs
+        value={tab}
+        label={text.records}
+        onValueChange={value => {
+          if (value === "standings" || value === "hall" || value === "mine") setTab(value);
+        }}
+        items={tabs.map(value => ({
+          value,
+          label: copy[value],
+          triggerProps: { id: `${id}-${value}-tab`, "aria-controls": `${id}-${value}-panel` },
+          panelProps: { id: `${id}-${value}-panel`, "aria-labelledby": `${id}-${value}-tab` },
+          content: tab === value ? content : null,
+        }))}
+      />
     </div>
   );
 }

@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import type { PokeLoungeCopy } from "../../../poke-lounge-copy";
 import { PageReloadButton } from "../../../ui/page-reload-button";
-import { PixelButton, PixelPanel } from "../../../ui/poke-lounge-ui-primitives";
+import { Button, Frame, TextField, DialogueBox, Notice } from "../../../ui-kit";
 import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "../../../ui/site-gnb";
 import { getSiteGnbCopy } from "../../../ui/site-gnb-copy";
 import { EntryLanguageSelector } from "./entry-language-selector";
@@ -119,7 +119,7 @@ export function TrainerNameEntry({
   }, [step, copy.locale, router]);
 
   return (
-    <div className={styles.introduction} data-entry-step={step}>
+    <Frame className={styles.introduction} data-entry-step={step}>
       <div className={styles.scene}>
         <div className={styles.horizon} aria-hidden="true" />
         <Image
@@ -134,26 +134,25 @@ export function TrainerNameEntry({
         />
         <span className={styles.guideLabel}>{text.guideTitle}</span>
       </div>
-      <div className={styles.dialogue} aria-live="polite">
-        {step === "league" ? (
-          <>
-            <p>{text.guideLeagueGreeting}</p>
-            <h1>{text.guideLeagueReply}</h1>
-          </>
-        ) : (
-          <>
-            <p>
-              {showForm && chosen === "friends" && league === true
-                ? text.guideFriendsReply
-                : text.guideGreeting}
-            </p>
-            <h1>{step === "purpose" ? text.guidePurposeQuestion : text.guideNameQuestion}</h1>
-          </>
-        )}
-        <span className={styles.advance} aria-hidden="true">
-          ▼
-        </span>
-      </div>
+      <DialogueBox
+        className={styles.dialogue}
+        level={1}
+        lead={
+          step === "league"
+            ? text.guideLeagueGreeting
+            : showForm && chosen === "friends" && league === true
+              ? text.guideFriendsReply
+              : text.guideGreeting
+        }
+        speaker={
+          step === "league"
+            ? text.guideLeagueReply
+            : step === "purpose"
+              ? text.guidePurposeQuestion
+              : text.guideNameQuestion
+        }
+        indicator={<span className={styles.advance}>▼</span>}
+      />
 
       {showForm && step !== "friends" ? (
         <div className={cn(styles.form, !choicesReady && "invisible")} inert={!choicesReady}>
@@ -162,7 +161,7 @@ export function TrainerNameEntry({
               ["friends", text.purposeFriends],
               ["league", text.purposeLeague],
             ].map(([value, label]) => (
-              <PixelButton
+              <Button
                 key={value}
                 className={styles.choice}
                 disabled={pending}
@@ -174,7 +173,7 @@ export function TrainerNameEntry({
               >
                 <span className={styles.cursor} aria-hidden="true" />
                 {label}
-              </PixelButton>
+              </Button>
             ))}
           </div>
         </div>
@@ -185,7 +184,7 @@ export function TrainerNameEntry({
           <div className={styles.nameArea}>
             <div className={styles.names} role="group" aria-label={text.multiplayerNameLabel}>
               {names.map(name => (
-                <PixelButton
+                <Button
                   key={name}
                   selected={mode === "recommended" && displayName === name}
                   aria-pressed={mode === "recommended" && displayName === name}
@@ -199,9 +198,9 @@ export function TrainerNameEntry({
                     {mode === "recommended" && displayName === name ? "▶" : ""}
                   </span>
                   {name}
-                </PixelButton>
+                </Button>
               ))}
-              <PixelButton
+              <Button
                 selected={mode === "custom"}
                 aria-pressed={mode === "custom"}
                 aria-controls="poke-lounge-custom-name"
@@ -217,14 +216,13 @@ export function TrainerNameEntry({
                   {mode === "custom" ? "▶" : ""}
                 </span>
                 {text.customName}
-              </PixelButton>
+              </Button>
             </div>
             {mode === "custom" ? (
               <div id="poke-lounge-custom-name" className={styles.custom}>
-                <label className="sr-only" htmlFor="poke-lounge-multiplayer-display-name">
-                  {text.multiplayerNameLabel}
-                </label>
-                <input
+                <TextField
+                  labelHidden
+                  label={text.multiplayerNameLabel}
                   id="poke-lounge-multiplayer-display-name"
                   type="text"
                   name="nickname"
@@ -252,30 +250,33 @@ export function TrainerNameEntry({
           <p id="poke-lounge-name-hint" className={styles.hint}>
             {text.multiplayerNameDescription}
           </p>
-          <PixelButton
+          <Button
             type="submit"
+            variant="primary"
+            size="large"
             className={styles.submit}
             disabled={pending}
             data-room-entry-profile-submit
           >
             {text.roomSetupStart}
             <ChevronRight size={18} aria-hidden="true" />
-          </PixelButton>
+          </Button>
           {message ? (
-            <p
+            <Notice
+              tone="danger"
               id="poke-lounge-name-message"
               className={styles.message}
               role="alert"
               data-room-entry-message="true"
             >
               {message}
-            </p>
+            </Notice>
           ) : (
             <span id="poke-lounge-name-message" />
           )}
         </form>
       ) : null}
-    </div>
+    </Frame>
   );
 }
 
@@ -283,7 +284,7 @@ export function FanNoticeToast({ text }: { text: string }) {
   if (typeof document === "undefined") return null;
 
   return createPortal(
-    <PixelPanel
+    <Notice
       className={styles.noticeToast}
       role="status"
       aria-live="polite"
@@ -291,7 +292,7 @@ export function FanNoticeToast({ text }: { text: string }) {
       data-poke-lounge-fan-notice="true"
     >
       <p>{text}</p>
-    </PixelPanel>,
+    </Notice>,
     document.body,
   );
 }

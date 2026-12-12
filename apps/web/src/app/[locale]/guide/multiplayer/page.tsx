@@ -4,9 +4,18 @@ import NextLink from "next/link";
 import { ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { Button } from "@/components/ui/button";
+import {
+  ButtonLink,
+  Container,
+  Heading,
+  MediaFrame,
+  Screen,
+  Text,
+} from "@/components/poke-lounge/ui-kit";
+
 import { Link } from "@/i18n/navigation";
-import { routing, type Locale } from "@/i18n/routing";
+import type { Locale } from "@/i18n/routing";
+import { LanguageLinks } from "../../language-links";
 import {
   createPokeLoungeMetadata,
   POKE_LOUNGE_SITE_NAME,
@@ -63,101 +72,99 @@ export default async function MultiplayerGuidePage({ params }: Props) {
   const field = guideCapture("multiplayer", "field", locale);
 
   return (
-    <div className={styles.page}>
+    <Screen className={styles.page} padded={false} dotted={false}>
       <header className={styles.header}>
-        <div className={styles.headerInner}>
+        <Container width="multiplayer" className={styles.headerInner}>
           <Link className={styles.backLink} href="/game">
             <ArrowLeft size={16} aria-hidden="true" />
             {t("back")}
           </Link>
           {/* Reload the root layout so the document language follows the selected locale. */}
-          <nav className={styles.languages} aria-label={game("introLanguages")}>
-            {routing.locales.map(language => (
-              <a
-                key={language}
-                href={`/${language}/guide/multiplayer`}
-                hrefLang={language}
-                aria-current={locale === language ? "page" : undefined}
-              >
-                {game(`introLanguage-${language}`)}
-              </a>
-            ))}
-          </nav>
-        </div>
+          <LanguageLinks
+            locale={locale}
+            label={game("introLanguages")}
+            hrefFor={language => `/${language}/guide/multiplayer`}
+            nameFor={language => game(`introLanguage-${language}`)}
+          />
+        </Container>
       </header>
-      <main className={styles.main}>
-        <div className={styles.hero}>
-          <div>
-            <h1>{t("title")}</h1>
-            <p>{t("summary")}</p>
-            <div className={styles.actions}>
-              <Button asChild className={styles.start}>
-                <Link href="/game/poke-lounge" prefetch={false}>
-                  {t("start")} <ArrowRight size={18} aria-hidden="true" />
-                </Link>
-              </Button>
-              <a className={styles.textLink} href="#lobby">
-                {t("lobby.title")} <ArrowDown size={16} aria-hidden="true" />
-              </a>
+      <Container width="multiplayer" className={styles.main} asChild>
+        <main>
+          <div className={styles.hero}>
+            <div>
+              <Heading level={1}>{t("title")}</Heading>
+              <Text>{t("summary")}</Text>
+              <div className={styles.actions}>
+                <ButtonLink asChild size="large" variant="primary">
+                  <Link href="/game/poke-lounge" prefetch={false}>
+                    {t("start")} <ArrowRight size={18} aria-hidden="true" />
+                  </Link>
+                </ButtonLink>
+                <a className={styles.textLink} href="#lobby">
+                  {t("lobby.title")} <ArrowDown size={16} aria-hidden="true" />
+                </a>
+              </div>
             </div>
+            <MediaFrame className={styles.capture}>
+              <Image
+                src={field ?? `${assetPath}/field.webp`}
+                alt={t("images.field")}
+                width={480}
+                height={360}
+                loading="eager"
+                unoptimized
+              />
+            </MediaFrame>
           </div>
-          <figure className={styles.capture}>
-            <Image
-              src={field ?? `${assetPath}/field.webp`}
-              alt={t("images.field")}
-              width={480}
-              height={360}
-              loading="eager"
-              unoptimized
-            />
-          </figure>
-        </div>
-        <div className={styles.sections}>
-          {sections.map(section => (
-            <section
-              className={styles.section}
-              id={section.id}
-              key={section.id}
-              aria-labelledby={`${section.id}-title`}
-            >
-              <div className={styles.copy}>
-                <h2 id={`${section.id}-title`}>{t(`${section.id}.title`)}</h2>
-                <p>{t(`${section.id}.description`)}</p>
-                {section.id === "lobby" && (
-                  <ul>
-                    <li>{t("lobby.participants")}</li>
-                    <li>{t("lobby.aiFill")}</li>
-                    <li>{t("lobby.exploreTime")}</li>
-                  </ul>
-                )}
-              </div>
-              <div className={styles.media}>
-                {section.images.map(capture => {
-                  const localized = guideCapture("multiplayer", capture.id, locale);
-                  return (
-                    <figure key={capture.id} className={styles.capture}>
-                      <Image
-                        src={localized ?? `${assetPath}/${capture.id}.webp`}
-                        alt={t(`images.${capture.id}`)}
-                        width={localized?.width ?? capture.width}
-                        height={localized?.height ?? capture.height}
-                        unoptimized
-                      />
-                    </figure>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-        </div>
-        <footer className={styles.footer}>
-          <Button asChild variant="outline" className={styles.secondary}>
-            <NextLink href={`/${locale}/guide/league`} prefetch={false}>
-              {t("league")} <ArrowRight size={16} aria-hidden="true" />
-            </NextLink>
-          </Button>
-        </footer>
-      </main>
-    </div>
+          <div className={styles.sections}>
+            {sections.map(section => (
+              <section
+                className={styles.section}
+                id={section.id}
+                key={section.id}
+                aria-labelledby={`${section.id}-title`}
+              >
+                <div className={styles.copy}>
+                  <Heading level={2} id={`${section.id}-title`}>
+                    {t(`${section.id}.title`)}
+                  </Heading>
+                  <Text>{t(`${section.id}.description`)}</Text>
+                  {section.id === "lobby" && (
+                    <ul>
+                      <li>{t("lobby.participants")}</li>
+                      <li>{t("lobby.aiFill")}</li>
+                      <li>{t("lobby.exploreTime")}</li>
+                    </ul>
+                  )}
+                </div>
+                <div className={styles.media}>
+                  {section.images.map(capture => {
+                    const localized = guideCapture("multiplayer", capture.id, locale);
+                    return (
+                      <MediaFrame key={capture.id} className={styles.capture}>
+                        <Image
+                          src={localized ?? `${assetPath}/${capture.id}.webp`}
+                          alt={t(`images.${capture.id}`)}
+                          width={localized?.width ?? capture.width}
+                          height={localized?.height ?? capture.height}
+                          unoptimized
+                        />
+                      </MediaFrame>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+          <footer className={styles.footer}>
+            <ButtonLink asChild size="large">
+              <NextLink href={`/${locale}/guide/league`} prefetch={false}>
+                {t("league")} <ArrowRight size={16} aria-hidden="true" />
+              </NextLink>
+            </ButtonLink>
+          </footer>
+        </main>
+      </Container>
+    </Screen>
   );
 }

@@ -2,16 +2,7 @@
 
 import { useRef, useState } from "react";
 import { DiscordAccountButton } from "@/components/poke-lounge/ui/discord-account-button";
-import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Button, Notice, Overlay, Panel, Text, TextField } from "@/components/poke-lounge/ui-kit";
 import type { AccountSession } from "@/components/poke-lounge/runtime/game/network/account-session";
 import { startGuest, resumeGuest } from "../api/league";
 import { LeagueApiError } from "../api/core";
@@ -68,115 +59,103 @@ export function LeagueGuestLoginPanel({
   }
 
   return (
-    <div className={styles.panel}>
+    <Panel className={styles.login} padding={4}>
       {guestAllowed && (
         <>
-          <PixelButton
+          <Button
             type="button"
-            className={styles.primary}
+            variant="primary"
+            size="large"
             disabled={pending}
             onClick={() => void login(false)}
           >
             {pending ? text.guestStarting : text.guestStart}
-          </PixelButton>
-          {error !== null && (
-            <p role="alert" className={styles.message}>
-              {leagueErrorMessage(error, locale)}
-            </p>
-          )}
-          <Dialog open={resumeOpen} onOpenChange={setResumeOpen}>
-            <DialogTrigger asChild>
-              <PixelButton type="button" className={styles.secondary} disabled={pending}>
+          </Button>
+          {error !== null && <Notice tone="danger">{leagueErrorMessage(error, locale)}</Notice>}
+          <Overlay
+            open={resumeOpen}
+            onOpenChange={setResumeOpen}
+            title={text.guestResumeInput}
+            description={<span id="league-resume-help">{text.guestResumeHelp}</span>}
+            trigger={
+              <Button size="large" disabled={pending}>
                 {text.guestResumeInput}
-              </PixelButton>
-            </DialogTrigger>
-            <DialogContent
-              className={`${styles.dialog} ${styles.entryDialog}`}
-              showCloseButton={false}
-              onOpenAutoFocus={event => {
+              </Button>
+            }
+            closeAction={<Button>{text.close}</Button>}
+            className={styles.entryDialog}
+            onOpenAutoFocus={event => {
+              event.preventDefault();
+              codeInput.current?.focus();
+            }}
+          >
+            <form
+              method="post"
+              className={styles.modalForm}
+              onSubmit={event => {
                 event.preventDefault();
-                codeInput.current?.focus();
+                void login(true);
               }}
             >
-              <DialogHeader>
-                <DialogTitle>{text.guestResumeInput}</DialogTitle>
-                <DialogDescription id="league-resume-help">
-                  {text.guestResumeHelp}
-                </DialogDescription>
-              </DialogHeader>
-              <form
-                method="post"
-                className={styles.modalForm}
-                onSubmit={event => {
-                  event.preventDefault();
-                  void login(true);
+              <TextField
+                label={text.guestCodeLabel}
+                ref={codeInput}
+                id="league-resume-code"
+                name="code"
+                type="text"
+                value={code}
+                onChange={event => {
+                  setCode(event.target.value);
+                  setResumeError(null);
                 }}
-              >
-                <div className={styles.field}>
-                  <label htmlFor="league-resume-code">{text.guestCodeLabel}</label>
-                  <input
-                    ref={codeInput}
-                    id="league-resume-code"
-                    name="code"
-                    type="text"
-                    value={code}
-                    onChange={event => {
-                      setCode(event.target.value);
-                      setResumeError(null);
-                    }}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    enterKeyHint="go"
-                    maxLength={256}
-                    required
-                    readOnly={pending}
-                    aria-invalid={invalidCode || undefined}
-                    aria-describedby={`league-resume-help${resumeError !== null ? " league-resume-error" : ""}`}
-                  />
-                </div>
-                {resumeError !== null && (
-                  <p id="league-resume-error" role="alert" className={styles.message}>
-                    {leagueErrorMessage(resumeError, locale)}
-                  </p>
-                )}
-                <PixelButton type="submit" className={styles.primary} disabled={pending}>
-                  {pending ? text.loading : text.guestResumeSubmit}
-                </PixelButton>
-              </form>
-              <DialogClose asChild>
-                <PixelButton type="button" className={styles.secondary}>
-                  {text.close}
-                </PixelButton>
-              </DialogClose>
-            </DialogContent>
-          </Dialog>
+                autoComplete="off"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                maxLength={256}
+                required
+                readOnly={pending}
+                aria-invalid={invalidCode || undefined}
+                aria-describedby={`league-resume-help${resumeError !== null ? " league-resume-error" : ""}`}
+              />
+              {resumeError !== null && (
+                <Notice id="league-resume-error" tone="danger">
+                  {leagueErrorMessage(resumeError, locale)}
+                </Notice>
+              )}
+              <Button type="submit" variant="primary" size="large" disabled={pending}>
+                {pending ? text.loading : text.guestResumeSubmit}
+              </Button>
+            </form>
+          </Overlay>
         </>
       )}
       <DiscordAccountButton locale={locale} compact initialSession={account} />
       <div className={styles.loginSummary}>
-        {guestAllowed && <p className={styles.meta}>{text.guestSummary}</p>}
-        <Dialog>
-          <DialogTrigger asChild>
-            <button type="button" className={styles.details}>
+        {guestAllowed && (
+          <Text size="small" tone="muted">
+            {text.guestSummary}
+          </Text>
+        )}
+        <Overlay
+          placement="bottom"
+          title={text.loginInfo}
+          description={guideText.discordWhy}
+          trigger={
+            <Button variant="link" size="small">
               {text.details}
-            </button>
-          </DialogTrigger>
-          <DialogContent className={styles.dialog} showCloseButton={false}>
-            <DialogHeader>
-              <DialogTitle>{text.loginInfo}</DialogTitle>
-              <DialogDescription>{guideText.discordWhy}</DialogDescription>
-            </DialogHeader>
-            {guestAllowed && <p className={styles.meta}>{text.guestNotice}</p>}
-            <DialogClose asChild>
-              <PixelButton type="button" className={styles.secondary}>
-                {text.close}
-              </PixelButton>
-            </DialogClose>
-          </DialogContent>
-        </Dialog>
+            </Button>
+          }
+          closeAction={<Button>{text.close}</Button>}
+        >
+          {guestAllowed && (
+            <Text size="small" tone="muted">
+              {text.guestNotice}
+            </Text>
+          )}
+        </Overlay>
       </div>
-    </div>
+    </Panel>
   );
 }
