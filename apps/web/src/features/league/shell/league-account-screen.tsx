@@ -7,19 +7,7 @@ import {
 } from "@/components/poke-lounge/runtime/game/network/account-session";
 import { getAccountLogoutCopy } from "@/components/poke-lounge/ui/account-logout-copy";
 import { DiscordAccountButton } from "@/components/poke-lounge/ui/discord-account-button";
-import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
-import styles from "./league-frame.module.css";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { Button, Heading, Text, ConfirmDialog, Notice } from "@/components/poke-lounge/ui-kit";
 import type { LeagueLocale } from "../contract";
 import { getLeagueCopy } from "./copy";
 import { GuestResumeCode } from "../guest/guest-resume-code";
@@ -67,57 +55,38 @@ export function LeagueAccountScreen({
 
   return (
     <>
-      <h2 className={styles.panelTitle}>{text.account}</h2>
-      <p className={styles.meta}>
+      <Heading>{text.account}</Heading>
+      <Text tone="muted">
         {displayName}
         {isGuest && ` · ${text.guest}`}
-      </p>
+      </Text>
       {isGuest && guestAllowed && (
         <>
-          <p className={styles.meta}>{text.guestAccountNotice}</p>
+          <Text tone="muted">{text.guestAccountNotice}</Text>
           <GuestResumeCode locale={locale} hasResumeCode={hasResumeCode} />
-          <p className={styles.meta}>{text.guestDiscordNotice}</p>
+          <Text tone="muted">{text.guestDiscordNotice}</Text>
           <DiscordAccountButton locale={locale} compact />
         </>
       )}
-      {failed && (
-        <p role="alert" className={styles.message}>
-          {text.logoutFailed}
-        </p>
-      )}
-      <AlertDialog
+      {failed && <Notice tone="danger">{text.logoutFailed}</Notice>}
+      <ConfirmDialog
         open={confirmOpen}
         onOpenChange={open => {
           if (!inFlight.current) setConfirmOpen(open);
         }}
+        placement="bottom"
+        danger
+        title={logoutText.title}
+        description={logoutText.description}
+        confirmLabel={text.logout}
+        cancelLabel={text.cancel}
+        trigger={<Button disabled={pending}>{text.logout}</Button>}
+        pending={pending}
+        closeOnConfirm={false}
+        onConfirm={logout}
       >
-        <AlertDialogTrigger asChild>
-          <PixelButton className={styles.secondary} disabled={pending}>
-            {text.logout}
-          </PixelButton>
-        </AlertDialogTrigger>
-        <AlertDialogContent className={styles.dialog}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{logoutText.title}</AlertDialogTitle>
-            <AlertDialogDescription>{logoutText.description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {pending && <p role="status">{text.loggingOut}</p>}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{text.cancel}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              className={styles.danger}
-              disabled={pending}
-              onClick={event => {
-                event.preventDefault();
-                void logout();
-              }}
-            >
-              {text.logout}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        {pending && <Text role="status">{text.loggingOut}</Text>}
+      </ConfirmDialog>
     </>
   );
 }

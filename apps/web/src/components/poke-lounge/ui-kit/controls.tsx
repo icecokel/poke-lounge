@@ -136,9 +136,13 @@ export function Checkbox({ label, ...props }: ToggleProps) {
     </label>
   );
 }
-export function Switch({ label, ...props }: ToggleProps) {
+export function Switch({
+  label,
+  labelClassName,
+  ...props
+}: ToggleProps & { labelClassName?: string }) {
   return (
-    <label className={s.check}>
+    <label className={[s.check, labelClassName].filter(Boolean).join(" ")}>
       <input type="checkbox" role="switch" {...props} />
       <span aria-hidden />
       {label}

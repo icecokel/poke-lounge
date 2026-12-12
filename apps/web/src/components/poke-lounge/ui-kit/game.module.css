@@ -52,3 +52,18 @@
   filter: grayscale(1);
   opacity: 0.58;
 }
+
+/* 기존 트레이너 카드의 정수 배율과 두 번째 줄의 반 칸 들여쓰기를 보존한다. */
+.medals[data-staggered] {
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(2, calc(37px * var(--scale)));
+  align-content: space-evenly;
+  height: calc(108px * var(--scale) + 4px);
+  padding: 0 calc(4px * var(--scale));
+  gap: 0;
+  background: var(--pl-color-johto-deep);
+}
+.medals[data-staggered] [data-earned="false"] {
+  opacity: 0.7;
+  filter: grayscale(1) contrast(0.75) brightness(1.15);
+}

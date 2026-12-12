@@ -29,6 +29,7 @@ export function Overlay({
   description,
   children,
   closeLabel,
+  closeAction,
   bodyClassName,
   placement = "center",
   container,
@@ -40,6 +41,7 @@ export function Overlay({
 }: DialogProps &
   Content<ComponentProps<typeof Dialog.Content>> & {
     closeLabel?: string;
+    closeAction?: ReactElement;
     bodyClassName?: string;
   }) {
   return (
@@ -66,6 +68,7 @@ export function Overlay({
               <Dialog.Description className={s.description}>{description}</Dialog.Description>
             )}
             {children}
+            {closeAction && <Dialog.Close asChild>{closeAction}</Dialog.Close>}
           </Stack>
         </Dialog.Content>
       </Dialog.Portal>
@@ -80,6 +83,8 @@ type ConfirmProps = DialogProps &
     cancelLabel: string;
     danger?: boolean;
     pending?: boolean;
+    confirmDisabled?: boolean;
+    closeOnConfirm?: boolean;
     onConfirm: () => void | boolean | Promise<void | boolean>;
     onConfirmError?: (error: unknown) => void;
     onCancel?: () => void;
@@ -95,6 +100,8 @@ export function ConfirmDialog({
   cancelLabel,
   danger = false,
   pending = false,
+  confirmDisabled = false,
+  closeOnConfirm = true,
   onConfirm,
   onConfirmError,
   onCancel,
@@ -113,12 +120,12 @@ export function ConfirmDialog({
     onOpenChange?.(next);
   }
   async function confirm() {
-    if (pending || inFlight.current) return;
+    if (pending || confirmDisabled || inFlight.current) return;
     inFlight.current = true;
     setSubmitting(true);
     try {
       // 실패 메시지는 호출 화면에서 표시하고 false를 반환하면 창을 유지한다.
-      if ((await onConfirm()) !== false) changeOpen(false);
+      if ((await onConfirm()) !== false && closeOnConfirm) changeOpen(false);
     } catch (error) {
       if (onConfirmError) onConfirmError(error);
       else console.error(error);
@@ -159,6 +166,7 @@ export function ConfirmDialog({
                 <Button
                   variant={danger ? "danger" : "primary"}
                   busy={busy}
+                  disabled={confirmDisabled}
                   onClick={event => {
                     event.preventDefault();
                     void confirm();

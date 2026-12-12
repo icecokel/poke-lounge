@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Send } from "lucide-react";
-import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
+import { Button } from "@/components/poke-lounge/ui-kit";
+
 import type { LeagueLocale } from "../contract";
 import { getLeagueCopy, leagueText } from "./copy";
 import styles from "./league-frame.module.css";
@@ -56,15 +57,16 @@ export function ChallengeLetter({ locale, sender }: { locale: LeagueLocale; send
 
   return (
     <>
-      <PixelButton
+      <Button
         type="button"
+        size="small"
         className={styles.invite}
         aria-label={`${copy.inviteFriend} · ${copy.sendChallenge}`}
         onClick={() => void send()}
       >
         <Send size={14} aria-hidden="true" />
         {copy.sendChallenge}
-      </PixelButton>
+      </Button>
       <p
         role="status"
         className={`${styles.meta} ${styles.challengeStatus} select-text [overflow-wrap:anywhere] empty:sr-only`}

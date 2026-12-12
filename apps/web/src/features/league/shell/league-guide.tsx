@@ -1,3 +1,4 @@
+import { DialogueBox } from "@/components/poke-lounge/ui-kit";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import type { LeagueLocale } from "../contract";
@@ -30,12 +31,12 @@ export function LeagueGuideScene({ locale }: { locale: LeagueLocale }) {
 /** The dialogue changes while the front desk scene stays mounted. */
 export function LeagueGuide({ lead, line }: { lead?: ReactNode; line: ReactNode }) {
   return (
-    <div className={`${entry.dialogue} ${styles.dialogue}`} aria-live="polite">
-      {lead ? <p>{lead}</p> : null}
-      <h2>{line}</h2>
-      <span className={entry.advance} aria-hidden="true">
-        ▼
-      </span>
-    </div>
+    <DialogueBox
+      className={styles.dialogue}
+      lead={lead}
+      speaker={line}
+      level={2}
+      indicator={<span className={entry.advance}>▼</span>}
+    />
   );
 }

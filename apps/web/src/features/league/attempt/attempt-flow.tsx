@@ -1,18 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ConfirmDialog, Notice, Inline } from "@/components/poke-lounge/ui-kit";
+
 import { useSiteGnb } from "@/components/poke-lounge/ui/site-gnb";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+
 import { LEAGUE_MATCH_RULES, measureLeagueMatch } from "@poke-lounge/battle/league/match";
 import { sameLeagueEngine } from "../test-mode/engine";
 import { leagueHash } from "@poke-lounge/battle/league/hash";
@@ -331,7 +323,7 @@ export function AttemptFlow({
     (error.retryable || error.code === "OUTCOME_UNKNOWN" || error.status === 429);
   return (
     <div className="grid gap-4">
-      {notice && <p role="status">{notice}</p>}
+      {notice && <Notice>{notice}</Notice>}
       {phase === "battle" && !mismatchedHash && init && opponent && (
         <LeagueJudgedBattle
           key={`${attempt.id}:${current!.index}:${restart}`}
@@ -362,10 +354,10 @@ export function AttemptFlow({
       )}
       {phase === "loading" && <p role="status">{text.loading}</p>}
       {error != null && phase !== "submitting" && (
-        <p role="alert">{leagueErrorMessage(error, locale)}</p>
+        <Notice tone="danger">{leagueErrorMessage(error, locale)}</Notice>
       )}
       {phase === "error" && (
-        <div className="flex flex-wrap gap-3">
+        <Inline gap={3}>
           {pending && canResubmit && (
             <Button disabled={blocked} onClick={() => void send(pending)}>
               {leagueText(locale, "다시 제출", "Resubmit", "再送信")}
@@ -392,7 +384,7 @@ export function AttemptFlow({
               {leagueText(locale, "다시 불러오기", "Reload challenge", "挑戦を再読み込み")}
             </Button>
           )}
-          <Button variant="outline" disabled={blocked} onClick={() => onHome()}>
+          <Button variant="secondary" disabled={blocked} onClick={() => onHome()}>
             {leagueText(locale, "나중에 이어 하기", "Resume later", "後で再開")}
           </Button>
           {error instanceof LeagueApiError && error.code === "LEAGUE_ENGINE_VERSION_MISMATCH" && (
@@ -404,7 +396,7 @@ export function AttemptFlow({
             errorText={leagueErrorLabel(error, locale)}
             className="basis-full text-left text-xs font-bold underline underline-offset-4 opacity-80 hover:opacity-100"
           />
-        </div>
+        </Inline>
       )}
       {phase === "result" && response && (
         <MatchResult
@@ -451,46 +443,35 @@ export function AttemptFlow({
           <Button onClick={() => onHome()}>{text.home}</Button>
         </>
       )}
-      <AlertDialog
+      <ConfirmDialog
         open={confirmForfeit}
         onOpenChange={open => {
           if (!forfeiting) setConfirmForfeit(open);
         }}
+        danger
+        title={leagueText(
+          locale,
+          "도전을 포기할까요?",
+          "Forfeit this challenge?",
+          "挑戦をあきらめますか？",
+        )}
+        description={leagueText(
+          locale,
+          "기록 없이 도전을 끝냅니다. 배지와 성장은 유지되며 재입장 제한은 계속 적용됩니다.",
+          "End without a record. You keep your badges and training progress, and the re-entry wait still applies.",
+          "記録なしで挑戦を終了します。バッジと育成の進行はそのままで、再入場までの待ち時間は続きます。",
+        )}
+        cancelLabel={text.cancel}
+        confirmLabel={forfeiting ? text.loading : text.confirm}
+        pending={forfeiting}
+        confirmDisabled={blocked}
+        closeOnConfirm={false}
+        onConfirm={forfeit}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {leagueText(
-                locale,
-                "도전을 포기할까요?",
-                "Forfeit this challenge?",
-                "挑戦をあきらめますか？",
-              )}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {leagueText(
-                locale,
-                "기록 없이 도전을 끝냅니다. 배지와 성장은 유지되며 재입장 제한은 계속 적용됩니다.",
-                "End without a record. You keep your badges and training progress, and the re-entry wait still applies.",
-                "記録なしで挑戦を終了します。バッジと育成の進行はそのままで、再入場までの待ち時間は続きます。",
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {error != null && <p role="alert">{leagueErrorMessage(error, locale, forfeiting)}</p>}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={forfeiting}>{text.cancel}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={forfeiting || blocked}
-              onClick={event => {
-                event.preventDefault();
-                void forfeit();
-              }}
-            >
-              {forfeiting ? text.loading : text.confirm}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        {error != null && (
+          <Notice tone="danger">{leagueErrorMessage(error, locale, forfeiting)}</Notice>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

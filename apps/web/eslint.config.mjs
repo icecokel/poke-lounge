@@ -28,7 +28,7 @@ function scriptPatterns(paths) {
     .filter(path => !path.endsWith(".css"))
     .map(path => {
       const pattern = path.replace("[locale]", "[[]locale[]]");
-      return pattern.endsWith(".tsx") ? pattern : pattern + "/**/*.{js,jsx,ts,tsx}";
+      return /\.[jt]sx?$/.test(pattern) ? pattern : pattern + "/**/*.{js,jsx,ts,tsx}";
     });
 }
 

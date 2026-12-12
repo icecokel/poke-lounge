@@ -6,12 +6,32 @@
   padding: max(12px, calc(env(safe-area-inset-top, 0px) - var(--site-gnb-height, 0px)))
     max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
     max(12px, env(safe-area-inset-left));
-  background: var(--rom-screen-background, var(--pl-color-ink));
+  background: var(--color-canvas);
 }
 
 .frame {
-  composes: frame from "../../../components/poke-lounge/ui/room-menu.module.css";
-  /* Re-tone shadcn pieces used deeper in league screens to the game palette. */
+  width: 100%;
+  max-width: 456px;
+  display: flex;
+  min-height: calc(100dvh - 24px - var(--site-gnb-height, 0px));
+  flex-direction: column;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  margin: 0 auto;
+  overflow: hidden;
+  color: var(--color-ink);
+  font: var(--pl-kit-regular)/1.5 var(--pl-kit-body);
+}
+
+/* 전투와 필드는 기존 배경과 하위 컨트롤의 색·글꼴을 유지한다. */
+.page:has(.judgedBattle, [data-poke-lounge-mobile-shell]) {
+  background: var(--rom-screen-background, var(--pl-color-ink));
+}
+
+.frame:has(.judgedBattle, [data-poke-lounge-mobile-shell]) {
+  font: inherit;
+  font-family: var(--pl-font-game);
+  color: var(--pl-color-ink);
   --background: var(--pl-color-surface-raised);
   --foreground: var(--pl-color-ink);
   --card: var(--pl-color-surface-raised);
@@ -29,20 +49,7 @@
   --border: var(--pl-color-shadow);
   --input: var(--pl-color-ink);
   --ring: var(--pl-color-focus);
-
-  width: 100%;
-  max-width: 456px;
-  display: flex;
-  min-height: calc(100dvh - 24px - var(--site-gnb-height, 0px));
-  flex-direction: column;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-  margin: 0 auto;
-  overflow: hidden;
-  color: var(--pl-color-ink);
-  font-family: var(--pl-font-game);
 }
-
 .frame:has([data-league-screen-wide="true"]) {
   max-width: 896px;
 }
@@ -53,6 +60,7 @@
 }
 
 .body {
+  min-width: 0;
   position: relative;
   display: flex;
   flex: 1;
@@ -62,6 +70,8 @@
 }
 
 .content {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   align-content: start;
   flex: 1;
@@ -96,61 +106,55 @@
 }
 
 .dialogue {
+  position: relative;
   margin: 0 14px;
 }
 .dialogue h2 {
+  padding-inline-end: 12px;
   margin: 0;
   font-size: 20px;
   font-weight: 900;
   line-height: 1.5;
   letter-spacing: -0.04em;
 }
-/* Loading says one line and the login greeting two; keep the panel below in place. */
+.dialogue:lang(ja),
+.content:lang(ja):not(:has(.judgedBattle)) {
+  word-break: normal;
+  line-break: strict;
+}
+.dialogue h2:lang(ja) {
+  text-wrap: balance;
+}
+/* 불러오기와 접수 안내 사이에 아래 패널이 움직이지 않도록 두 줄을 확보한다. */
 .reception > .dialogue h2 {
   min-height: 2lh;
 }
 
-/* Pixel panel for league information blocks. */
+.contentPanel,
+.login,
 .panel {
-  composes: panel from "../../../components/poke-lounge/ui/room-menu.module.css";
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
+}
+.contentPanel h2 {
+  font-size: 16px;
+}
+/* 운영 계정 입력은 전용 폼으로 남긴다. */
+.panel {
   padding: 12px;
+  border: var(--pl-kit-border);
+  border-radius: 12px;
+  background: var(--color-paper);
 }
-
 .panelTitle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
-  font-size: 15px;
-  font-weight: 900;
+  font: bold 16px/1.45 var(--pl-kit-pixel);
 }
-
-.tag {
-  display: inline-flex;
-  align-items: center;
-  min-height: 22px;
-  padding: 0 8px;
-  border: 2px solid var(--pl-color-ink);
-  border-radius: 999px;
-  background: var(--pl-color-johto);
-  color: var(--pl-color-surface-raised);
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.02em;
-}
-
-.tag[data-tone="muted"] {
-  background: var(--pl-color-surface-muted);
-  color: var(--pl-color-ink);
-}
-
 .meta {
   margin: 0;
-  color: var(--pl-color-ink-muted);
-  font-size: 12px;
+  color: var(--color-ink-muted);
+  font-size: var(--pl-kit-small);
   font-weight: 700;
   line-height: 1.6;
 }
@@ -163,78 +167,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The HG trainer card's eight leaders' face cards, each with its
-   badge on the bottom-right corner, staggered across the card. Sizes are original pixels
-   times --scale, a whole number, so nothing blurs. */
-.badgeCase {
-  container-type: inline-size;
-}
-
-.badgeBand {
-  --scale: 1;
-  border: 2px solid var(--pl-color-ink);
-  border-radius: 4px;
-  background: var(--pl-color-johto-deep);
-  image-rendering: pixelated;
-}
-
-@container (min-width: 440px) {
-  .badgeBand {
-    --scale: 2;
-  }
-}
-
-.badgeBoard {
-  height: calc(108px * var(--scale));
-}
-
-.badgeBoard img {
-  position: absolute;
-  display: block;
-  max-width: none;
-  image-rendering: pixelated;
-  user-select: none;
-}
-
-.badges {
-  display: grid;
-  grid-template-columns: repeat(9, 1fr);
-  grid-template-rows: repeat(2, calc(37px * var(--scale)));
-  align-content: space-evenly;
-  height: 100%;
-  margin: 0;
-  padding: 0 calc(4px * var(--scale));
-  list-style: none;
-}
-
-/* Each slot spans two of nine half-columns; the bottom row starts half a slot later. */
-.badgeSlot {
-  position: relative;
-  justify-self: center;
-  width: calc(53px * var(--scale));
-}
-
-.face {
-  top: 0;
-  left: 0;
-  width: calc(42px * var(--scale));
-  height: calc(36px * var(--scale));
-}
-
-/* The badge sprite sits on the card's bottom-right corner, as on the original page. */
-.badge {
-  top: calc(13px * var(--scale));
-  left: calc(29px * var(--scale));
-  width: calc(24px * var(--scale));
-  height: calc(24px * var(--scale));
-}
-
-/* Not yet earned: face and badge in light grey, slightly faded. */
-.badgeSlot[data-earned="false"] {
-  opacity: 0.7;
-  filter: grayscale(1) contrast(0.75) brightness(1.15);
-}
-
 .challengeStatus {
   grid-column: 1 / -1;
   margin: 0;
@@ -245,12 +177,17 @@
   gap: 10px;
 }
 
-/* League button and the invite side by side, 7:3. */
+/* 좁은 화면에서도 도전장 문구의 단어가 갈라지지 않도록 한다. */
 .actionRow {
   display: grid;
-  grid-template-columns: 7fr 3fr;
+  grid-template-columns: minmax(0, 7fr) minmax(116px, 3fr);
   gap: 10px;
   align-items: stretch;
+}
+
+.actionRow .actions > button {
+  padding-inline: 8px;
+  text-wrap: balance;
 }
 
 .invite.invite {
@@ -263,70 +200,48 @@
   line-height: 1.2;
   text-align: center;
   white-space: normal;
+  text-wrap: balance;
 }
 
-.primary.primary,
-.secondary.secondary {
-  justify-content: space-between;
+@media (max-width: 359px) {
+  .actionRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.agentLogin .primary {
   min-height: 50px;
   padding: 10px 14px;
-  font-family: inherit;
-  font-size: 15px;
 }
-
-.primary.primary:enabled {
-  background: var(--pl-color-gold);
+.agentLogin .primary:enabled {
+  background: var(--color-gold);
 }
-
-.small.small {
-  min-height: 44px;
-  padding: 4px 10px;
-  font-family: inherit;
-  font-size: 12px;
-}
-
 .hint {
   margin: 0;
-  color: var(--pl-color-ink-muted);
-  font-size: 11px;
+  color: var(--color-ink-muted);
+  font-size: var(--pl-kit-small);
   font-weight: 700;
   line-height: 1.6;
 }
 
-.standings {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.standings .standing {
+  gap: 10px;
 }
-
-.standing {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px 10px;
-  align-items: center;
-  padding: 8px 10px;
-  border: 2px solid var(--pl-color-ink);
-  border-radius: 4px;
-  background: var(--pl-color-surface-raised);
-}
-
 .rank {
   display: grid;
   grid-row: span 2;
   width: 30px;
   height: 30px;
   place-items: center;
-  border: 2px solid var(--pl-color-ink);
+  border: 2px solid var(--color-ink);
   border-radius: 50%;
-  background: var(--pl-color-surface-muted);
+  background: var(--color-soft);
   font-size: 13px;
   font-weight: 900;
 }
 
 .standing[data-position="1"] .rank {
-  background: var(--pl-color-gold);
+  background: var(--color-gold);
 }
 
 .standingName {
@@ -340,8 +255,8 @@
 }
 
 .standingName small {
-  color: var(--pl-color-ink-muted);
-  font-size: 11px;
+  color: var(--color-ink-muted);
+  font-size: var(--pl-kit-small);
   font-weight: 800;
 }
 
@@ -358,12 +273,6 @@
   image-rendering: pixelated;
 }
 
-.starters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
 .field {
   display: grid;
   gap: 8px;
@@ -376,17 +285,17 @@
   width: 100%;
   min-height: 50px;
   padding: 10px 12px;
-  border: 2px solid var(--pl-color-ink);
+  border: 2px solid var(--color-ink);
   border-radius: 4px;
-  background: var(--pl-color-surface-raised);
-  color: var(--pl-color-ink);
+  background: var(--color-paper);
+  color: var(--color-ink);
   font: inherit;
   font-size: 16px;
 }
 
 .field input:focus-visible,
 .field select:focus-visible {
-  outline: 3px solid var(--pl-color-focus);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -421,7 +330,7 @@
   translate: -50% -50%;
 }
 
-.field input.resumeCode {
+input.resumeCode.resumeCode {
   font-family: monospace;
   font-size: clamp(1rem, 4vw, 1.75rem);
   font-weight: 900;
@@ -431,8 +340,8 @@
 
 .message {
   margin: 0;
-  color: var(--pl-color-danger);
-  font-size: 12px;
+  color: var(--color-danger);
+  font-size: var(--pl-kit-small);
   font-weight: 800;
 }
 
@@ -452,44 +361,16 @@
   }
 }
 
-.content:has([role="tablist"]) {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
 .records {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 .recordsPanel {
   display: grid;
-  flex: 1;
   min-width: 0;
-  align-content: start;
   gap: 12px;
-}
-.empty {
-  display: grid;
-  min-height: 180px;
-  height: 100%;
-  place-items: center;
-  text-align: center;
-}
-.dialog {
-  composes: dialog from "../../../components/poke-lounge/ui/game-dialog.module.css";
-}
-/* Centre the sheet by its edges instead of left:50% + translate + width:100vw: when 100vw
-   resolves wider than the visible viewport the sheet overflowed both sides and clipped text. */
-.dialog.dialog {
-  right: 0 !important;
-  left: 0 !important;
-  width: auto !important;
-  max-width: min(480px, 100%) !important;
-  margin-inline: auto;
-  translate: none !important;
+  grid-template-columns: minmax(0, 1fr);
 }
 /* Landscape phone layouts also need a phone-landscape width: an open on-screen keyboard
    leaves a portrait phone shorter than it is wide, which alone would match "landscape". */
@@ -536,7 +417,7 @@
   flex-direction: column;
 }
 
-.content:has(.agentLogin) > .panel:not(.agentLogin),
+.content:has(.agentLogin) > .login,
 .body:has(.agentLogin) > .scene,
 .body:has(.agentLogin) > .dialogue {
   display: none;
@@ -564,10 +445,6 @@
   }
 }
 
-.recordsPanel:has(> .empty) {
-  align-content: stretch;
-}
-
 .menuIntro {
   display: grid;
   gap: 6px;
@@ -582,12 +459,7 @@
   gap: 14px;
 }
 
-.menuFooter.menuFooter {
-  margin-top: 4px;
-}
-
 .nicknameForm {
-  composes: panel;
   display: flex;
   /* The form is also the frame's .content, which grows; the card should hug its fields. */
   flex: 0 0 auto;
@@ -599,32 +471,6 @@
    a tall empty gap on phones. */
 .nicknameForm > button {
   margin-top: 4px;
-}
-
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  border-bottom: 2px solid #17231c;
-}
-
-.tabs > button {
-  border: 0;
-  border-bottom: 4px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  white-space: normal;
-}
-
-.tabs > button[aria-selected="true"] {
-  border-bottom-color: #ef5350;
-  background: var(--pl-color-gold-soft);
-  box-shadow: none;
-}
-
-.danger {
-  composes: danger from "../../../components/poke-lounge/ui/game-dialog.module.css";
 }
 
 @media (max-height: 700px) {
@@ -678,15 +524,14 @@
     align-self: end;
   }
   .agentLogin > p {
-    font-size: 11px;
+    font-size: var(--pl-kit-small);
   }
   .nicknameForm {
     display: grid;
     grid-template-columns: 1fr 1fr;
     align-content: space-between;
   }
-  .nicknameForm > header,
-  .nicknameForm > [role="alert"] {
+  .nicknameForm > header {
     grid-column: 1 / -1;
   }
   .nicknameForm > button {
@@ -697,7 +542,7 @@
 .page:has([data-screen="league-starter-selection"]) {
   padding: max(16px, calc(env(safe-area-inset-top, 0px) - var(--site-gnb-height, 0px)))
     env(safe-area-inset-right) max(16px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
-  background: #17201a;
+  background: var(--color-ink);
 }
 
 .frame:has([data-screen="league-starter-selection"]) {
@@ -705,7 +550,7 @@
   min-height: calc(100dvh - 32px - var(--site-gnb-height, 0px));
   border: 0;
   border-radius: 0;
-  background: var(--pl-color-johto-deep);
+  background: var(--color-forest);
   box-shadow: none;
 }
 
@@ -760,22 +605,6 @@
   text-align: center;
 }
 
-.details {
-  min-height: 32px;
-  padding: 4px 8px;
-  color: var(--pl-color-ink);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.details:focus-visible {
-  outline: 3px solid var(--pl-color-focus);
-  outline-offset: 2px;
-}
-
 .modalForm {
   display: grid;
   gap: 12px;
@@ -783,29 +612,12 @@
 
 /* Keep the resume form above the keyboard; longer content can scroll inside. */
 .entryDialog.entryDialog {
-  top: 16px !important;
-  bottom: auto !important;
-  max-height: calc(100dvh - 32px);
-  border-bottom: 3px solid #304550;
-  border-radius: 16px;
-  overscroll-behavior: contain;
+  top: max(16px, env(safe-area-inset-top));
+  transform: translateX(-50%);
 }
-
-.codeWarnings {
+.codeWarnings.codeWarnings {
   display: grid;
   gap: 8px;
-  padding-left: 20px;
-  color: var(--pl-color-ink-muted);
-  font-size: 12px;
-  line-height: 1.6;
-  list-style: disc;
-}
-
-/* The shared dialog paints its last button gold and its paragraphs muted; league dialogs keep
-   the primary action gold, the close action plain and errors in the danger colour. */
-.dialog .secondary.secondary {
-  background: var(--pl-color-surface-raised);
-}
-.dialog .message.message {
-  color: var(--pl-color-danger);
+  font-size: var(--pl-kit-small);
+  color: var(--color-ink-muted);
 }

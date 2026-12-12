@@ -3,7 +3,8 @@ import { useState } from "react";
 import { setLeagueNickname } from "../api/profile";
 import { LeagueApiError } from "../api/core";
 import { ChevronRight } from "lucide-react";
-import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
+import { Button, Heading, Panel, Text, TextField } from "@/components/poke-lounge/ui-kit";
+
 import type { LeagueLocale } from "../contract";
 import { getGuideCopy } from "../shell/guide-copy";
 import styles from "../shell/league-frame.module.css";
@@ -22,7 +23,7 @@ export function NicknameForm({
   const [pending, setPending] = useState(false);
   const guide = getGuideCopy(locale);
   return (
-    <>
+    <Panel asChild padding={4}>
       <form
         className={`${styles.content} ${styles.nicknameForm}`}
         onSubmit={async e => {
@@ -60,42 +61,33 @@ export function NicknameForm({
         }}
       >
         <header className={styles.menuIntro}>
-          <h2 className={styles.panelTitle}>{guide.nicknameLine}</h2>
-          <p className={styles.meta}>{guide.nicknameLead}</p>
+          <Heading>{guide.nicknameLine}</Heading>
+          <Text tone="muted">{guide.nicknameLead}</Text>
         </header>
-        <div className={styles.field}>
-          <label htmlFor="league-nickname">{copy.nickname}</label>
-          <input
-            id="league-nickname"
-            name="nickname"
-            value={value}
-            onChange={e => {
-              setValue(e.target.value);
-              setError("");
-            }}
-            autoComplete="nickname"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            maxLength={12}
-            aria-describedby={`league-nickname-help${error ? " league-nickname-error" : ""}`}
-            required
-          />
-          <p id="league-nickname-help" className={styles.hint}>
-            {copy.nicknameHelp}
-          </p>
-        </div>
-        {error && (
-          <p id="league-nickname-error" role="alert" className={styles.message}>
-            {error}
-          </p>
-        )}
-        <PixelButton type="submit" className={styles.primary} disabled={pending}>
+        <TextField
+          label={copy.nickname}
+          hint={copy.nicknameHelp}
+          error={error}
+          id="league-nickname"
+          name="nickname"
+          value={value}
+          onChange={e => {
+            setValue(e.target.value);
+            setError("");
+          }}
+          autoComplete="nickname"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="done"
+          maxLength={12}
+          required
+        />
+        <Button type="submit" variant="primary" size="large" disabled={pending}>
           {pending ? copy.loading : copy.confirm}
           <ChevronRight size={18} aria-hidden="true" />
-        </PixelButton>
+        </Button>
       </form>
-    </>
+    </Panel>
   );
 }

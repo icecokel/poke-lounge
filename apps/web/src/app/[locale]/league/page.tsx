@@ -1,3 +1,4 @@
+import { Frame } from "@/components/poke-lounge/ui-kit";
 import type { Metadata } from "next";
 import { LeagueAppLoader } from "@/features/league/shell/league-app-loader";
 import styles from "@/features/league/shell/league-frame.module.css";
@@ -24,9 +25,9 @@ export default async function LeaguePage({
   const { locale } = await params;
   return (
     <main className={styles.page}>
-      <div className={styles.frame}>
+      <Frame className={styles.frame}>
         <LeagueAppLoader locale={locale} />
-      </div>
+      </Frame>
     </main>
   );
 }

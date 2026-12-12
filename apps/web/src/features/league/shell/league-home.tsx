@@ -2,7 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
+import {
+  Badge,
+  BadgeCase,
+  Button,
+  Heading,
+  ItemList,
+  ListRow,
+  Notice,
+  Panel,
+  SectionHeader,
+  Text,
+} from "@/components/poke-lounge/ui-kit";
+
 import { getBattlePokemonAssets } from "@/components/poke-lounge/runtime/game/battle/battle-pokemon-assets";
 import type { LeagueLocale, MeView, StatusView } from "../contract";
 import type { StandingsView } from "../api/league";
@@ -158,247 +170,242 @@ export function LeagueHome({
   const days = Math.floor(seconds / 86400);
   const clock = formatClock(seconds);
   const growthButton = me.run?.status !== "challenging" && (
-    <PixelButton
-      className={activeAttempt ? styles.secondary : styles.primary}
+    <Button
+      variant={activeAttempt ? "secondary" : "primary"}
+      size="large"
+      full
       disabled={!activeRun && phase !== "open"}
       onClick={onGrowth}
     >
       {activeRun ? text.continueGrowth : text.grow}
       <ChevronRight size={18} aria-hidden="true" />
-    </PixelButton>
+    </Button>
   );
   // Entering the League happens in the field, at the plateau's gatekeeper; home only resumes.
   const resumeButton = activeAttempt && (
-    <PixelButton className={styles.primary} disabled={versionMismatch} onClick={onResume}>
+    <Button variant="primary" size="large" full disabled={versionMismatch} onClick={onResume}>
       {text.resume}
       <ChevronRight size={18} aria-hidden="true" />
-    </PixelButton>
+    </Button>
   );
   return (
     <>
       <div className={styles.content}>
         <header className={styles.menuIntro}>
-          <h2 className={styles.panelTitle}>{lead}</h2>
+          <Heading>{lead}</Heading>
           <p className={styles.meta}>{line}</p>
         </header>
         {versionMismatch && (
-          <div role="alert" className={styles.panel}>
-            <p className={styles.message}>{text.version}</p>
-            <PixelButton className={styles.primary} onClick={() => window.location.reload()}>
+          <Panel padding={3} className={styles.actions}>
+            <Notice tone="danger">{text.version}</Notice>
+            <Button variant="primary" size="large" full onClick={() => window.location.reload()}>
               {text.refresh}
-            </PixelButton>
-          </div>
+            </Button>
+          </Panel>
         )}
-        {me.attempt?.status === "expired" && (
-          <p role="status" className={styles.meta}>
-            {text.expired}
-          </p>
-        )}
-        {me.attempt?.status === "void" && (
-          <p role="status" className={styles.meta}>
-            {text.retired}
-          </p>
-        )}
+        {me.attempt?.status === "expired" && <Notice tone="warning">{text.expired}</Notice>}
+        {me.attempt?.status === "void" && <Notice tone="warning">{text.retired}</Notice>}
         {status.isGuest && <p className={styles.meta}>{text.guestAccountNotice}</p>}
-        <section className={styles.panel} aria-labelledby="league-trainer-card">
-          <h2 id="league-trainer-card" className={styles.panelTitle}>
-            <span>{name ?? text.unnamed}</span>
-            <PixelButton className={styles.small} onClick={onAccount}>
-              {text.account}
-            </PixelButton>
-          </h2>
-          {/* The HG trainer card's Johto leaders and badges, at whole-pixel sizes, spread across the card. */}
-          <div className={styles.badgeCase}>
-            <div className={styles.badgeBand}>
-              <div className={styles.badgeBoard}>
-                <ul className={styles.badges} aria-label={`${text.badges} ${badges}/8`}>
-                  {LEAGUE_BADGES.map(({ key, leader }, index) => (
-                    <li
-                      key={key}
-                      className={styles.badgeSlot}
-                      data-earned={index < badges}
-                      style={{
-                        gridRow: Math.floor(index / 4) + 1,
-                        gridColumn: `${(index % 4) * 2 + 1 + Math.floor(index / 4)} / span 2`,
-                      }}
-                    >
-                      <span className="sr-only">
-                        {`${leagueBadgeLeader(index, locale)} · ${leagueBadgeName(index, locale)} ${index < badges ? text.badgeEarned : text.badgeMissing}`}
-                      </span>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- pixel art is scaled by whole pixels */}
-                      <img
-                        className={styles.face}
-                        src={`/assets/poke-lounge/league/trainer-card/faces/${leader}.png`}
-                        alt=""
-                        width={42}
-                        height={36}
-                        draggable={false}
-                      />
-                      {/* eslint-disable-next-line @next/next/no-img-element -- pixel art is scaled by whole pixels */}
-                      <img
-                        className={styles.badge}
-                        src={`/assets/poke-lounge/league/badges/${key}.png`}
-                        alt=""
-                        width={24}
-                        height={24}
-                        draggable={false}
-                      />
-                    </li>
-                  ))}
-                </ul>
+        <Panel padding={3} asChild>
+          <section className={styles.contentPanel} aria-labelledby="league-trainer-card">
+            <SectionHeader
+              headingId="league-trainer-card"
+              title={name ?? text.unnamed}
+              action={
+                <Button size="small" onClick={onAccount}>
+                  {text.account}
+                </Button>
+              }
+            />
+            <BadgeCase
+              staggered
+              label={`${text.badges} ${badges}/8`}
+              badges={LEAGUE_BADGES.map(({ key, leader }, index) => ({
+                name: key,
+                image: `/assets/poke-lounge/league/badges/${key}.png`,
+                leader: `/assets/poke-lounge/league/trainer-card/faces/${leader}.png`,
+                earned: index < badges,
+                label: `${leagueBadgeLeader(index, locale)} · ${leagueBadgeName(index, locale)} ${index < badges ? text.badgeEarned : text.badgeMissing}`,
+              }))}
+            />
+            <p className={styles.meta}>
+              <span className="inline-block">
+                {text.bestRank}: {me.best?.bestRank ?? "—"}
+              </span>
+            </p>
+            <div className={styles.actionRow}>
+              <div className={styles.actions}>
+                {resumeButton}
+                {growthButton}
               </div>
+              <ChallengeLetter locale={locale} sender={name ?? undefined} />
             </div>
-          </div>
-          <p className={styles.meta}>
-            <span className="inline-block">
-              {text.bestRank}: {me.best?.bestRank ?? "—"}
-            </span>
-          </p>
-          <div className={styles.actionRow}>
-            <div className={styles.actions}>
-              {resumeButton}
-              {growthButton}
-            </div>
-            <ChallengeLetter locale={locale} sender={name ?? undefined} />
-          </div>
-          {activeRun && !activeAttempt && !versionMismatch && phase === "open" && (
-            <p className={styles.hint}>{text.gatekeeperGuide}</p>
-          )}
-          {/* Missing badges show in the badge row above, so only other reasons are written out. */}
-          {!canEnter &&
-            !activeAttempt &&
-            (versionMismatch || phase !== "open" || cooldownSeconds > 0) && (
-              <p className={styles.hint} role={cooldownSeconds > 0 ? "timer" : undefined}>
-                {versionMismatch
-                  ? text.version
-                  : phase !== "open"
-                    ? text.closed
-                    : leagueText(
-                        locale,
-                        `다시 입장까지 ${formatClock(cooldownSeconds)}`,
-                        `Re-entry in ${formatClock(cooldownSeconds)}`,
-                        `再入場まで ${formatClock(cooldownSeconds)}`,
-                      )}
-              </p>
+            {activeRun && !activeAttempt && !versionMismatch && phase === "open" && (
+              <p className={styles.hint}>{text.gatekeeperGuide}</p>
             )}
-        </section>
-        <section className={styles.panel} aria-labelledby="league-season">
-          <h2 id="league-season" className={styles.panelTitle}>
-            <span>
-              {season?.displayName[locale] ?? "—"}
-              {season?.openEnded && ` · ${text.noDeadline}`}
-            </span>
-            <span className={styles.tag} data-tone={phase === "open" ? undefined : "muted"}>
-              {season ? phaseLabel : text.closed}
-            </span>
-          </h2>
-          {season && (
-            <>
-              {season.openEnded && <p className={styles.meta}>{text.preLeagueReset}</p>}
-              {!season.openEnded && phase !== "settled" && (
-                <div>
-                  <p className={styles.meta}>
-                    {phase === "scheduled"
-                      ? leagueText(locale, "시작까지", "Starts in", "開始まで")
-                      : phase === "open"
-                        ? leagueText(locale, "접수 마감까지", "Entries close in", "受付締切まで")
-                        : leagueText(locale, "정산까지", "Settles in", "集計まで")}
-                  </p>
-                  <p role="timer" className={styles.countdown}>
-                    {days > 0 && leagueText(locale, `${days}일 `, `${days}d `, `${days}日 `)}
-                    {clock}
-                  </p>
-                </div>
+            {/* Missing badges show in the badge row above, so only other reasons are written out. */}
+            {!canEnter &&
+              !activeAttempt &&
+              (versionMismatch || phase !== "open" || cooldownSeconds > 0) && (
+                <p className={styles.hint} role={cooldownSeconds > 0 ? "timer" : undefined}>
+                  {versionMismatch
+                    ? text.version
+                    : phase !== "open"
+                      ? text.closed
+                      : leagueText(
+                          locale,
+                          `다시 입장까지 ${formatClock(cooldownSeconds)}`,
+                          `Re-entry in ${formatClock(cooldownSeconds)}`,
+                          `再入場まで ${formatClock(cooldownSeconds)}`,
+                        )}
+                </p>
               )}
-              <p className={styles.meta}>
-                <span className="inline-block">
-                  {season.openEnded && `${leagueText(locale, "시작", "Started", "開始")} `}
-                  {formatKst(season.startsAtMs, locale)}
-                </span>
-                {season.closesAtMs !== null && (
-                  <>
-                    {" → "}
-                    <span className="inline-block">{formatKst(season.closesAtMs, locale)}</span>
-                  </>
+          </section>
+        </Panel>
+        <Panel padding={3} asChild>
+          <section className={styles.contentPanel} aria-labelledby="league-season">
+            <SectionHeader
+              headingId="league-season"
+              title={
+                <>
+                  {season?.displayName[locale] ?? "—"}
+                  {season?.openEnded && ` · ${text.noDeadline}`}
+                </>
+              }
+              action={
+                <Badge tone={phase === "open" ? "success" : "neutral"}>
+                  {season ? phaseLabel : text.closed}
+                </Badge>
+              }
+            />
+            {season && (
+              <>
+                {season.openEnded && <p className={styles.meta}>{text.preLeagueReset}</p>}
+                {!season.openEnded && phase !== "settled" && (
+                  <div>
+                    <p className={styles.meta}>
+                      {phase === "scheduled"
+                        ? leagueText(locale, "시작까지", "Starts in", "開始まで")
+                        : phase === "open"
+                          ? leagueText(locale, "접수 마감까지", "Entries close in", "受付締切まで")
+                          : leagueText(locale, "정산까지", "Settles in", "集計まで")}
+                    </p>
+                    <p role="timer" className={styles.countdown}>
+                      {days > 0 && leagueText(locale, `${days}일 `, `${days}d `, `${days}日 `)}
+                      {clock}
+                    </p>
+                  </div>
                 )}
-                {season.settleDeadlineMs !== null && (phase === "open" || phase === "closing") && (
-                  <>
-                    <br />
-                    {phase === "closing" && (
-                      <>{leagueText(locale, "마감됨", "Closed", "入場締切")} — </>
+                <p className={styles.meta}>
+                  <span className="inline-block">
+                    {season.openEnded && `${leagueText(locale, "시작", "Started", "開始")} `}
+                    {formatKst(season.startsAtMs, locale)}
+                  </span>
+                  {season.closesAtMs !== null && (
+                    <>
+                      {" → "}
+                      <span className="inline-block">{formatKst(season.closesAtMs, locale)}</span>
+                    </>
+                  )}
+                  {season.settleDeadlineMs !== null &&
+                    (phase === "open" || phase === "closing") && (
+                      <>
+                        <br />
+                        {phase === "closing" && (
+                          <>{leagueText(locale, "마감됨", "Closed", "入場締切")} — </>
+                        )}
+                        {leagueText(
+                          locale,
+                          "진행 중 도전 인정 기한",
+                          "active challenges accepted until",
+                          "進行中の挑戦の受付期限",
+                        )}{" "}
+                        <span className="inline-block">
+                          {formatKst(season.settleDeadlineMs, locale)}
+                        </span>
+                      </>
                     )}
-                    {leagueText(
-                      locale,
-                      "진행 중 도전 인정 기한",
-                      "active challenges accepted until",
-                      "進行中の挑戦の受付期限",
-                    )}{" "}
-                    <span className="inline-block">
-                      {formatKst(season.settleDeadlineMs, locale)}
+                </p>
+                {target !== null && phase !== "settled" && seconds === 0 && (
+                  <div className={styles.actions}>
+                    <p role="status" className={styles.meta}>
+                      {leagueText(
+                        locale,
+                        `${season.phase === "scheduled" ? "시작" : season.phase === "open" ? "마감" : "정산"} 시각이 지났습니다. 새 상태를 확인하려면 다시 불러오세요`,
+                        `The ${season.phase === "scheduled" ? "start" : season.phase === "open" ? "entry closing" : "settlement"} time has passed. Reload to check the latest status.`,
+                        `${season.phase === "scheduled" ? "開始" : season.phase === "open" ? "締切" : "集計"}時刻を過ぎました。最新の状態を確認するには再読み込みしてください。`,
+                      )}
+                    </p>
+                    <Button variant="secondary" onClick={onRefresh}>
+                      {leagueText(locale, "다시 불러오기", "Reload", "再読み込み")}
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        </Panel>
+        <Panel padding={3} asChild>
+          <section className={styles.contentPanel} aria-labelledby="league-standings">
+            <SectionHeader
+              headingId="league-standings"
+              title={text.standings}
+              action={
+                <Button size="small" onClick={onRecords}>
+                  {text.records}
+                </Button>
+              }
+            />
+            <ItemList as="ol" className={styles.standings}>
+              {standings.entries.slice(0, 5).map(entry => (
+                <ListRow
+                  className={styles.standing}
+                  key={entry.position}
+                  data-position={entry.position}
+                  leading={<span className={styles.rank}>{entry.position}</span>}
+                  title={
+                    <span className={styles.standingName}>
+                      {leagueOpponentName(entry, locale)}
+                      {entry.kind === "npc" && <small>NPC</small>}
                     </span>
-                  </>
-                )}
-              </p>
-              {target !== null && phase !== "settled" && seconds === 0 && (
-                <div className={styles.actions}>
-                  <p role="status" className={styles.meta}>
-                    {leagueText(
-                      locale,
-                      `${season.phase === "scheduled" ? "시작" : season.phase === "open" ? "마감" : "정산"} 시각이 지났습니다. 새 상태를 확인하려면 다시 불러오세요`,
-                      `The ${season.phase === "scheduled" ? "start" : season.phase === "open" ? "entry closing" : "settlement"} time has passed. Reload to check the latest status.`,
-                      `${season.phase === "scheduled" ? "開始" : season.phase === "open" ? "締切" : "集計"}時刻を過ぎました。最新の状態を確認するには再読み込みしてください。`,
-                    )}
-                  </p>
-                  <PixelButton className={styles.secondary} onClick={onRefresh}>
-                    {leagueText(locale, "다시 불러오기", "Reload", "再読み込み")}
-                  </PixelButton>
-                </div>
-              )}
-            </>
-          )}
-        </section>
-        <section className={styles.panel} aria-labelledby="league-standings">
-          <h2 id="league-standings" className={styles.panelTitle}>
-            <span>{text.standings}</span>
-            <PixelButton className={styles.small} onClick={onRecords}>
-              {text.records}
-            </PixelButton>
-          </h2>
-          <ol className={styles.standings}>
-            {standings.entries.slice(0, 5).map(entry => (
-              <li className={styles.standing} key={entry.position} data-position={entry.position}>
-                <span className={styles.rank}>{entry.position}</span>
-                <span className={styles.standingName}>
-                  {leagueOpponentName(entry, locale)}
-                  {entry.kind === "npc" && <small>NPC</small>}
-                </span>
-                <span
-                  className={styles.party}
-                  aria-label={leagueText(locale, "등록 파티", "Registered party", "登録パーティ")}
-                >
-                  {entry.publicParty.map((member, index) => {
-                    const sprite = getBattlePokemonAssets(member.speciesId).front;
-                    const columns = sprite.columns ?? 16,
-                      rows = sprite.rows ?? 16;
-                    return (
-                      <span
-                        key={index}
-                        title={`#${member.speciesId} Lv${member.level}`}
-                        className={styles.sprite}
-                        style={{
-                          backgroundImage: `url(${sprite.path})`,
-                          backgroundSize: `${columns * 100}% ${rows * 100}%`,
-                          backgroundPosition: `${((sprite.frame % columns) / (columns - 1)) * 100}% ${(Math.floor(sprite.frame / columns) / (rows - 1)) * 100}%`,
-                        }}
-                      />
-                    );
-                  })}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <p className={styles.hint}>{text.disclosure}</p>
+                  }
+                  description={
+                    <span
+                      className={styles.party}
+                      aria-label={leagueText(
+                        locale,
+                        "등록 파티",
+                        "Registered party",
+                        "登録パーティ",
+                      )}
+                    >
+                      {entry.publicParty.map((member, index) => {
+                        const sprite = getBattlePokemonAssets(member.speciesId).front;
+                        const columns = sprite.columns ?? 16,
+                          rows = sprite.rows ?? 16;
+                        return (
+                          <span
+                            key={index}
+                            title={`#${member.speciesId} Lv${member.level}`}
+                            className={styles.sprite}
+                            style={{
+                              backgroundImage: `url(${sprite.path})`,
+                              backgroundSize: `${columns * 100}% ${rows * 100}%`,
+                              backgroundPosition: `${((sprite.frame % columns) / (columns - 1)) * 100}% ${(Math.floor(sprite.frame / columns) / (rows - 1)) * 100}%`,
+                            }}
+                          />
+                        );
+                      })}
+                    </span>
+                  }
+                />
+              ))}
+            </ItemList>
+          </section>
+        </Panel>
+        <Text size="small" tone="muted">
+          {text.disclosure}
+        </Text>
       </div>
     </>
   );

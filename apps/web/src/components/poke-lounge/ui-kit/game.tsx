@@ -42,17 +42,35 @@ type Medal = { name: string; image: string; leader: string; earned: boolean; lab
 export function BadgeCase({
   badges,
   label,
+  staggered = false,
   className,
   ...props
 }: ComponentProps<"ul"> & {
   badges: readonly Medal[];
+  staggered?: boolean;
   label: string;
 }) {
   return (
     <div className={s.case}>
-      <ul aria-label={label} {...props} className={[s.medals, className].filter(Boolean).join(" ")}>
-        {badges.map(({ name, image, leader, earned, label }) => (
-          <li key={name} data-earned={earned}>
+      <ul
+        data-staggered={staggered || undefined}
+        aria-label={label}
+        {...props}
+        className={[s.medals, className].filter(Boolean).join(" ")}
+      >
+        {badges.map(({ name, image, leader, earned, label }, index) => (
+          <li
+            key={name}
+            data-earned={earned}
+            style={
+              staggered
+                ? {
+                    gridRow: Math.floor(index / 4) + 1,
+                    gridColumn: `${(index % 4) * 2 + 1 + Math.floor(index / 4)} / span 2`,
+                  }
+                : undefined
+            }
+          >
             <span className="sr-only">{label}</span>
             {/* eslint-disable-next-line @next/next/no-img-element -- 관장과 배지는 정수 배율로 표시한다. */}
             <img src={leader} alt="" width={42} height={36} draggable={false} />

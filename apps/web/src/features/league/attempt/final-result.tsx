@@ -1,4 +1,5 @@
-import { Button } from "@/components/ui/button";
+import { Button, Heading, Panel, Stack, Text } from "@/components/poke-lounge/ui-kit";
+
 import type { LeagueLocale, AttemptSummary } from "../contract";
 import type { FinalView } from "../api/league";
 import { getLeagueCopy, leagueText } from "../shell/copy";
@@ -14,37 +15,41 @@ export function FinalResult({
 }) {
   const text = getLeagueCopy(locale);
   return (
-    <div className="grid gap-4">
-      <h2 className="text-xl font-bold">
-        {final.position === 1
-          ? leagueText(
-              locale,
-              "새 챔피언이 되었습니다!",
-              "You’re the new Champion!",
-              "新しいチャンピオンになりました！",
-            )
-          : leagueText(locale, "리그 완주", "League cleared", "リーグ完走")}
-      </h2>
-      <p>
-        {leagueText(
-          locale,
-          "사천왕 4명과 챔피언을 모두 이겼습니다.",
-          "You defeated all four Elite Four members and the Champion.",
-          "四天王4人とチャンピオン全員に勝利しました。",
-        )}
-      </p>
-      {final.runClosed && (
-        <p>
+    <Panel>
+      <Stack>
+        <Heading>
+          {final.position === 1
+            ? leagueText(
+                locale,
+                "새 챔피언이 되었습니다!",
+                "You’re the new Champion!",
+                "新しいチャンピオンになりました！",
+              )
+            : leagueText(locale, "리그 완주", "League cleared", "リーグ完走")}
+        </Heading>
+        <Text>
           {leagueText(
             locale,
-            "완주했으므로 성장이 초기화되었습니다. 다음 도전은 새 스타터로 시작합니다",
-            "Training was reset after completion. Your next challenge starts with a new starter.",
-            "完走したため育成はリセットされました。次の挑戦は新しいパートナーから始まります。",
+            "사천왕 4명과 챔피언을 모두 이겼습니다.",
+            "You defeated all four Elite Four members and the Champion.",
+            "四天王4人とチャンピオン全員に勝利しました。",
           )}
-        </p>
-      )}
-      <Button onClick={onHome}>{text.home}</Button>
-    </div>
+        </Text>
+        {final.runClosed && (
+          <Text>
+            {leagueText(
+              locale,
+              "완주했으므로 성장이 초기화되었습니다. 다음 도전은 새 스타터로 시작합니다",
+              "Training was reset after completion. Your next challenge starts with a new starter.",
+              "完走したため育成はリセットされました。次の挑戦は新しいパートナーから始まります。",
+            )}
+          </Text>
+        )}
+        <Button variant="primary" size="large" onClick={onHome}>
+          {text.home}
+        </Button>
+      </Stack>
+    </Panel>
   );
 }
 export function FailedResult({
@@ -64,20 +69,22 @@ export function FailedResult({
     rejected_limit: leagueText(locale, "제출 거절 5회", "Five rejected submissions", "送信拒否5回"),
   };
   return (
-    <div className="grid gap-4">
-      <h2 className="text-xl font-bold">
-        {leagueText(locale, "도전 종료", "Challenge ended", "挑戦終了")}
-      </h2>
-      <p>{reasons[attempt.failReason ?? ""] ?? attempt.failReason}</p>
-      <p>
-        {leagueText(
-          locale,
-          "배지와 성장은 유지됩니다. 홈에서 다시 입장할 수 있는지 확인하세요.",
-          "You keep your badges and training progress. Check the League home for re-entry.",
-          "バッジと育成の進行はそのままです。再入場できるかはリーグのホームで確認できます。",
-        )}
-      </p>
-      <Button onClick={onHome}>{getLeagueCopy(locale).home}</Button>
-    </div>
+    <Panel>
+      <Stack>
+        <Heading>{leagueText(locale, "도전 종료", "Challenge ended", "挑戦終了")}</Heading>
+        <Text>{reasons[attempt.failReason ?? ""] ?? attempt.failReason}</Text>
+        <Text>
+          {leagueText(
+            locale,
+            "배지와 성장은 유지됩니다. 홈에서 다시 입장할 수 있는지 확인하세요.",
+            "You keep your badges and training progress. Check the League home for re-entry.",
+            "バッジと育成の進行はそのままです。再入場できるかはリーグのホームで確認できます。",
+          )}
+        </Text>
+        <Button variant="primary" size="large" onClick={onHome}>
+          {getLeagueCopy(locale).home}
+        </Button>
+      </Stack>
+    </Panel>
   );
 }

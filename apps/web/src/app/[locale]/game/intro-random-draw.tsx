@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { RotateCcw } from "lucide-react";
 import { isRecord } from "@poke-lounge/battle/shared/is-record";
-import { Button } from "@/components/ui/button";
+import { Button, Frame, Notice } from "@/components/poke-lounge/ui-kit";
+
 import { MobilePokemonThumbnail } from "@/components/poke-lounge/mobile/mobile-selection-cards";
 import { getBattlePokemonAssets } from "@/components/poke-lounge/runtime/game/battle/battle-pokemon-assets";
 import {
@@ -107,7 +108,7 @@ export default function IntroRandomDraw() {
 
   return (
     <>
-      <div className={styles.drawPanel}>
+      <Frame className={styles.drawPanel}>
         <div className={styles.panelHeading}>
           <span>{t("introDrawPanelTitle")}</span>
           <span className={styles.brandMark} aria-hidden="true" />
@@ -119,11 +120,13 @@ export default function IntroRandomDraw() {
           </div>
           {!catalog ? (
             <div className={styles.drawLoading}>
-              <p role={error ? "alert" : "status"}>
+              <Notice tone={error ? "danger" : "info"}>
                 {t(error ? "introDrawError" : "introDrawLoading")}
-              </p>
+              </Notice>
               {error && (
                 <Button
+                  variant="primary"
+                  full
                   className={styles.redrawButton}
                   onClick={() => setAttempt(value => value + 1)}
                 >
@@ -214,7 +217,13 @@ export default function IntroRandomDraw() {
                   </span>
                 </button>
               </div>
-              <Button type="button" className={styles.redrawButton} onClick={redraw}>
+              <Button
+                type="button"
+                variant="primary"
+                full
+                className={styles.redrawButton}
+                onClick={redraw}
+              >
                 <RotateCcw size={16} aria-hidden="true" />
                 {t("introRedraw")}
               </Button>
@@ -226,7 +235,7 @@ export default function IntroRandomDraw() {
         <span className={styles.srOnly} role="status" aria-live="polite" aria-atomic="true">
           {announcement}
         </span>
-      </div>
+      </Frame>
       <div className={styles.classicStrip}>
         <div>
           <strong>{t("introClassicLabel")}</strong>

@@ -1,18 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
-import styles from "../shell/league-frame.module.css";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  Button,
+  ConfirmDialog,
+  Grid,
+  Heading,
+  Notice,
+  Panel,
+  Stack,
+  Text,
+} from "@/components/poke-lounge/ui-kit";
 import type { LeagueRuntime } from "../contract";
 import { LeagueApiError, withLeagueRetry } from "../api/core";
 import { enterAttempt, getCurrentAttempt, type AttemptView } from "../api/league";
@@ -141,88 +139,82 @@ export function EntryScreen({
     }
   }
   return (
-    <div className={styles.panel}>
-      <h2 className={styles.panelTitle}>{text.enter}</h2>
-      {reason && <p role="alert">{reason}</p>}
-      {claim.ok && (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {claim.preview.map(mon => (
-            <li
-              className="flex items-center gap-3 rounded-[var(--pl-panel-radius)] border-[3px] border-[var(--pl-color-ink)] bg-[var(--pl-color-surface-raised)] p-3 shadow-[var(--pl-panel-shadow)]"
-              key={mon.slotIndex}
-            >
-              <PokemonIcon speciesId={mon.speciesId} />
-              <div>
-                <strong>{speciesName(mon.speciesId, locale)}</strong>
-                <p>
-                  Lv{mon.level}
-                  {mon.level > 50
-                    ? leagueText(locale, " → 리그 Lv50", " → league Lv50", " → リーグLv50")
-                    : ""}
-                </p>
-                <ul className="text-sm">
-                  {mon.moveIds.map(id => (
-                    <li key={id}>{moveName(id, locale)}</li>
-                  ))}
-                </ul>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p>
-        {leagueText(
-          locale,
-          "가방 금지 · 지닌 아이템 없음 · 경기 사이 절반 회복 · 기절 유지 · 한 번 지면 종료",
-          "No bag or held items · Half recovery between matches · Fainted Pokémon stay fainted · One loss ends the challenge",
-          "バッグ・持ち物なし · 試合間で半分回復 · ひんしは維持 · 一度負けると終了",
+    <Panel padding={4}>
+      <Stack>
+        <Heading>{text.enter}</Heading>
+        {reason && <Notice tone="danger">{reason}</Notice>}
+        {claim.ok && (
+          <Grid columns="pair" asChild gap={3}>
+            <ul>
+              {claim.preview.map(mon => (
+                <Panel asChild tone="soft" padding={3} key={mon.slotIndex}>
+                  <li className="flex items-center gap-3">
+                    <PokemonIcon speciesId={mon.speciesId} />
+                    <div>
+                      <strong>{speciesName(mon.speciesId, locale)}</strong>
+                      <p>
+                        Lv{mon.level}
+                        {mon.level > 50
+                          ? leagueText(locale, " → 리그 Lv50", " → league Lv50", " → リーグLv50")
+                          : ""}
+                      </p>
+                      <ul className="text-sm">
+                        {mon.moveIds.map(id => (
+                          <li key={id}>{moveName(id, locale)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </li>
+                </Panel>
+              ))}
+            </ul>
+          </Grid>
         )}
-      </p>
-      {error != null && <p role="alert">{leagueErrorMessage(error, locale, pending)}</p>}
-      <div className={styles.actions}>
-        <PixelButton
-          className={styles.primary}
+        <Text>
+          {leagueText(
+            locale,
+            "가방 금지 · 지닌 아이템 없음 · 경기 사이 절반 회복 · 기절 유지 · 한 번 지면 종료",
+            "No bag or held items · Half recovery between matches · Fainted Pokémon stay fainted · One loss ends the challenge",
+            "バッグ・持ち物なし · 試合間で半分回復 · ひんしは維持 · 一度負けると終了",
+          )}
+        </Text>
+        {error != null && (
+          <Notice tone="danger">{leagueErrorMessage(error, locale, pending)}</Notice>
+        )}
+        <Button
+          variant="primary"
+          size="large"
           disabled={!claim.ok || pending || blocked}
           onClick={() => setConfirm(true)}
         >
           {pending ? text.loading : text.enter}
-        </PixelButton>
-      </div>
-      <AlertDialog
-        open={confirm}
-        onOpenChange={open => {
-          if (!pending) setConfirm(open);
-        }}
-      >
-        <AlertDialogContent className={styles.dialog}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{text.enter}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {leagueText(
-                locale,
-                `입장 후 ${cooldown} 동안 같은 시즌에 다시 입장할 수 없습니다. 배지는 유지됩니다.`,
-                `After entering, you must wait ${cooldown} to re-enter in the same season. You keep your badges.`,
-                `入場後${cooldown}は同じシーズンに再入場できません。バッジはそのまま残ります。`,
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {error != null && <p role="alert">{leagueErrorMessage(error, locale, pending)}</p>}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{text.cancel}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              className={styles.danger}
-              disabled={pending || blocked}
-              onClick={event => {
-                event.preventDefault();
-                void enter();
-              }}
-            >
-              {pending ? text.loading : text.confirm}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+        </Button>
+        <ConfirmDialog
+          open={confirm}
+          onOpenChange={open => {
+            if (!pending) setConfirm(open);
+          }}
+          placement="bottom"
+          danger
+          title={text.enter}
+          description={leagueText(
+            locale,
+            `입장 후 ${cooldown} 동안 같은 시즌에 다시 입장할 수 없습니다. 배지는 유지됩니다.`,
+            `After entering, you must wait ${cooldown} to re-enter in the same season. You keep your badges.`,
+            `入場後${cooldown}は同じシーズンに再入場できません。バッジはそのまま残ります。`,
+          )}
+          cancelLabel={text.cancel}
+          confirmLabel={pending ? text.loading : text.confirm}
+          pending={pending}
+          confirmDisabled={blocked}
+          closeOnConfirm={false}
+          onConfirm={enter}
+        >
+          {error != null && (
+            <Notice tone="danger">{leagueErrorMessage(error, locale, pending)}</Notice>
+          )}
+        </ConfirmDialog>
+      </Stack>
+    </Panel>
   );
 }
