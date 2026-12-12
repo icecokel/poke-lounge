@@ -37,8 +37,37 @@ export function createConnectSources(apiUrl: string | undefined) {
 
 const connectSources = createConnectSources(process.env.NEXT_PUBLIC_API_URL);
 
+// Only directives that cannot block the page's own scripts, styles or media. A full policy with
+// script-src needs nonces and room for the proxy's injected beacon; it is a separate change.
+const contentSecurityPolicy = [
+  `connect-src ${connectSources.join(" ")}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  // No form posts anywhere: every form submits through fetch in an onSubmit handler.
+  "form-action 'self'",
+  // Nothing embeds the site; the admin tool's iframe loads the map editor, not this app.
+  "frame-ancestors 'none'",
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: `${contentSecurityPolicy};` },
+  // Local dev serves plain http; HSTS there would pin localhost to https in the browser.
+  ...(process.env.NODE_ENV === "production"
+    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]
+    : []),
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // Fullscreen, autoplay and gamepad stay at the browser default: the game uses them.
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: false,
+  poweredByHeader: false,
   devIndicators: false,
   // This option replaces Next's list. Extend the installed default so other crawlers retain head metadata.
   // Review the installed default list when upgrading Next.
@@ -56,12 +85,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        headers: [
-          {
-            key: "Content-Security-Policy",
-            value: `connect-src ${connectSources.join(" ")};`,
-          },
-        ],
+        headers: securityHeaders,
       },
       // No browser or proxy cache may keep these past a deploy: the proxy in front of the site
       // otherwise stretches the default lifetime of public files to hours.

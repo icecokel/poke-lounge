@@ -136,6 +136,8 @@ pub(super) async fn issue_code(
     else {
         return Err(LeagueError::new(403, "LEAGUE_GUEST_REQUIRED"));
     };
+    // Same per-user budget as the other signed-in routes; each call rewrites the user row.
+    league.limiter.check(user, super::limiter::Kind::Read)?;
     let mut random = [0u8; 12];
     rand::rngs::OsRng
         .try_fill_bytes(&mut random)

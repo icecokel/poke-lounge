@@ -212,6 +212,7 @@ async fn run(stage: &mut &'static str) -> AppResult<()> {
         sockets: Arc::new(Semaphore::new(128)),
         pending_sockets: Arc::new(Semaphore::new(socket::PENDING_SOCKET_CAPACITY)),
         pending_by_ip: Arc::new(std::sync::Mutex::new(HashMap::new())),
+        open_by_ip: Arc::new(std::sync::Mutex::new(HashMap::new())),
         origins: Arc::new(config.allowed_origins.clone()),
         trusted_proxies: Arc::new(config.trusted_proxies.clone()),
         budgets: Arc::new(Mutex::new(HashMap::new())),

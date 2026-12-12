@@ -3,6 +3,7 @@ use crate::{
     error::{AppError, AppResult},
     repository::hash_bytes,
 };
+use axum::body::Bytes;
 use serde_json::{Value, json};
 use std::sync::Arc;
 use tokio::sync::Mutex;
@@ -49,14 +50,15 @@ pub struct PlaySession {
 pub struct Data {
     config: Arc<tokio_postgres::Config>,
     client: Arc<Mutex<Option<Arc<Client>>>>,
-    rom: Arc<Value>,
+    /// The whole `GET /poke-lounge/rom-data` body, serialized once; cloning only bumps a refcount.
+    rom_response: Bytes,
 }
 impl Data {
     pub async fn connect(config: tokio_postgres::Config) -> AppResult<Self> {
         let mut data = Self {
             config: Arc::new(config),
             client: Arc::new(Mutex::new(None)),
-            rom: Arc::new(Value::Null),
+            rom_response: Bytes::new(),
         };
         let rows=data.client().await?.query("SELECT document_key,schema_version::int AS schema_version,rom_sha1,content_sha256,payload FROM poke_lounge_rom_document ORDER BY document_key",&[]).await?;
         let mut documents = std::collections::BTreeMap::new();
@@ -82,9 +84,10 @@ impl Data {
         if KEYS.iter().any(|key| !documents.contains_key(*key)) {
             return Err(AppError::Configuration("Required ROM document missing"));
         }
-        data.rom = Arc::new(
-            json!({"documents":KEYS.iter().map(|key|documents[*key].clone()).collect::<Vec<_>>()}),
-        );
+        let rom =
+            json!({"documents":KEYS.iter().map(|key|documents[*key].clone()).collect::<Vec<_>>()});
+        // Same envelope as `http::success`.
+        data.rom_response = Bytes::from(serde_json::to_vec(&json!({"success":true,"data":rom}))?);
         Ok(data)
     }
     async fn client(&self) -> AppResult<Arc<Client>> {
@@ -117,8 +120,8 @@ impl Data {
         self.client().await?.simple_query("SELECT 1").await?;
         Ok(())
     }
-    pub fn rom(&self) -> Value {
-        (*self.rom).clone()
+    pub fn rom_response(&self) -> Bytes {
+        self.rom_response.clone()
     }
     pub async fn record_activity(&self, visitor_id: Uuid) -> AppResult<()> {
         let visitor_hash = hash_bytes(visitor_id.as_bytes());
