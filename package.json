@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev:web": "pnpm --filter @poke-lounge/web dev",
+    "storybook": "pnpm --filter @poke-lounge/storybook dev",
+    "build:storybook": "pnpm --filter @poke-lounge/storybook build",
     "build": "pnpm build:poke-lounge-battle && pnpm --filter @poke-lounge/web build && pnpm --filter @poke-lounge/db build && pnpm --filter @poke-lounge/league-judge build",
     "build:poke-lounge-battle": "pnpm --filter @poke-lounge/battle build",
     "build:web": "pnpm --filter @poke-lounge/web build",

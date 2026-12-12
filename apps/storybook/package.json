@@ -1,0 +1,23 @@
+{
+  "name": "@poke-lounge/storybook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
+    "build": "storybook build --output-dir ../../output/storybook-static --disable-telemetry",
+    "type:check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@radix-ui/react-dialog": "1.1.23",
+    "@radix-ui/react-tabs": "^1.1.13",
+    "@storybook/react-vite": "11.0.5",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.5",
+    "lucide-react": "0.577.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "storybook": "11.0.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.2"
+  }
+}

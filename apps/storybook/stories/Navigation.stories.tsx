@@ -1,0 +1,20 @@
+import { Plus, Users } from "lucide-react";
+import { Panel, Tabs } from "../ui";
+import { DirectoryExample, RoomOptions } from "./examples";
+export default { title: "Navigation/Tabs", parameters: { width: "compact" } };
+export const RoomTabs = {
+  name: "방 만들기와 참여",
+  render: () => (
+    <Panel>
+      <Tabs
+        label="방 메뉴"
+        defaultValue="create"
+        items={[
+          { value: "create", label: "방 만들기", icon: <Plus />, content: <RoomOptions /> },
+          { value: "join", label: "방 참여", icon: <Users />, content: <DirectoryExample /> },
+          { value: "recent", label: "최근", disabled: true, content: null },
+        ]}
+      />
+    </Panel>
+  ),
+};

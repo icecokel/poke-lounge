@@ -1,0 +1,8 @@
+@font-face {
+  font-family: Galmuri;
+  src: url("/fonts/Galmuri11.woff2") format("woff2");
+  font-display: swap;
+}
+body {
+  margin: 0;
+}

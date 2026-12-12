@@ -1,0 +1,71 @@
+.scope {
+  --ink: #203832;
+  --muted: #52675e;
+  --line: #c0cdbd;
+  --canvas: #edf2e6;
+  --paper: #fffef6;
+  --soft: #e2efdf;
+  --forest: #225847;
+  --gold: #ffcf53;
+  --butter: #fff2ba;
+  --danger: #ab3a36;
+  --rose: #ffe5dc;
+  --sky: #dfedf6;
+  --focus: #146baa;
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius: 8px;
+  --border: 2px solid var(--ink);
+  --lift: 0 3px 0 var(--ink);
+  --panel-shadow: 0 4px 0 #213b3026;
+  --pixel: Galmuri, ui-monospace, monospace;
+  --body: system-ui, sans-serif;
+  --small: 13px;
+  --regular: 15px;
+  --title: 18px;
+  --display: clamp(26px, 4vw, 40px);
+  --control: 44px;
+  color-scheme: light;
+  color: var(--ink);
+  font: var(--regular)/1.55 var(--body);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.scope,
+.scope * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.scope :where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+}
+.scope :where(button, select):enabled {
+  cursor: pointer;
+}
+.scope :where(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+.scope :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.scope svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  stroke-width: 2.25;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scope *,
+  .scope *::before,
+  .scope *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
