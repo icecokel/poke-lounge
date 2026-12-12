@@ -16,7 +16,7 @@ import {
   Badge,
   ScrollArea,
   SectionHeader,
-} from "../ui";
+} from "@ui-kit";
 
 export function ListExample({ maxHeight = 184 }: { maxHeight?: number } = {}) {
   return (

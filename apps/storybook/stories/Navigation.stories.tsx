@@ -1,5 +1,5 @@
 import { Plus, Users } from "lucide-react";
-import { Panel, Tabs } from "../ui";
+import { Panel, Tabs } from "@ui-kit";
 import { DirectoryExample, RoomOptions } from "./examples";
 export default { title: "Navigation/Tabs", parameters: { width: "compact" } };
 export const RoomTabs = {
@@ -7,6 +7,7 @@ export const RoomTabs = {
   render: () => (
     <Panel>
       <Tabs
+        keepMounted
         label="방 메뉴"
         defaultValue="create"
         items={[

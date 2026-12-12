@@ -1,5 +1,5 @@
 import { decorators } from "./decorators";
-import "./preview.css";
+import "../../web/src/app/globals.css";
 
 export default {
   parameters: {

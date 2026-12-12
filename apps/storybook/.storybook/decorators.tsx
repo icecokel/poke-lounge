@@ -1,8 +1,8 @@
 import type { Preview } from "@storybook/react-vite";
-import { Screen, Container } from "../ui";
+import { Screen, Container } from "@ui-kit";
 export const decorators: Preview["decorators"] = [
   (Story, context) => (
-    <Screen lang="ko">
+    <Screen>
       <Container width={context.parameters.width ?? "regular"}>
         <Story />
       </Container>

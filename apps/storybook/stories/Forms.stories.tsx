@@ -1,5 +1,5 @@
 import type { StoryObj } from "@storybook/react-vite";
-import { Checkbox, ChoiceGroup, Panel, Stack, Switch, TextField } from "../ui";
+import { Checkbox, ChoiceGroup, Panel, Stack, Switch, TextField } from "@ui-kit";
 import { FieldExamples, RoomOptions, modes } from "./examples";
 export default { title: "Forms/Fields", parameters: { width: "compact" } };
 export const Input: StoryObj<typeof TextField> = {
@@ -15,7 +15,7 @@ export const Input: StoryObj<typeof TextField> = {
   },
 };
 export const Fields = {
-  name: "TextField · SelectField",
+  name: "TextField · 안내와 오류",
   render: () => (
     <Panel>
       <FieldExamples />

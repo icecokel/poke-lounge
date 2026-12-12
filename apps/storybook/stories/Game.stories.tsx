@@ -1,51 +1,58 @@
 import type { StoryObj } from "@storybook/react-vite";
-import { BadgeCase, DialogueBox, HealthBar, Panel, PartySlot, Stack } from "../ui";
-import { DirectoryExample, PartyExamples, medals } from "./examples";
+import { DialogueBox, Inline, Panel, Sprite, Stack, Button, ActionBar } from "@ui-kit";
+import { DirectoryExample, PartyExamples, MedalExample } from "./examples";
+
 export default { title: "Game/Display", parameters: { width: "compact" } };
 export const Party = {
-  name: "PartySlot · 파티 목록",
+  name: "ListRow · 파티 목록",
   render: () => (
     <Panel>
       <PartyExamples />
     </Panel>
   ),
 };
-export const Member: StoryObj<typeof PartySlot> = {
-  name: "Sprite · PartySlot",
-  render: args => <PartySlot {...args} />,
-  args: { name: "리아코", level: 15, hp: 31, maxHp: 45, sprite: "/sprites/158.png" },
+export const Member: StoryObj<typeof Sprite> = {
+  name: "Sprite · 픽셀 이미지",
+  render: args => (
+    <Panel>
+      <Inline justify="center">
+        <Sprite {...args} />
+      </Inline>
+    </Panel>
+  ),
+  args: { src: "/sprites/158.png", alt: "리아코", size: 96, frame: 0 },
   argTypes: {
-    hp: { control: { type: "range", min: 0, max: 45 } },
-    sprite: {
-      options: ["/sprites/152.png", "/sprites/155.png", "/sprites/158.png"],
-      control: "select",
-    },
+    frame: { options: [0, 1], control: "radio" },
+    size: { options: [48, 72, 96, 144], control: "radio" },
   },
 };
-export const Hp = {
-  name: "HealthBar · 남은 체력",
+export const Ready = {
+  name: "준비와 게임 시작",
   render: () => (
-    <Panel>
-      <Stack>
-        {[100, 50, 49, 25, 24, 0].map(value => (
-          <HealthBar key={value} current={value} max={100} />
-        ))}
-      </Stack>
-    </Panel>
+    <Stack>
+      <ActionBar status="모두 준비되면 시작할 수 있어요.">
+        <Button variant="ready">준비</Button>
+        <Button variant="primary" disabled>
+          게임 시작
+        </Button>
+      </ActionBar>
+      <ActionBar status="모두 준비됐어요.">
+        <Button aria-pressed>준비 취소</Button>
+        <Button variant="primary">게임 시작</Button>
+      </ActionBar>
+    </Stack>
   ),
 };
 export const Medals: StoryObj<{ earned: number }> = {
   name: "BadgeCase · 배지 수집",
   args: { earned: 5 },
   argTypes: { earned: { control: { type: "range", min: 0, max: 8 } } },
-  render: ({ earned }) => (
-    <BadgeCase badges={medals.map((medal, i) => ({ ...medal, earned: i < earned }))} />
-  ),
+  render: args => <MedalExample {...args} />,
 };
 export const Speech = {
   name: "DialogueBox · 안내 대화",
   render: () => (
-    <DialogueBox speaker="라운지 안내원">
+    <DialogueBox speaker="라운지 안내원" level={2} indicator="▼">
       포케 라운지에 온 걸 환영해! 첫 파트너를 골라 봐.
     </DialogueBox>
   ),

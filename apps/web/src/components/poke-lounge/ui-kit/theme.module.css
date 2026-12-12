@@ -1,0 +1,13 @@
+@font-face {
+  font-family: "Lounge Kit Pixel";
+  src: url("/fonts/galmuri/Galmuri11.woff2") format("woff2");
+  font-display: swap;
+}
+
+.scope {
+  color-scheme: light;
+  color: var(--color-ink);
+  font: var(--pl-kit-regular)/1.55 var(--pl-kit-body);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

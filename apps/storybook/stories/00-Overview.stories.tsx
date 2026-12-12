@@ -1,7 +1,6 @@
 import { LayoutLab } from "./LayoutLab";
 import type { Meta } from "@storybook/react-vite";
 import {
-  BookOpen,
   Box,
   CircleCheck,
   Columns2,
@@ -13,7 +12,7 @@ import {
   TextCursorInput,
   Users,
 } from "lucide-react";
-import { Banner, Stack, Grid, Tabs, Container } from "../ui";
+import { Heading, Stack, Grid, Tabs, Container } from "@ui-kit";
 import {
   ActionExamples,
   DirectoryExample,
@@ -38,13 +37,13 @@ function Gallery() {
       <Sample icon={<SlidersHorizontal />} title="선택과 전환" tag="ChoiceGroup · Switch">
         <SelectionExamples />
       </Sample>
-      <Sample icon={<Gamepad2 />} title="파티" tag="PartySlot · HealthBar">
+      <Sample icon={<Gamepad2 />} title="파티" tag="Sprite · ListRow">
         <PartyExamples />
       </Sample>
       <Sample icon={<CircleCheck />} title="상태와 알림" tag="Badge · Notice">
         <StatusExamples />
       </Sample>
-      <Sample icon={<TextCursorInput />} title="입력" tag="TextField · SelectField">
+      <Sample icon={<TextCursorInput />} title="입력" tag="TextField · 안내와 오류">
         <FieldExamples />
       </Sample>
       <Sample icon={<Users />} title="방 목록" tag="RoomRow">
@@ -57,16 +56,7 @@ export const Catalog = {
   name: "컴포넌트 도감",
   render: () => (
     <Stack gap={5}>
-      <Banner
-        image="/landscape/autumn-village.webp"
-        eyebrow={
-          <>
-            <BookOpen />
-            POKE LOUNGE
-          </>
-        }
-        title="컴포넌트 도감"
-      />
+      <Heading level={1}>컴포넌트 도감</Heading>
       <Tabs
         label="도감 분류"
         defaultValue="kit"

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Plus, Settings, ChevronRight } from "lucide-react";
-import { Button, IconButton, ButtonLink, Stack, Inline, Panel, Text } from "../ui";
+import { Button, IconButton, ButtonLink, Stack, Inline, Panel, Text } from "@ui-kit";
 
 export default {
   title: "Actions/Button",
@@ -14,8 +14,11 @@ export default {
     disabled: false,
   },
   argTypes: {
-    variant: { control: "inline-radio", options: ["primary", "secondary", "danger", "ghost"] },
-    size: { control: "radio", options: ["small", "regular", "large"] },
+    variant: {
+      control: "inline-radio",
+      options: ["primary", "secondary", "ready", "danger", "ghost", "link"],
+    },
+    size: { control: "radio", options: ["small", "regular", "large", "touch"] },
     children: { control: "text" },
   },
 } satisfies Meta<typeof Button>;
@@ -27,7 +30,7 @@ function ButtonSet() {
         <Button variant="primary">
           <Plus />방 만들기
         </Button>
-        <Button>참여하기</Button>
+        <Button variant="ready">준비</Button>
         <Button variant="danger">나가기</Button>
       </Inline>
       <Inline gap={3}>
@@ -61,7 +64,9 @@ export const Sizes = {
           다음 단계
           <ChevronRight />
         </Button>
-        <ButtonLink href="#guide">가이드로 이동</ButtonLink>
+        <ButtonLink asChild>
+          <a href="#guide">가이드로 이동</a>
+        </ButtonLink>
         <div id="guide">
           <Text>텍스트와 아이콘을 함께 쓰는 링크입니다.</Text>
         </div>

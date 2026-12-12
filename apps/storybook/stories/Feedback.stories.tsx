@@ -10,7 +10,7 @@ import {
   Panel,
   Progress,
   Stack,
-} from "../ui";
+} from "@ui-kit";
 import { SettingsSheet, StatusExamples } from "./examples";
 
 export default { title: "Feedback/Status", parameters: { width: "compact" } };
@@ -45,6 +45,7 @@ function DialogExample({ danger, placement }: { danger: boolean; placement: "cen
     <Panel>
       <Stack>
         <ConfirmDialog
+          cancelLabel="취소"
           title={danger ? "도전을 포기할까요?" : "리그에 입장할까요?"}
           description={
             danger ? "이번 도전 기록이 남지 않습니다." : "입장하면 이번 파티가 확정됩니다."
@@ -56,7 +57,7 @@ function DialogExample({ danger, placement }: { danger: boolean; placement: "cen
           trigger={<Button variant={danger ? "danger" : "primary"}>확인창 열기</Button>}
         />
         {answer && (
-          <Notice tone="success" onDismiss={() => setAnswer(false)}>
+          <Notice tone="success" dismissLabel="닫기" onDismiss={() => setAnswer(false)}>
             확인을 선택했습니다.
           </Notice>
         )}
@@ -75,6 +76,7 @@ export const Sheets = {
   render: () => (
     <Inline gap={3}>
       <Overlay
+        closeLabel="닫기"
         title="조작 안내"
         description="방향키로 이동하고 Enter 키로 선택합니다."
         trigger={<Button>안내 열기</Button>}

@@ -57,6 +57,23 @@
   );
 }
 
+/* 공통 UI의 CSS 모듈과 카탈로그가 직접 참조하는 팔레트 */
+@theme static {
+  --color-ink: #203832;
+  --color-ink-muted: #52675e;
+  --color-line: #c0cdbd;
+  --color-canvas: #edf2e6;
+  --color-paper: #fffef6;
+  --color-soft: #e2efdf;
+  --color-forest: #225847;
+  --color-gold: #ffcf53;
+  --color-butter: #fff2ba;
+  --color-danger: #ab3a36;
+  --color-danger-soft: #ffe5dc;
+  --color-info-soft: #dfedf6;
+  --color-focus: #146baa;
+}
+
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
@@ -252,6 +269,25 @@ body {
 */
 
 :root {
+  --pl-kit-space-0: 0px;
+  --pl-kit-space-1: 4px;
+  --pl-kit-space-2: 8px;
+  --pl-kit-space-3: 12px;
+  --pl-kit-space-4: 16px;
+  --pl-kit-space-5: 24px;
+  --pl-kit-space-6: 32px;
+  --pl-kit-radius: 8px;
+  --pl-kit-border: 2px solid var(--color-ink);
+  --pl-kit-lift: 0 3px 0 var(--color-ink);
+  --pl-kit-panel-shadow: 0 4px 0 color-mix(in srgb, var(--color-ink) 15%, transparent);
+  --pl-kit-pixel: "Lounge Kit Pixel", ui-monospace, monospace;
+  --pl-kit-body: system-ui, sans-serif;
+  --pl-kit-small: 13px;
+  --pl-kit-regular: 15px;
+  --pl-kit-title: 18px;
+  --pl-kit-display: clamp(26px, 4vw, 40px);
+  --pl-kit-control: 44px;
+
   --pl-color-ink: #24313b;
   --pl-color-ink-muted: #52615e;
   --pl-color-surface: #f5f2d8;

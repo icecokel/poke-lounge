@@ -1,6 +1,6 @@
-import { Grid } from "../ui";
+import { Grid } from "@ui-kit";
 import { PartyExample, RoomExample } from "./examples";
-export default { title: "Patterns/PageLayout", parameters: { width: "compact" } };
+export default { title: "Patterns/Screens", parameters: { width: "compact" } };
 export const Room = { name: "방 만들기", render: RoomExample };
 export const Team = { name: "파티와 배지", render: PartyExample };
 export const Compare = {

@@ -10,6 +10,9 @@
  */
 import { dirname } from "path";
 import { fileURLToPath } from "url";
+import designsnitch from "designsnitch";
+import designSystem from "./designsnitch.config.json" with { type: "json" };
+import { designPaths } from "./designsnitch-scope.mjs";
 import { FlatCompat } from "@eslint/eslintrc";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -46,6 +49,25 @@ const eslintConfig = [
           ignoreRestSiblings: true,
         },
       ],
+    },
+  },
+  {
+    files: designPaths
+      .filter(path => !path.endsWith(".css"))
+      .map(path => {
+        const pattern = path.replace("[locale]", "[[]locale[]]");
+        return path.endsWith(".tsx") ? pattern : pattern + "/**/*.{js,jsx,ts,tsx}";
+      }),
+    plugins: { designsnitch },
+    settings: { designsnitch: { ...designSystem, root: __dirname } },
+    rules: {
+      "designsnitch/color-use-token": "warn",
+      "designsnitch/color-unknown": "warn",
+      "designsnitch/use-ds-component": "warn",
+      "designsnitch/radius-use-token": "warn",
+      "designsnitch/radius-unknown": "warn",
+      "designsnitch/font-size-use-token": "warn",
+      "designsnitch/font-size-unknown": "warn",
     },
   },
 ];

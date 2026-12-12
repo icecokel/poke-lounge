@@ -7,7 +7,10 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vite/client"]
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@ui-kit": ["../web/src/components/poke-lounge/ui-kit/index.ts"]
+    }
   },
-  "include": ["ui", "stories", ".storybook"]
+  "include": ["stories", ".storybook"]
 }

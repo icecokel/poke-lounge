@@ -1,0 +1,18 @@
+{
+  "lang": "ko",
+  "tokens": {
+    "file": "./src/app/globals.css",
+    "exclude": ["--color-sidebar*", "--color-chart-*"]
+  },
+  "components": {
+    "path": "./src/components/poke-lounge/ui-kit",
+    "replaces": {
+      "button": {
+        "component": "Button",
+        "when": {
+          "type": ["submit"]
+        }
+      }
+    }
+  }
+}

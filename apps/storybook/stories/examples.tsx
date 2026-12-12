@@ -8,24 +8,23 @@ import {
   Checkbox,
   ChoiceGroup,
   ConfirmDialog,
-  Divider,
   IconButton,
   Inline,
   ItemList,
   Notice,
   Overlay,
-  PageLayout,
+  Frame,
+  Inset,
   Panel,
-  PartySlot,
+  ListRow,
+  Sprite,
   RoomRow,
   SectionHeader,
-  SelectField,
   Stack,
   Switch,
   Text,
   TextField,
-  TopBar,
-} from "../ui";
+} from "@ui-kit";
 
 export const modes = [
   { value: "classic", label: "클래식" },
@@ -41,19 +40,29 @@ export const durations = [
   { value: "300", label: "5분" },
 ];
 export const medals = [
-  "zephyr",
-  "hive",
-  "plain",
-  "fog",
-  "storm",
-  "mineral",
-  "glacier",
-  "rising",
-].map((key, i) => ({
-  name: ["비행", "곤충", "레귤러", "팬텀", "쇼크", "스틸", "아이스", "라이징"][i] + "배지",
-  image: "/badges/" + key + ".png",
-  earned: i < 5,
-}));
+  ["zephyr", "falkner", "비상", "윙배지"],
+  ["hive", "bugsy", "호일", "인섹트배지"],
+  ["plain", "whitney", "꼭두", "레귤러배지"],
+  ["fog", "morty", "유빈", "팬텀배지"],
+  ["storm", "chuck", "사도", "쇼크배지"],
+  ["mineral", "jasmine", "규리", "스틸배지"],
+  ["glacier", "pryce", "류옹", "아이스배지"],
+  ["rising", "clair", "이향", "라이징배지"],
+];
+export function MedalExample({ earned = 5 }: { earned?: number }) {
+  return (
+    <BadgeCase
+      label={`배지 ${earned}/8`}
+      badges={medals.map(([key, leader, trainer, name], i) => ({
+        name,
+        leader: `/faces/${leader}.png`,
+        image: `/badges/${key}.png`,
+        earned: i < earned,
+        label: `${trainer} · ${name} ${i < earned ? "획득" : "미획득"}`,
+      }))}
+    />
+  );
+}
 
 export function Sample({
   title,
@@ -78,7 +87,7 @@ export function Sample({
             </Text>
           }
         />
-        <Divider />
+
         {children}
       </Stack>
     </Panel>
@@ -87,6 +96,7 @@ export function Sample({
 export function SettingsSheet() {
   return (
     <Overlay
+      closeLabel="닫기"
       placement="bottom"
       title="게임 설정"
       description="소리와 화면 표시를 조정하세요."
@@ -107,11 +117,12 @@ export function ActionExamples() {
           <Plus />
           참여하기
         </Button>
-        <Button onClick={() => setMessage("준비를 선택했습니다.")}>
+        <Button variant="ready" onClick={() => setMessage("준비를 선택했습니다.")}>
           <Check />
           준비
         </Button>
         <ConfirmDialog
+          cancelLabel="취소"
           danger
           title="방을 나갈까요?"
           description="다시 참여하려면 방을 새로 선택해야 합니다."
@@ -130,7 +141,7 @@ export function ActionExamples() {
         <Button busy>저장 중</Button>
       </Inline>
       {message && (
-        <Notice tone="success" onDismiss={() => setMessage("")}>
+        <Notice tone="success" dismissLabel="닫기" onDismiss={() => setMessage("")}>
           {message}
         </Notice>
       )}
@@ -151,29 +162,23 @@ export function SelectionExamples() {
 export function PartyExamples() {
   return (
     <ItemList>
-      <PartySlot
-        name="치코리타"
-        level={16}
-        hp={42}
-        maxHp={48}
-        sprite="/sprites/152.png"
-        status={<Badge tone="success">풀</Badge>}
+      <ListRow
+        leading={<Sprite src="/sprites/152.png" alt="" />}
+        title="치코리타"
+        description="Lv. 16"
+        action={<Badge tone="success">풀</Badge>}
       />
-      <PartySlot
-        name="브케인"
-        level={14}
-        hp={16}
-        maxHp={41}
-        sprite="/sprites/155.png"
-        status={<Badge tone="danger">불꽃</Badge>}
+      <ListRow
+        leading={<Sprite src="/sprites/155.png" alt="" />}
+        title="브케인"
+        description="Lv. 14"
+        action={<Badge tone="danger">불꽃</Badge>}
       />
-      <PartySlot
-        name="리아코"
-        level={15}
-        hp={9}
-        maxHp={45}
-        sprite="/sprites/158.png"
-        status={<Badge tone="info">물</Badge>}
+      <ListRow
+        leading={<Sprite src="/sprites/158.png" alt="" />}
+        title="리아코"
+        description="Lv. 15"
+        action={<Badge tone="info">물</Badge>}
       />
     </ItemList>
   );
@@ -208,89 +213,93 @@ export function RoomExample() {
   const [saved, setSaved] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   return (
-    <PageLayout
-      header={<TopBar title="방 만들기" leading={<Plus />} actions={<SettingsSheet />} />}
-      footer={
-        <ActionBar>
-          <Button
-            onClick={() => {
-              setResetKey(k => k + 1);
-              setSaved(false);
-            }}
-          >
-            초기화
-          </Button>
-          <ConfirmDialog
-            title="이 설정을 사용할까요?"
-            description="미리보기에서만 선택을 확인합니다."
-            confirmLabel="확인"
-            onConfirm={() => setSaved(true)}
-            trigger={
-              <Button variant="primary">
-                설정 확인
-                <ChevronRight />
-              </Button>
-            }
-          />
-        </ActionBar>
-      }
-    >
-      <Stack key={resetKey} onChange={() => setSaved(false)}>
-        <RoomOptions />
-        {saved && <Notice tone="success">설정을 확인했습니다.</Notice>}
-      </Stack>
-    </PageLayout>
+    <Frame>
+      <Inset>
+        <Stack key={resetKey} onChange={() => setSaved(false)}>
+          <SectionHeader title="방 만들기" icon={<Plus />} action={<SettingsSheet />} />
+          <RoomOptions />
+          {saved && <Notice tone="success">설정을 확인했습니다.</Notice>}
+        </Stack>
+      </Inset>
+      <ActionBar>
+        <Button
+          onClick={() => {
+            setResetKey(k => k + 1);
+            setSaved(false);
+          }}
+        >
+          초기화
+        </Button>
+        <ConfirmDialog
+          cancelLabel="취소"
+          title="이 설정을 사용할까요?"
+          description="미리보기에서만 선택을 확인합니다."
+          confirmLabel="확인"
+          onConfirm={() => setSaved(true)}
+          trigger={
+            <Button variant="primary">
+              설정 확인
+              <ChevronRight />
+            </Button>
+          }
+        />
+      </ActionBar>
+    </Frame>
   );
 }
 
 export function PartyExample() {
   return (
-    <PageLayout
-      header={
-        <TopBar
-          title="내 파티"
-          leading={<Shield />}
-          actions={<Badge tone="warning">3 / 6</Badge>}
-        />
-      }
-    >
+    <Panel>
       <Stack>
+        <SectionHeader
+          icon={<Shield />}
+          title="내 파티"
+          action={<Badge tone="warning">3 / 6</Badge>}
+        />
         <PartyExamples />
         <SectionHeader title="체육관 배지" action={<Text size="small">5 / 8</Text>} />
-        <BadgeCase badges={medals} />
+        <MedalExample />
       </Stack>
-    </PageLayout>
+    </Panel>
   );
 }
 export function DirectoryExample() {
   const [selected, setSelected] = useState("");
   return (
     <Stack>
-      <RoomRow
-        title="느긋한 모험"
-        detail="클래식 · 3분"
-        count={3}
-        capacity={8}
-        action={
-          <Button size="small" variant="primary" onClick={() => setSelected("느긋한 모험")}>
-            선택
-          </Button>
-        }
-      />
-      <Divider />
-      <RoomRow
-        title="랜덤 대결"
-        detail="랜덤 · 90초"
-        count={8}
-        capacity={8}
-        action={
-          <Button size="small" disabled>
-            마감
-          </Button>
-        }
-      />
+      <ItemList>
+        <RoomRow
+          title="느긋한 모험"
+          status="대기 중"
+          mode="클래식"
+          duration="3분"
+          ai="AI 켜짐"
+          humans="사람 2명"
+          count={3}
+          capacity={8}
+          joinable
+          joinLabel="입장"
+          unavailableLabel="입장 불가"
+          onJoin={() => setSelected("느긋한 모험")}
+        />
+        <RoomRow
+          title="랜덤 대결"
+          status="탐험 중"
+          mode="랜덤"
+          duration="90초"
+          ai="AI 꺼짐"
+          humans="사람 4명"
+          count={4}
+          capacity={8}
+          joinable={false}
+          joinLabel="입장"
+          unavailableLabel="입장 불가"
+          onJoin={() => setSelected("랜덤 대결")}
+        />
+      </ItemList>
       {selected && (
-        <Notice tone="success" onDismiss={() => setSelected("")}>
+        <Notice tone="success" dismissLabel="닫기" onDismiss={() => setSelected("")}>
           {selected} 선택
         </Notice>
       )}
@@ -306,11 +315,7 @@ export function FieldExamples() {
         hint="최대 12자"
         maxLength={12}
       />
-      <SelectField label="언어">
-        <option>한국어</option>
-        <option>English</option>
-        <option>日本語</option>
-      </SelectField>
+      <TextField label="방 코드" readOnly value="ABC123" action={<Button disabled>복사</Button>} />
       <TextField label="방 이름" error="방 이름을 입력해 주세요." />
     </Stack>
   );

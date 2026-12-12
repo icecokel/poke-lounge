@@ -4,10 +4,9 @@ import { BookOpen, LayoutGrid } from "lucide-react";
 import {
   ActionBar,
   Badge,
-  Banner,
+  MediaFrame,
   Button,
   Container,
-  Divider,
   Frame,
   Grid,
   Heading,
@@ -18,8 +17,7 @@ import {
   Split,
   Stack,
   Text,
-  TopBar,
-} from "../ui";
+} from "@ui-kit";
 import { DirectoryExample, PartyExamples, RoomOptions } from "./examples";
 
 export default { title: "Layout/Structure", parameters: { width: "wide" } };
@@ -51,7 +49,7 @@ export const Flow: StoryObj<{ gap: 0 | 1 | 2 | 3 | 4 | 5 | 6 }> = {
       <Inset padding={gap}>
         <Stack gap={gap}>
           <Heading>세로 배치와 가로 배치</Heading>
-          <Divider />
+
           <Inline gap={gap}>
             {["기본", "참여 가능", "모집 중", "대기 중", "마감"].map(item => (
               <Panel key={item} tone="soft" padding={gap}>
@@ -113,18 +111,20 @@ export const Surfaces: StoryObj<typeof Panel> = {
     <Panel {...args}>
       <Stack>
         <SectionHeader title="방 설정" action={<Badge>선택</Badge>} />
-        <Divider />
+
         <RoomOptions />
       </Stack>
     </Panel>
   ),
 };
 export const Shell = {
-  name: "Frame · TopBar · ActionBar",
+  name: "Frame · SectionHeader · ActionBar",
   render: () => (
     <Container width="compact">
       <Frame>
-        <TopBar title="파티 편성" actions={<Badge>3 / 6</Badge>} />
+        <Inset>
+          <SectionHeader title="파티 편성" action={<Badge>3 / 6</Badge>} />
+        </Inset>
         <Inset>
           <PartyExamples />
         </Inset>
@@ -136,18 +136,16 @@ export const Shell = {
   ),
 };
 export const Hero = {
-  name: "Banner · 가이드 제목",
+  name: "MediaFrame · 가이드 이미지",
   render: () => (
-    <Banner
-      image="/landscape/autumn-village.webp"
-      eyebrow={
-        <>
-          <BookOpen />
-          POKE LOUNGE
-        </>
-      }
-      title="리그 모드"
-    />
+    <Panel>
+      <Stack>
+        <SectionHeader level={1} title="리그 모드" icon={<BookOpen />} />
+        <MediaFrame>
+          <img src="/landscape/autumn-village.webp" alt="단풍이 물든 마을" />
+        </MediaFrame>
+      </Stack>
+    </Panel>
   ),
 };
 export const Arrange = { name: "레이아웃 조정", render: LayoutLab };
