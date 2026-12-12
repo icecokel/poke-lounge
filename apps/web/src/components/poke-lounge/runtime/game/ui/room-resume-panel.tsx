@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import type { PokeLoungeCopy } from "../../../poke-lounge-copy";
-import { PixelButton, PixelPanel } from "../../../ui/poke-lounge-ui-primitives";
+import { Button, Panel, Heading, Text } from "../../../ui-kit";
 import type { PokeLoungeRuntimeState } from "../game-page-state";
 import { checkServerRoomResume, clearStoredServerRoomResume } from "../network/server-room";
 import { useServerReturn } from "./use-server-return";
@@ -48,41 +48,40 @@ export function RoomResumePanel({
   useServerReturn(status === "failed", () => setRequest(value => value + 1));
 
   return (
-    <PixelPanel className="grid gap-3 p-4" data-room-resume-panel>
-      <h2 className="m-0 text-lg font-black">{text.resumeTitle}</h2>
-      <p className="m-0 text-sm leading-relaxed" id={descriptionId} role="status">
-        {status === "checking"
-          ? text.resumeChecking
-          : status === "unavailable"
-            ? text.resumeUnavailable
-            : status === "failed"
-              ? text.resumeCheckFailed
-              : text.resumeDescription}
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {status === "available" ? (
-          <PixelButton
-            className="min-h-11 px-3 py-2 whitespace-normal"
-            aria-describedby={descriptionId}
-            onClick={() => {
-              setContinuing(true);
-              setRequest(value => value + 1);
-            }}
-          >
-            {text.resumeAction}
-          </PixelButton>
-        ) : status === "failed" ? (
-          <PixelButton
-            className="min-h-11 px-3 py-2"
-            onClick={() => setRequest(value => value + 1)}
-          >
-            {copy.startup.retry}
-          </PixelButton>
-        ) : null}
-        <PixelButton className="min-h-11 px-3 py-2" onClick={roomResume.onDiscard}>
-          {text.resumeDiscard}
-        </PixelButton>
-      </div>
-    </PixelPanel>
+    <Panel asChild padding={4}>
+      <section className="grid gap-3" data-room-resume-panel>
+        <Heading>{text.resumeTitle}</Heading>
+        <Text tone="muted" id={descriptionId} role="status">
+          {status === "checking"
+            ? text.resumeChecking
+            : status === "unavailable"
+              ? text.resumeUnavailable
+              : status === "failed"
+                ? text.resumeCheckFailed
+                : text.resumeDescription}
+        </Text>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {status === "available" ? (
+            <Button
+              variant="primary"
+              aria-describedby={descriptionId}
+              onClick={() => {
+                setContinuing(true);
+                setRequest(value => value + 1);
+              }}
+            >
+              {text.resumeAction}
+            </Button>
+          ) : status === "failed" ? (
+            <Button size="small" onClick={() => setRequest(value => value + 1)}>
+              {copy.startup.retry}
+            </Button>
+          ) : null}
+          <Button size="small" onClick={roomResume.onDiscard}>
+            {text.resumeDiscard}
+          </Button>
+        </div>
+      </section>
+    </Panel>
   );
 }

@@ -72,6 +72,13 @@
   --color-danger-soft: #ffe5dc;
   --color-info-soft: #dfedf6;
   --color-focus: #146baa;
+
+  /* 첫 파트너의 기존 타입 배지 색은 일반 상태색과 독립적으로 유지한다. */
+  --color-starter-fire: #f2b582;
+  --color-starter-grass: #c4dbab;
+  --color-starter-water: #b6d8e6;
+  --color-starter-type-border: #58614e;
+  --color-starter-type-ink: #26342c;
 }
 
 /*

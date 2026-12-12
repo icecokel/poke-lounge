@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton, ButtonLink } from "../ui-kit";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
@@ -68,21 +69,26 @@ function SiteGnbBar({ locale, config }: { locale: PokeLoungeLocale; config: Site
       <div className={styles.inner}>
         {back ? (
           back.href ? (
-            <a className={styles.icon} href={back.href} aria-label={text.back} title={text.back}>
+            <ButtonLink
+              className={styles.icon}
+              data-bar="true"
+              data-icon
+              href={back.href}
+              aria-label={text.back}
+              title={text.back}
+            >
               <ChevronLeft size={22} strokeWidth={3} aria-hidden="true" />
-            </a>
+            </ButtonLink>
           ) : (
-            <button
-              type="button"
+            <IconButton
+              bar
+              label={text.back}
+              icon={<ChevronLeft size={22} strokeWidth={3} aria-hidden="true" />}
               className={styles.icon}
               disabled={back.disabled}
               onClick={back.onClick}
-              aria-label={text.back}
-              title={text.back}
               data-site-gnb-back="true"
-            >
-              <ChevronLeft size={22} strokeWidth={3} aria-hidden="true" />
-            </button>
+            />
           )
         ) : (
           <span className={styles.brand}>

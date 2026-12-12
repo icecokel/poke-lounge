@@ -29,6 +29,7 @@ export function Overlay({
   description,
   children,
   closeLabel,
+  bodyClassName,
   placement = "center",
   container,
   open,
@@ -36,7 +37,11 @@ export function Overlay({
   onOpenChange,
   className,
   ...props
-}: DialogProps & Content<ComponentProps<typeof Dialog.Content>> & { closeLabel?: string }) {
+}: DialogProps &
+  Content<ComponentProps<typeof Dialog.Content>> & {
+    closeLabel?: string;
+    bodyClassName?: string;
+  }) {
   return (
     <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
@@ -48,7 +53,7 @@ export function Overlay({
           className={classes(className)}
           data-placement={placement}
         >
-          <Stack>
+          <Stack className={bodyClassName}>
             <div className={s.title}>
               <Dialog.Title>{title}</Dialog.Title>
               {closeLabel && (

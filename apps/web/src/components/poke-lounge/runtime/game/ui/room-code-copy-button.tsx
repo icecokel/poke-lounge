@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PixelButton } from "../../../ui/poke-lounge-ui-primitives";
+import { Button } from "../../../ui-kit";
 import type { PokeLoungeCopy } from "../../../poke-lounge-copy";
 import { TEMPORARY_PASSWORD_LENGTH } from "../network/room-entry";
 
@@ -40,7 +40,8 @@ export function RoomCodeCopyButton({
   };
 
   return (
-    <PixelButton
+    <Button
+      size="small"
       className={className}
       disabled={disabled || copying || code.length !== TEMPORARY_PASSWORD_LENGTH}
       onClick={handleCopy}
@@ -51,6 +52,6 @@ export function RoomCodeCopyButton({
       <span role="status" aria-live="polite">
         {label}
       </span>
-    </PixelButton>
+    </Button>
   );
 }

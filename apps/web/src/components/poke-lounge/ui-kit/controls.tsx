@@ -77,8 +77,19 @@ type FieldProps = Omit<ComponentProps<"input">, "type"> & {
   hint?: ReactNode;
   error?: ReactNode;
   action?: ReactNode;
+  labelHidden?: boolean;
+  fieldClassName?: string;
 };
-export function TextField({ label, hint, error, action, id, ...props }: FieldProps) {
+export function TextField({
+  label,
+  hint,
+  error,
+  action,
+  labelHidden,
+  fieldClassName,
+  id,
+  ...props
+}: FieldProps) {
   const uid = useId();
   const inputId = id ?? uid;
   const describedBy = [
@@ -89,8 +100,10 @@ export function TextField({ label, hint, error, action, id, ...props }: FieldPro
     .filter(Boolean)
     .join(" ");
   return (
-    <div className={s.field}>
-      <label htmlFor={inputId}>{label}</label>
+    <div className={[s.field, fieldClassName].filter(Boolean).join(" ")}>
+      <label className={labelHidden ? "sr-only" : undefined} htmlFor={inputId}>
+        {label}
+      </label>
       <div className={s.inputRow}>
         <input
           {...props}
@@ -133,20 +146,27 @@ export function Switch({ label, ...props }: ToggleProps) {
   );
 }
 
+type DataAttributes = { [name: `data-${string}`]: string | boolean | number | undefined };
+
 type Choice = { value: string; label: ReactNode; icon?: ReactNode; disabled?: boolean };
-type ChoiceProps = Omit<ComponentProps<"fieldset">, "onChange" | "defaultValue" | "children"> & {
+type ChoiceProps<Value extends string | number> = Omit<
+  ComponentProps<"fieldset">,
+  "onChange" | "defaultValue" | "children"
+> & {
   label: ReactNode;
-  options: readonly (Choice & {
-    inputProps?: Omit<
-      ComponentProps<"input">,
-      "type" | "name" | "value" | "defaultChecked" | "checked" | "onChange" | "disabled"
-    >;
+  options: readonly (Omit<Choice, "value"> & {
+    value: Value;
+    inputProps?: DataAttributes &
+      Omit<
+        ComponentProps<"input">,
+        "type" | "name" | "value" | "defaultChecked" | "checked" | "onChange" | "disabled"
+      >;
   })[];
-  value?: string;
-  defaultValue?: string;
-  onChange?: (value: string) => void;
+  value?: Value;
+  defaultValue?: Value;
+  onChange?: (value: Value) => void;
 };
-export function ChoiceGroup({
+export function ChoiceGroup<Value extends string | number>({
   label,
   options,
   name,
@@ -155,7 +175,7 @@ export function ChoiceGroup({
   onChange,
   className,
   ...props
-}: ChoiceProps) {
+}: ChoiceProps<Value>) {
   const id = useId();
   return (
     <fieldset className={[s.choices, className].filter(Boolean).join(" ")} {...props}>
@@ -187,8 +207,10 @@ export function ChoiceGroup({
 
 type TabItem = Choice & {
   content: ReactNode;
-  triggerProps?: Omit<ComponentProps<typeof Primitive.Trigger>, "value" | "children" | "disabled">;
-  panelProps?: Omit<ComponentProps<typeof Primitive.Content>, "value" | "children" | "forceMount">;
+  triggerProps?: DataAttributes &
+    Omit<ComponentProps<typeof Primitive.Trigger>, "value" | "children" | "disabled">;
+  panelProps?: DataAttributes &
+    Omit<ComponentProps<typeof Primitive.Content>, "value" | "children" | "forceMount">;
 };
 export function Tabs({
   label,

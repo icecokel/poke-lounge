@@ -12,7 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import styles from "../runtime/game/ui/trainer-name-entry.module.css";
+import styles from "./game-dialog.module.css";
 import { Button } from "@/components/ui/button";
 import { getAccountLogoutCopy } from "./account-logout-copy";
 import type { PokeLoungeLocale } from "../poke-lounge-copy";

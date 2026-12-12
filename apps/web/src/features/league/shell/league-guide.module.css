@@ -1,0 +1,116 @@
+.scene {
+  position: relative;
+  display: grid;
+  min-height: 180px;
+  flex: 1;
+  justify-items: center;
+  align-content: center;
+  overflow: hidden;
+  border-bottom: 2px solid var(--pl-color-shadow);
+  background: var(--pl-color-gold-soft);
+}
+
+.horizon {
+  position: absolute;
+  inset: 34px 0 30px;
+  border-block: 4px solid var(--pl-color-gold);
+  background: var(--pl-color-surface);
+}
+
+.guide {
+  position: relative;
+  width: clamp(170px, 36dvh, 320px);
+  height: clamp(170px, 36dvh, 320px);
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.guideLabel {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  color: var(--pl-color-johto-deep);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.dialogue {
+  position: relative;
+  margin: 12px 12px 0;
+  padding: 16px 20px;
+  border: 3px solid var(--pl-color-ink);
+  border-radius: 4px;
+  background: var(--pl-color-surface-raised);
+  box-shadow:
+    inset 0 0 0 2px var(--pl-color-surface-raised),
+    inset 0 0 0 4px var(--pl-color-shadow);
+}
+
+.dialogue p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.advance {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  color: var(--pl-color-shadow);
+  font-size: 12px;
+  animation: advance 1s steps(2, end) infinite;
+}
+
+@keyframes advance {
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@media (min-width: 640px) {
+  .scene {
+    min-height: 252px;
+  }
+  .guide {
+    width: 240px;
+    height: 240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advance {
+    animation: none;
+  }
+}
+
+@media (max-height: 700px) {
+  .scene {
+    min-height: 96px;
+    flex: 1;
+  }
+  .dialogue {
+    margin: 8px 8px 0;
+    padding: 10px 14px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .scene {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    min-height: 0;
+  }
+  .guide {
+    width: 144px;
+    height: 144px;
+  }
+  .guideLabel {
+    right: 8px;
+  }
+  .dialogue {
+    grid-column: 2;
+    margin: 8px 8px 0;
+  }
+  .dialogue h2 {
+    font-size: 18px;
+  }
+}

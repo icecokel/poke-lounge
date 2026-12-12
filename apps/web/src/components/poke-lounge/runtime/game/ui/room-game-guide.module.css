@@ -1,0 +1,119 @@
+.guide.guide {
+  height: min(94dvh, 760px);
+  width: min(820px, calc(100vw - 24px));
+  max-height: 94dvh;
+  overflow: hidden;
+  padding: 16px;
+}
+.guide .body {
+  height: 100%;
+  gap: 10px !important;
+}
+.guide .body > :not(.content) {
+  flex: none;
+}
+.steps {
+  display: flex;
+  gap: 6px;
+}
+.steps button {
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+}
+.guide .content {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  gap: 16px;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  align-items: start;
+  padding: 4px;
+}
+.preview {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(100%, calc(max(220px, min(480px, 94dvh - 260px)) * var(--guide-ratio)));
+  border: 2px solid var(--color-ink);
+  border-radius: var(--pl-kit-radius);
+  background: var(--color-ink);
+}
+.target {
+  position: absolute;
+  min-height: 24px;
+  border: 3px solid var(--color-gold);
+  border-radius: 6px;
+  box-shadow: 0 0 0 999px color-mix(in srgb, var(--color-ink) 76%, transparent);
+  transition:
+    inset 300ms,
+    width 300ms,
+    height 300ms;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.target::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+.target:hover,
+.target:focus-visible {
+  border-color: var(--color-paper);
+}
+.target:focus-visible {
+  outline: 3px solid var(--color-paper);
+}
+@media (prefers-reduced-motion: reduce) {
+  .target {
+    transition: none;
+  }
+}
+.guide .actions {
+  padding: 12px 0 0;
+  flex-wrap: nowrap;
+}
+.actions button {
+  padding-inline: 10px;
+}
+.actions button:last-child {
+  flex: 1;
+}
+@media (max-width: 599px) {
+  .guide.guide {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: none;
+    border-radius: 0;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+  }
+  .guide .content {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .preview {
+    width: min(100%, calc(clamp(190px, 100dvh - 352px, 46dvh) * var(--guide-ratio)));
+  }
+}
+@media (max-height: 500px) {
+  .guide.guide {
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: 8px 14px;
+  }
+  .guide .body {
+    gap: 6px !important;
+    overflow-y: auto;
+  }
+  .guide .content {
+    min-height: 100px;
+  }
+  .guide .actions {
+    padding-top: 6px;
+    padding-bottom: 4px;
+  }
+}

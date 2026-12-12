@@ -2,7 +2,7 @@ import { BugReport } from "@/components/bug-report";
 import { localizeRuntimeText } from "./runtime/game/i18n/runtime-game-localization";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import dialogStyles from "./runtime/game/ui/trainer-name-entry.module.css";
+import dialogStyles from "./ui/game-dialog.module.css";
 import {
   AlertDialog,
   AlertDialogAction,

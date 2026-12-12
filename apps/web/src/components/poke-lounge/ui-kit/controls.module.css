@@ -250,7 +250,7 @@
   box-shadow: inset 0 -4px var(--color-gold);
 }
 .tabBody {
-  padding-top: var(--pl-kit-space-5);
+  padding-top: var(--pl-kit-space-4);
 }
 @container (max-width: 520px) {
   .tabs button {

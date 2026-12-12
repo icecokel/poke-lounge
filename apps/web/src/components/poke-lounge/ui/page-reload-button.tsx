@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { IconButton } from "../ui-kit";
 import { Button } from "@/components/ui/button";
 import type { PokeLoungeLocale } from "../poke-lounge-copy";
 
@@ -71,26 +72,31 @@ export function PageReloadButton({
     setPending(true);
     window.location.reload();
   };
+  const triggerProps = {
+    ref: trigger,
+    disabled: disabled || pending,
+    "data-poke-lounge-page-reload": true,
+    onClick: () => (confirmBeforeReload ? setOpen(true) : reload()),
+  };
+  const icon = <RefreshCw className="size-4" aria-hidden="true" />;
   return (
     <>
-      <Button
-        ref={trigger}
-        type="button"
-        variant="outline"
-        className={
-          className ??
-          "min-h-11 gap-1.5 rounded-md border-2 border-[#304c3a] bg-[#fffef3] py-2 text-sm font-extrabold text-[#17201a] shadow-none touch-manipulation hover:bg-[#fff4c2] focus-visible:border-[#304c3a] focus-visible:ring-0 focus-visible:outline-3 focus-visible:outline-[#ffcf55] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-60 " +
-            (iconOnly ? "size-11! shrink-0 px-0!" : "px-3")
-        }
-        disabled={disabled || pending}
-        aria-label={iconOnly ? text.label : undefined}
-        title={iconOnly ? text.label : undefined}
-        data-poke-lounge-page-reload
-        onClick={() => (confirmBeforeReload ? setOpen(true) : reload())}
-      >
-        <RefreshCw className="size-4" aria-hidden="true" />
-        {iconOnly ? null : text.label}
-      </Button>
+      {iconOnly ? (
+        <IconButton bar icon={icon} label={text.label} className={className} {...triggerProps} />
+      ) : (
+        <Button
+          {...triggerProps}
+          type="button"
+          variant="outline"
+          className={
+            className ??
+            "min-h-11 gap-1.5 rounded-md border-2 border-[#304c3a] bg-[#fffef3] py-2 text-sm font-extrabold text-[#17201a] shadow-none touch-manipulation hover:bg-[#fff4c2] focus-visible:border-[#304c3a] focus-visible:ring-0 focus-visible:outline-3 focus-visible:outline-[#ffcf55] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-60  px-3"
+          }
+        >
+          {icon}
+          {text.label}
+        </Button>
+      )}
       {confirmBeforeReload ? (
         <AlertDialog open={open} onOpenChange={setOpen}>
           <AlertDialogContent

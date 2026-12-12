@@ -1,0 +1,53 @@
+.dialogButtons button {
+  min-height: 44px;
+  height: auto;
+  border: 2px solid var(--pl-color-ink);
+  border-radius: 4px;
+  background: var(--pl-color-surface-raised);
+  color: var(--pl-color-ink);
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--pl-color-ink);
+}
+
+.dialog {
+  composes: dialogButtons;
+  position: fixed !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: 0 !important;
+  left: 50% !important;
+  z-index: 1100 !important;
+  width: min(100vw, 480px) !important;
+  max-width: 480px !important;
+  max-height: min(72dvh, 560px);
+  translate: -50% 0 !important;
+  transform: none !important;
+  overflow: auto;
+  border: 3px solid #304550;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--pl-color-surface-raised);
+  padding: 20px 18px;
+  color: var(--pl-color-ink);
+  box-shadow:
+    inset 0 0 0 2px #fffdf0,
+    inset 0 0 0 4px #a8bcb1;
+  font-family: var(--pl-font-game);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.dialog button:last-child {
+  background: var(--pl-color-gold);
+}
+.dialog p {
+  color: var(--pl-color-ink-muted);
+}
+
+.dialogButtons button.danger {
+  background: var(--pl-color-danger);
+  color: var(--pl-color-surface-raised);
+}
+
+.dialogButtons button.danger:hover {
+  background: #a83d35;
+}

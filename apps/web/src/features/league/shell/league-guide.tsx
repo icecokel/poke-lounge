@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { LeagueLocale } from "../contract";
 import { leagueText } from "./copy";
 import styles from "./league-frame.module.css";
-import entry from "@/components/poke-lounge/runtime/game/ui/trainer-name-entry.module.css";
+import entry from "./league-guide.module.css";
 
 export function LeagueGuideScene({ locale }: { locale: LeagueLocale }) {
   const label = leagueText(locale, "라운지 안내원", "Lounge guide", "ラウンジ案内人");

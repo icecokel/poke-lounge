@@ -12,7 +12,7 @@ import { dirname } from "path";
 import { fileURLToPath } from "url";
 import designsnitch from "designsnitch";
 import designSystem from "./designsnitch.config.json" with { type: "json" };
-import { designPaths } from "./designsnitch-scope.mjs";
+import { designPaths, migratedPaths } from "./designsnitch-scope.mjs";
 import { FlatCompat } from "@eslint/eslintrc";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -22,6 +22,27 @@ const __dirname = dirname(__filename);
 const compat = new FlatCompat({
   baseDirectory: __dirname,
 });
+
+function scriptPatterns(paths) {
+  return paths
+    .filter(path => !path.endsWith(".css"))
+    .map(path => {
+      const pattern = path.replace("[locale]", "[[]locale[]]");
+      return pattern.endsWith(".tsx") ? pattern : pattern + "/**/*.{js,jsx,ts,tsx}";
+    });
+}
+
+function designRules(severity) {
+  return {
+    "designsnitch/color-use-token": severity,
+    "designsnitch/color-unknown": severity,
+    "designsnitch/use-ds-component": severity,
+    "designsnitch/radius-use-token": severity,
+    "designsnitch/radius-unknown": severity,
+    "designsnitch/font-size-use-token": severity,
+    "designsnitch/font-size-unknown": severity,
+  };
+}
 
 const eslintConfig = [
   {
@@ -52,23 +73,14 @@ const eslintConfig = [
     },
   },
   {
-    files: designPaths
-      .filter(path => !path.endsWith(".css"))
-      .map(path => {
-        const pattern = path.replace("[locale]", "[[]locale[]]");
-        return path.endsWith(".tsx") ? pattern : pattern + "/**/*.{js,jsx,ts,tsx}";
-      }),
+    files: scriptPatterns(designPaths),
     plugins: { designsnitch },
     settings: { designsnitch: { ...designSystem, root: __dirname } },
-    rules: {
-      "designsnitch/color-use-token": "warn",
-      "designsnitch/color-unknown": "warn",
-      "designsnitch/use-ds-component": "warn",
-      "designsnitch/radius-use-token": "warn",
-      "designsnitch/radius-unknown": "warn",
-      "designsnitch/font-size-use-token": "warn",
-      "designsnitch/font-size-unknown": "warn",
-    },
+    rules: designRules("warn"),
+  },
+  {
+    files: scriptPatterns(migratedPaths),
+    rules: designRules("error"),
   },
 ];
 

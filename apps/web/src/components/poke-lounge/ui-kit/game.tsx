@@ -67,6 +67,7 @@ export function BadgeCase({
 
 export function DialogueBox({
   speaker,
+  lead,
   children,
   action,
   level = 3,
@@ -75,6 +76,7 @@ export function DialogueBox({
   ...props
 }: ComponentProps<"div"> & {
   speaker: ReactNode;
+  lead?: ReactNode;
   action?: ReactNode;
   level?: 1 | 2 | 3;
   headingId?: string;
@@ -83,10 +85,11 @@ export function DialogueBox({
   return (
     <Panel tone="gold" padding={4} aria-live="polite" {...props}>
       <Stack gap={2}>
+        {lead && <Text size="small">{lead}</Text>}
         <Heading level={level} id={headingId}>
           {speaker}
         </Heading>
-        <Text>{children}</Text>
+        {children && <Text>{children}</Text>}
         {indicator && <span aria-hidden>{indicator}</span>}
         {action && <Inline justify="end">{action}</Inline>}
       </Stack>
@@ -98,6 +101,7 @@ type RoomProps = Omit<ComponentProps<"li">, "title" | "children"> & {
   title: ReactNode;
   status: string;
   count: number;
+  countLabel?: ReactNode;
   capacity: number;
   humans: ReactNode;
   mode: ReactNode;
@@ -107,7 +111,7 @@ type RoomProps = Omit<ComponentProps<"li">, "title" | "children"> & {
   pending?: boolean;
   joinLabel: string;
   unavailableLabel: string;
-  joinButtonProps?: Omit<
+  joinButtonProps?: { [key: `data-${string}`]: string | boolean | number | undefined } & Omit<
     ComponentProps<typeof Button>,
     "type" | "disabled" | "children" | "onClick"
   >;
@@ -117,6 +121,7 @@ export function RoomRow({
   title,
   status,
   count,
+  countLabel,
   capacity,
   humans,
   mode,
@@ -141,9 +146,7 @@ export function RoomRow({
       }
       description={
         <Inline gap={2}>
-          <span>
-            {count} / {capacity}
-          </span>
+          <span>{countLabel ?? `${count} / ${capacity}`}</span>
           <span>{humans}</span>
           <span>{mode}</span>
           <span>{duration}</span>

@@ -4,6 +4,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { PageReloadButton } from "../../../ui/page-reload-button";
 import { SITE_GNB_ICON_BUTTON, useSiteGnb } from "../../../ui/site-gnb";
 import { getSiteGnbCopy } from "../../../ui/site-gnb-copy";
+import { Button, Panel, Heading, Text, TextField, ActionBar, Notice, Badge } from "../../../ui-kit";
 import { ChevronRight, Users } from "lucide-react";
 import { getPokeLoungeCopyForUrl } from "../../../poke-lounge-copy";
 import type { PokeLoungeRuntimeState } from "../game-page-state";
@@ -82,36 +83,35 @@ export function DirectMultiplayerEntryScreen({
   });
   return (
     <section
-      className="relative grid min-h-[inherit] w-full place-items-start overflow-visible bg-[#dce8d6] p-4 text-[#203329]"
+      className="relative grid min-h-[inherit] w-full place-items-start overflow-visible bg-canvas p-4 text-ink"
       data-room-entry-direct-multiplayer="true"
       aria-labelledby={`${id}-title`}
     >
-      <form
-        className="mx-auto flex h-auto min-h-0 w-full max-w-[500px] flex-col overflow-hidden rounded-[20px] border-2 border-[#284431] bg-[#fffdf1] shadow-[0_5px_0_#284431]"
-        onSubmit={submit}
-        aria-busy={pending}
-      >
-        <div className="grid min-h-0 flex-1 content-start gap-4 overflow-visible overscroll-auto p-6 [&>h1]:text-[1.625rem] [&>h1]:leading-[1.3] [&>h1]:font-extrabold [&>h1]:[overflow-wrap:anywhere]">
-          <span
-            className="grid size-14 shrink-0 place-items-center rounded-[14px] border-2 border-[#335b3f] bg-[#e5edc9] text-[#31533a]"
-            aria-hidden="true"
-          >
-            <Users size={28} />
-          </span>
-          <h1 id={`${id}-title`}>{text.joinTitle}</h1>
-          <p className="text-[0.9375rem] leading-[1.5] text-[#52634b]">{text.joinHint}</p>
-          {roomCode ? (
-            <p className="flex flex-wrap items-center gap-3 rounded-[10px] border border-dashed border-[#95aa83] bg-[#edf3dd] px-4 py-3 text-sm [&_strong]:font-mono [&_strong]:[overflow-wrap:anywhere]">
-              <span>{text.room}</span>
-              <strong>{roomCode}</strong>
-            </p>
-          ) : null}
-          <label
-            className="grid gap-2 font-semibold [&_input]:min-h-14 [&_input]:w-full [&_input]:rounded-xl [&_input]:border-2 [&_input]:border-[#7d916d] [&_input]:bg-white [&_input]:p-3 [&_input]:text-base [&_input]:font-medium [&_input]:text-[#203329] [&_input]:focus-visible:outline-3 [&_input]:focus-visible:outline-[#985512] [&_input]:focus-visible:outline-offset-3 [&_input[aria-invalid=true]]:border-[#a94130] [&_small]:text-[0.8125rem] [&_small]:font-normal [&_small]:text-[#65745b]"
-            htmlFor={`${id}-name`}
-          >
-            {copy.roomEntry.multiplayerNameLabel}
-            <input
+      <Panel padding={0} asChild>
+        <form
+          className="mx-auto flex w-full max-w-[500px] flex-col"
+          onSubmit={submit}
+          aria-busy={pending}
+        >
+          <div className="grid min-w-0 gap-4 p-5">
+            <span
+              className="grid size-14 place-items-center rounded-xl border-2 border-forest bg-soft text-forest"
+              aria-hidden="true"
+            >
+              <Users size={28} />
+            </span>
+            <Heading level={1} id={`${id}-title`}>
+              {text.joinTitle}
+            </Heading>
+            <Text tone="muted">{text.joinHint}</Text>
+            {roomCode ? (
+              <Badge tone="info" className="gap-2" data-invitation-code>
+                <span>{text.room}</span>
+                <strong>{roomCode}</strong>
+              </Badge>
+            ) : null}
+            <TextField
+              label={copy.roomEntry.multiplayerNameLabel}
               ref={input}
               id={`${id}-name`}
               type="text"
@@ -134,33 +134,39 @@ export function DirectMultiplayerEntryScreen({
               data-room-entry-display-name
               data-room-entry-direct-multiplayer-name="true"
             />
-            <small id={`${id}-hint`}>{copy.roomEntry.multiplayerNameDescription}</small>
-          </label>
-          <p
-            id={`${id}-error`}
-            role="alert"
-            className="text-sm text-[#9d302b] [overflow-wrap:anywhere] empty:hidden"
-            data-room-entry-message="true"
-          >
-            {error}
-          </p>
-          <p className="text-[0.6875rem] leading-[1.45] text-[#69755e]">
-            {copy.roomEntry.fanNotice}
-          </p>
-        </div>
-        <footer className="grid shrink-0 gap-2.5 border-t border-[#c6d2b9] px-6 py-4">
-          <button
-            type="submit"
-            className="inline-flex min-h-14 min-w-0 touch-manipulation items-center justify-center gap-2 rounded-lg border-2 border-[#304550] bg-[linear-gradient(#638f62_50%,#386747_50%)] px-3.5 py-2.5 font-bold text-white shadow-[var(--hg-button)] focus-visible:outline-3 focus-visible:outline-[#985512] focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:border-[#96a39b] disabled:bg-[#dfe5d8] disabled:text-[#586766] disabled:shadow-[inset_0_0_0_2px_#eef0e6]"
-            disabled={pending}
-            data-room-entry-direct-multiplayer-submit="true"
-          >
-            <span role="status">{pending ? text.pending : text.enter}</span>
-            <ChevronRight size={20} aria-hidden="true" />
-          </button>
-          <p className="text-center text-xs text-[#66735d]">{copy.lobby.starterSelectionHint}</p>
-        </footer>
-      </form>
+            <Text tone="muted" size="small" id={`${id}-hint`}>
+              {copy.roomEntry.multiplayerNameDescription}
+            </Text>
+
+            <div id={`${id}-error`} role="alert" data-room-entry-message="true">
+              {error && (
+                <Notice announce={false} tone="danger">
+                  {error}
+                </Notice>
+              )}
+            </div>
+            <Text size="small" tone="muted">
+              {copy.roomEntry.fanNotice}
+            </Text>
+          </div>
+          <ActionBar>
+            <Button
+              type="submit"
+              variant="primary"
+              size="touch"
+              full
+              disabled={pending}
+              data-room-entry-direct-multiplayer-submit="true"
+            >
+              <span role="status">{pending ? text.pending : text.enter}</span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </Button>
+            <Text tone="muted" size="small">
+              {copy.lobby.starterSelectionHint}
+            </Text>
+          </ActionBar>
+        </form>
+      </Panel>
     </section>
   );
 }
