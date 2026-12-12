@@ -1,7 +1,16 @@
-.entry {
+.entry,
+.stateScreen {
   word-break: keep-all;
   overflow-wrap: anywhere;
   font: var(--pl-kit-regular)/1.45 var(--pl-kit-body);
+}
+.stateScreen [role] h1 {
+  font-size: clamp(20px, 6vw, 26px);
+  text-wrap: balance;
+}
+.stateScreen:lang(ja) {
+  word-break: normal;
+  line-break: strict;
 }
 .content {
   display: grid;

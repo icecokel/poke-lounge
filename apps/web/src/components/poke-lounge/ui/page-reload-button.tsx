@@ -2,18 +2,7 @@
 
 import { useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { IconButton } from "../ui-kit";
-import { Button } from "@/components/ui/button";
+import { Button, ConfirmDialog, IconButton } from "../ui-kit";
 import type { PokeLoungeLocale } from "../poke-lounge-copy";
 
 const messages = {
@@ -86,41 +75,29 @@ export function PageReloadButton({
       ) : (
         <Button
           {...triggerProps}
-          type="button"
-          variant="outline"
-          className={
-            className ??
-            "min-h-11 gap-1.5 rounded-md border-2 border-[#304c3a] bg-[#fffef3] py-2 text-sm font-extrabold text-[#17201a] shadow-none touch-manipulation hover:bg-[#fff4c2] focus-visible:border-[#304c3a] focus-visible:ring-0 focus-visible:outline-3 focus-visible:outline-[#ffcf55] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-60  px-3"
-          }
+          size={confirmBeforeReload ? "large" : "regular"}
+          className={className}
         >
           {icon}
           {text.label}
         </Button>
       )}
       {confirmBeforeReload ? (
-        <AlertDialog open={open} onOpenChange={setOpen}>
-          <AlertDialogContent
-            className="max-h-[calc(100dvh-32px)] overflow-auto rounded-[9px] border-[3px] border-[#304550] bg-[#fffdf0] p-6 text-[#17201a] shadow-[inset_0_0_0_2px_#fffdf0,inset_0_0_0_4px_#a8bcb1,0_4px_0_#304550] [&_[data-slot=button]]:min-h-11 [&_[data-slot=button]]:rounded-md [&_[data-slot=button]]:border-2 [&_[data-slot=button]]:border-[#607e84] [&_[data-slot=button]]:shadow-[inset_0_0_0_1px_#fffdf0,0_2px_0_#304550]"
-            data-poke-lounge-reload-confirm
-            onCloseAutoFocus={event => {
-              event.preventDefault();
-              trigger.current?.focus({ preventScroll: true });
-            }}
-          >
-            <AlertDialogHeader>
-              <AlertDialogTitle>{text.title}</AlertDialogTitle>
-              <AlertDialogDescription className="text-[#405244]">
-                {text.description}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={pending}>{text.cancel}</AlertDialogCancel>
-              <AlertDialogAction disabled={pending} onClick={reload}>
-                {text.confirm}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open={open}
+          onOpenChange={setOpen}
+          data-poke-lounge-reload-confirm
+          title={text.title}
+          description={text.description}
+          cancelLabel={text.cancel}
+          confirmLabel={text.confirm}
+          onConfirm={reload}
+          pending={pending}
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            trigger.current?.focus({ preventScroll: true });
+          }}
+        />
       ) : null}
     </>
   );

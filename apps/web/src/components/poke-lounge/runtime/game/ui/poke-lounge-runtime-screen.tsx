@@ -29,7 +29,6 @@ import { RoomLobbyScreen } from "./room-lobby-view";
 import { RoomCodeCopyButton } from "./room-code-copy-button";
 import { DirectMultiplayerEntryScreen } from "./room-invitation-screen";
 import { useEntryLanguageDraft } from "./entry-language-state";
-export { RoomLobbyScreen } from "./room-lobby-view";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronRight, Globe2, LockKeyhole, Plus, RefreshCw, Users } from "lucide-react";
 import {
@@ -927,7 +926,7 @@ function RuntimeLoadingScreen({
 
   return (
     <section
-      className="grid h-full min-h-0 w-full place-items-center overflow-auto bg-[var(--rom-screen-background)] text-ink"
+      className={`${styles.stateScreen} grid h-full min-h-0 w-full place-items-center overflow-auto bg-canvas text-ink`}
       data-game-runtime-loading="true"
     >
       <div className="grid w-full place-items-center p-4" role="status" aria-live="polite">
@@ -981,16 +980,16 @@ function RuntimeErrorScreen({
 
   return (
     <section
-      className="grid h-full min-h-0 w-full place-items-center overflow-auto bg-[var(--rom-screen-background)] text-ink"
+      className={`${styles.stateScreen} grid h-full min-h-0 w-full place-items-center overflow-auto bg-canvas text-ink`}
       data-game-startup-error="true"
       data-testid="poke-lounge-startup-error"
     >
       <div className="grid w-full place-items-center p-4" role="alert" aria-live="assertive">
         <Frame className="grid w-full max-w-[440px] gap-3 p-5">
           <Heading level={1}>{state.title ?? copy.startup.title}</Heading>
-          <p className="m-0 text-xs font-bold leading-[1.45] text-ink-muted">
+          <Notice tone="danger" announce={false}>
             {state.description || copy.startup.description}
-          </p>
+          </Notice>
           <p
             className="m-0 text-xs font-black tabular-nums text-ink-muted"
             data-testid="poke-lounge-error-code"
@@ -1010,7 +1009,13 @@ function RuntimeErrorScreen({
             data-game-startup-error-actions="true"
           >
             {state.onRetry ? (
-              <Button type="button" disabled={retrying} onClick={retry} data-game-startup-retry>
+              <Button
+                type="button"
+                variant="primary"
+                disabled={retrying}
+                onClick={retry}
+                data-game-startup-retry
+              >
                 {state.retryKind === "reconnect"
                   ? retrying
                     ? copy.startup.reconnecting

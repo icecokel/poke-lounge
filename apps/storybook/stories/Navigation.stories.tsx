@@ -12,7 +12,14 @@ export const RoomTabs = {
         defaultValue="create"
         items={[
           { value: "create", label: "방 만들기", icon: <Plus />, content: <RoomOptions /> },
-          { value: "join", label: "방 참여", icon: <Users />, content: <DirectoryExample /> },
+          {
+            value: "join",
+            label: "방 참여",
+            triggerProps: { "data-tab": "join" },
+            panelProps: { "data-panel": "join" },
+            icon: <Users />,
+            content: <DirectoryExample />,
+          },
           { value: "recent", label: "최근", disabled: true, content: null },
         ]}
       />

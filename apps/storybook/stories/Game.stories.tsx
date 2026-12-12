@@ -37,24 +37,27 @@ export const Ready = {
         </Button>
       </ActionBar>
       <ActionBar status="모두 준비됐어요.">
-        <Button aria-pressed>준비 취소</Button>
+        <Button selected>준비 취소</Button>
         <Button variant="primary">게임 시작</Button>
       </ActionBar>
     </Stack>
   ),
 };
-export const Medals: StoryObj<{ earned: number }> = {
+export const Medals: StoryObj<{ earned: number; staggered: boolean }> = {
   name: "BadgeCase · 배지 수집",
-  args: { earned: 5 },
+  args: { earned: 5, staggered: true },
   argTypes: { earned: { control: { type: "range", min: 0, max: 8 } } },
   render: args => <MedalExample {...args} />,
 };
 export const Speech = {
   name: "DialogueBox · 안내 대화",
   render: () => (
-    <DialogueBox speaker="라운지 안내원" level={2} indicator="▼">
-      포케 라운지에 온 걸 환영해! 첫 파트너를 골라 봐.
-    </DialogueBox>
+    <DialogueBox
+      lead="라운지 안내원"
+      speaker="포케 라운지에 온 걸 환영해! 첫 파트너를 골라 봐."
+      level={2}
+      indicator="▼"
+    />
   ),
 };
 export const Rooms = {

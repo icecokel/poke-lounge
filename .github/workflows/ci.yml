@@ -81,7 +81,7 @@ jobs:
       - name: Formatting
         run: pnpm format:check
 
-      - name: DesignSnitch 정적 검사 보고
+      - name: DesignSnitch 이관 파일 검사 및 나머지 진단 보고
         working-directory: apps/web
         run: pnpm exec node scripts/check-designsnitch.mjs
 

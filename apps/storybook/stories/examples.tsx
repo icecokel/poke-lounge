@@ -49,9 +49,16 @@ export const medals = [
   ["glacier", "pryce", "류옹", "아이스배지"],
   ["rising", "clair", "이향", "라이징배지"],
 ];
-export function MedalExample({ earned = 5 }: { earned?: number }) {
+export function MedalExample({
+  earned = 5,
+  staggered = true,
+}: {
+  earned?: number;
+  staggered?: boolean;
+}) {
   return (
     <BadgeCase
+      staggered={staggered}
       label={`배지 ${earned}/8`}
       badges={medals.map(([key, leader, trainer, name], i) => ({
         name,
@@ -96,7 +103,8 @@ export function Sample({
 export function SettingsSheet() {
   return (
     <Overlay
-      closeLabel="닫기"
+      closeAction={<Button full>닫기</Button>}
+      bodyClassName="text-left"
       placement="bottom"
       title="게임 설정"
       description="소리와 화면 표시를 조정하세요."
@@ -152,8 +160,17 @@ export function SelectionExamples() {
   return (
     <Stack gap={3}>
       <ChoiceGroup label="게임 모드" options={modes} defaultValue="classic" />
+      <ChoiceGroup
+        label="참가 인원"
+        defaultValue={4}
+        options={[2, 4, 8].map(value => ({
+          value,
+          label: `${value}명`,
+          inputProps: { "data-capacity": value },
+        }))}
+      />
       <Inline gap={5}>
-        <Switch label="배경 음악" defaultChecked />
+        <Switch label="움직임" labelClassName="min-h-11" defaultChecked />
         <Checkbox label="AI 채우기" defaultChecked />
       </Inline>
     </Stack>
@@ -202,6 +219,15 @@ export function RoomOptions() {
   return (
     <Stack>
       <ChoiceGroup label="게임 모드" options={modes} defaultValue="classic" />
+      <ChoiceGroup
+        label="참가 인원"
+        defaultValue={4}
+        options={[2, 4, 8].map(value => ({
+          value,
+          label: `${value}명`,
+          inputProps: { "data-capacity": value },
+        }))}
+      />
       <ChoiceGroup label="라운드 준비 시간" options={durations} defaultValue="90" />
       <ChoiceGroup label="공개 범위" options={visibility} defaultValue="public" />
       <Checkbox label="빈자리를 AI로 채우기" defaultChecked />
@@ -277,6 +303,8 @@ export function DirectoryExample() {
           ai="AI 켜짐"
           humans="사람 2명"
           count={3}
+          countLabel="참가 3 / 8"
+          joinButtonProps={{ "aria-label": "느긋한 모험 입장", "data-join-room": true }}
           capacity={8}
           joinable
           joinLabel="입장"
@@ -315,7 +343,14 @@ export function FieldExamples() {
         hint="최대 12자"
         maxLength={12}
       />
-      <TextField label="방 코드" readOnly value="ABC123" action={<Button disabled>복사</Button>} />
+      <TextField
+        labelHidden
+        fieldClassName="w-full"
+        label="방 코드"
+        readOnly
+        value="ABC123"
+        action={<Button disabled>복사</Button>}
+      />
       <TextField label="방 이름" error="방 이름을 입력해 주세요." />
     </Stack>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "@/components/ui/button";
+import { Badge, Button, Notice, Panel, SectionHeader, Text } from "../../../ui-kit";
 import { MobileTaskScreen } from "../../../mobile/mobile-task-screen";
 import type { PokeLoungeCopy, PokeLoungeLocale } from "../../../poke-lounge-copy";
 import { localizeRuntimeText } from "../i18n/runtime-game-localization";
@@ -49,11 +49,9 @@ export function TournamentResultPanel({
     ? localizeRuntimeText(panel.nextActionLabel, locale)
     : getTournamentCopy(locale).round.resultWaiting;
   const actions = (
-    <div className="grid grid-cols-2 gap-2 [&_button]:min-h-12 [&_button]:rounded-[7px] [&_button]:border-2 [&_button]:border-[#577781] [&_button]:bg-[linear-gradient(#fffdf0_50%,#dce7e2_50%)] [&_button]:font-bold [&_button]:text-[#304550] [&_button]:shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#304550]">
-      <Button type="button" variant="outline" onClick={onLobby}>
-        {copy.resultLobby}
-      </Button>
-      <Button type="button" variant="outline" onClick={onNewGame}>
+    <div className="grid grid-cols-2 gap-3">
+      <Button onClick={onLobby}>{copy.resultLobby}</Button>
+      <Button variant="primary" onClick={onNewGame}>
         {copy.resultNewGame}
       </Button>
     </div>
@@ -63,8 +61,8 @@ export function TournamentResultPanel({
     <section
       className={
         final
-          ? "text-left leading-[1.6] text-[#304550] [overflow-wrap:anywhere]"
-          : "pointer-events-auto absolute top-3 left-1/2 z-[900] box-border max-h-[calc(100%-24px)] w-[min(calc(100%-24px),720px)] -translate-x-1/2 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain rounded-[9px] border-[3px] border-[#4c6977] bg-[#fffdf0] p-3 text-left leading-[1.6] text-[#304550] shadow-[var(--hg-frame),0_3px_0_#304550] [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-[var(--pl-color-gold)] focus-visible:-outline-offset-5"
+          ? "text-left leading-[1.6] text-ink [overflow-wrap:anywhere]"
+          : "pointer-events-auto absolute top-3 left-1/2 z-[900] box-border max-h-[calc(100%-24px)] w-[min(calc(100%-24px),720px)] -translate-x-1/2 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border-[3px] border-ink bg-paper p-3 text-left leading-[1.6] text-ink shadow-[var(--pl-kit-lift)] [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-focus focus-visible:-outline-offset-5"
       }
       data-poke-lounge-tournament-result="true"
       aria-label={final ? undefined : title}
@@ -74,39 +72,45 @@ export function TournamentResultPanel({
       onKeyDown={event => event.stopPropagation()}
     >
       {!final ? (
-        <header className="flex items-center gap-2.5 rounded-md border-2 border-[#78909b] border-b-[3px] border-b-[#b89a4b] bg-[linear-gradient(#dcebf0_50%,#edf3ed_50%)] px-3 py-1.5 text-base sm:py-2.5 leading-[1.45] whitespace-normal text-[#304550] [&>span]:grid [&>span]:size-[30px] [&>span]:shrink-0 [&>span]:place-items-center [&>span]:rounded-full [&>span]:border-2 [&>span]:border-[#a3893e] [&>span]:bg-[#f8dc7d] [&>span]:text-[#775b22] [&>span]:before:content-['★']">
-          <span aria-hidden="true" />
-          <strong>{title}</strong>
-          {onClose ? (
-            <Button type="button" variant="outline" onClick={onClose} className="ml-auto">
-              {copy.settingsClose}
-            </Button>
-          ) : null}
-        </header>
+        <SectionHeader
+          title={title}
+          icon={
+            <span aria-hidden="true" className="text-forest">
+              ★
+            </span>
+          }
+          action={
+            onClose && (
+              <Button size="small" onClick={onClose}>
+                {copy.settingsClose}
+              </Button>
+            )
+          }
+        />
       ) : null}
-      <div className="mt-2 grid gap-2">
+      <div className="mt-2 grid gap-3">
         {roundWinnerLabel ? (
-          <p className="m-0 rounded-md border-2 border-[#ae9454] bg-[#fff3c5] px-3 py-1 text-sm font-black sm:py-2 text-[#6a5126]">
-            {roundWinnerLabel}
-          </p>
+          <Panel tone="gold" padding={2}>
+            <Text className="text-sm font-bold">{roundWinnerLabel}</Text>
+          </Panel>
         ) : null}
-        <div className="rounded-[5px] border border-[#b0bdab]">
+        <div className="overflow-hidden rounded-lg border border-line">
           <table
             className="w-full table-fixed border-collapse text-sm"
             data-poke-lounge-tournament-result-table="true"
           >
-            <caption className="border-b border-[#b0bdab] bg-[#eef2e5] px-3 py-1 text-left text-xs sm:py-2 font-black text-[#52614c]">
+            <caption className="border-b border-line bg-soft px-3 py-1 text-left text-xs sm:py-2 font-black text-ink-muted">
               {rankingLabel}
             </caption>
-            <thead className="bg-[#dcebf0] text-xs text-[#405761]">
+            <thead className="bg-forest text-xs text-paper">
               <tr>
-                <th className="w-[24%] border-r border-[#b0bdab] px-1 py-1 text-center whitespace-nowrap sm:w-[18%] sm:py-2 sm:px-2">
+                <th className="w-[24%] border-r border-line px-1 py-1 text-center whitespace-nowrap sm:w-[18%] sm:py-2 sm:px-2">
                   {labels.rank}
                 </th>
-                <th className="w-[44%] border-r border-[#b0bdab] px-1 py-1 text-left sm:py-2 sm:w-[40%] sm:px-2">
+                <th className="w-[44%] border-r border-line px-1 py-1 text-left sm:py-2 sm:w-[40%] sm:px-2">
                   {labels.trainer}
                 </th>
-                <th className="hidden w-[20%] border-r border-[#b0bdab] px-2 py-1 text-right sm:py-2 sm:table-cell">
+                <th className="hidden w-[20%] border-r border-line px-2 py-1 text-right sm:py-2 sm:table-cell">
                   {labels.roundScore}
                 </th>
                 <th className="hidden w-[22%] px-2 py-1 text-right sm:py-2 sm:table-cell">
@@ -122,25 +126,21 @@ export function TournamentResultPanel({
                 return (
                   <tr
                     key={`${row.rank}-${row.displayName}-${index}`}
-                    className="border-t border-[#c6d0c1] odd:bg-[#fffdf0] even:bg-[#eef2e5] data-[champion=true]:bg-[#fff3c5]"
+                    className="border-t border-line odd:bg-paper even:bg-soft data-[champion=true]:bg-butter"
                     data-champion={row.champion}
                   >
-                    <td className="border-r border-[#c6d0c1] px-1 py-1 text-center whitespace-nowrap sm:py-2 font-black sm:px-2">
+                    <td className="border-r border-line px-1 py-1 text-center whitespace-nowrap sm:py-2 font-black sm:px-2">
                       {formatTournamentResultRank(row, locale)}
                     </td>
-                    <td className="border-r border-[#c6d0c1] px-1 py-1 font-bold sm:px-2 sm:py-2">
+                    <td className="border-r border-line px-1 py-1 font-bold sm:px-2 sm:py-2">
                       <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        {row.champion ? (
-                          <span className="shrink-0 rounded border border-[#ae9454] bg-[#f8dc7d] px-1.5 py-0.5 text-[0.64rem] font-black text-[#6a5126]">
-                            {labels.champion}
-                          </span>
-                        ) : null}
+                        {row.champion ? <Badge tone="warning">{labels.champion}</Badge> : null}
                         <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
                           {localizeRuntimeText(row.displayName, locale)}
                         </span>
                       </span>
                     </td>
-                    <td className="hidden border-r border-[#c6d0c1] px-2 py-1 text-right sm:py-2 font-bold tabular-nums sm:table-cell">
+                    <td className="hidden border-r border-line px-2 py-1 text-right sm:py-2 font-bold tabular-nums sm:table-cell">
                       +{roundScore}
                     </td>
                     <td className="hidden px-2 py-1 text-right sm:py-2 font-black tabular-nums sm:table-cell">
@@ -160,11 +160,7 @@ export function TournamentResultPanel({
             </tbody>
           </table>
         </div>
-        {!onClose ? (
-          <p className="m-0 rounded-md border border-[#b0bdab] bg-[#f3f6ec] px-3 py-1 text-center sm:py-2 text-xs font-black text-[#52614c]">
-            {statusLabel}
-          </p>
-        ) : null}
+        {!onClose ? <Notice announce={false}>{statusLabel}</Notice> : null}
       </div>
     </section>
   );

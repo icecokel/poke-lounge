@@ -128,6 +128,7 @@
   margin: 0;
   font: bold var(--pl-kit-title) var(--pl-kit-pixel);
 }
+[role="alertdialog"] .description:lang(ja),
 [role="alertdialog"] .title h2:lang(ja) {
   word-break: normal;
   line-break: strict;

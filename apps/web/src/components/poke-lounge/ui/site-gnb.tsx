@@ -11,7 +11,7 @@ import { getSiteGnbCopy } from "./site-gnb-copy";
 import { siteGnbStore, type SiteGnbConfig } from "./site-gnb-store";
 import styles from "./site-gnb.module.css";
 
-export { useSiteGnb, type SiteGnbBack, type SiteGnbConfig } from "./site-gnb-store";
+export { useSiteGnb } from "./site-gnb-store";
 
 /** Class for icon buttons a screen registers in the bar's trailing slot. */
 export const SITE_GNB_ICON_BUTTON = styles.icon;

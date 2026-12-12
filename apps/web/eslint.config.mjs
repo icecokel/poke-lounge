@@ -12,7 +12,7 @@ import { dirname } from "path";
 import { fileURLToPath } from "url";
 import designsnitch from "designsnitch";
 import designSystem from "./designsnitch.config.json" with { type: "json" };
-import { designPaths, migratedPaths } from "./designsnitch-scope.mjs";
+import { designPaths, enforcedPaths } from "./designsnitch-scope.mjs";
 import { FlatCompat } from "@eslint/eslintrc";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -79,7 +79,7 @@ const eslintConfig = [
     rules: designRules("warn"),
   },
   {
-    files: scriptPatterns(migratedPaths),
+    files: scriptPatterns(enforcedPaths),
     rules: designRules("error"),
   },
 ];

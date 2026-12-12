@@ -80,6 +80,7 @@ type ConfirmProps = DialogProps &
   Content<ComponentProps<typeof Alert.Content>> & {
     description: ReactNode;
     confirmLabel: string;
+    confirmAttributes?: Record<`data-${string}`, string | boolean>;
     cancelLabel: string;
     danger?: boolean;
     pending?: boolean;
@@ -97,6 +98,7 @@ export function ConfirmDialog({
   container,
   placement = "center",
   confirmLabel,
+  confirmAttributes,
   cancelLabel,
   danger = false,
   pending = false,
@@ -164,6 +166,7 @@ export function ConfirmDialog({
               </Alert.Cancel>
               <Alert.Action asChild>
                 <Button
+                  {...confirmAttributes}
                   variant={danger ? "danger" : "primary"}
                   busy={busy}
                   disabled={confirmDisabled}

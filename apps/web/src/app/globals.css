@@ -305,8 +305,6 @@ body {
   --pl-color-johto-deep: #315d4b;
   --pl-color-gold: #f4cf58;
   --pl-color-gold-soft: #fff1a8;
-  --pl-color-blue: #5b87a7;
-  --pl-color-red: #c9534c;
   --pl-color-hp: #58a957;
   --pl-color-warning: #dda83f;
   --pl-color-danger: #c84c45;
@@ -315,16 +313,12 @@ body {
   --pl-panel-radius: 5px;
   --pl-panel-shadow: 0 5px 0 rgb(36 49 59 / 72%);
   --pl-motion-press: 90ms;
-  --pl-motion-panel: 160ms;
   --pl-font-game:
     ui-monospace, "SFMono-Regular", "Cascadia Mono", "Roboto Mono", "Noto Sans Mono", monospace;
   --hg-ink: #304550;
-  --hg-muted: #53676b;
   --hg-paper: #fffdf0;
-  --hg-surface: #edf3e5;
   --hg-accent: #467e9b;
   --hg-tint: #d9eaf0;
-  --hg-gold: #f5ce62;
   --hg-line: #8ca7aa;
   --hg-frame: inset 0 0 0 2px #fffdf0, inset 0 0 0 4px #a8bcb1;
   --hg-button: inset 0 0 0 2px #fffdf0, inset 0 -4px 0 #00000010, 0 3px 0 #304550;

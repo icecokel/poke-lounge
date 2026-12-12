@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, type ReactNode } from "react";
 
 /** One step up, never browser history. */
-export type SiteGnbBack =
+type SiteGnbBack =
   | { href: string; onClick?: never; disabled?: never }
   | { onClick(): void; href?: never; disabled?: boolean };
 

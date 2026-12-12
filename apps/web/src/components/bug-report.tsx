@@ -1,15 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Button, Notice, Overlay, Inline } from "./poke-lounge/ui-kit";
 import { captureClientDiagnosticSnapshot } from "@/lib/client-diagnostics";
 import { getApiBaseUrl } from "@/lib/constants";
 
@@ -137,81 +129,74 @@ export function BugReport({
   };
 
   return (
-    <Dialog
+    <Overlay
       open={open}
       onOpenChange={next => {
         setOpen(next);
         if (next && state === "sent") setState("idle");
       }}
-    >
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          className={
-            className ??
-            "justify-self-center text-xs font-bold underline underline-offset-4 opacity-80 hover:opacity-100"
-          }
+      trigger={
+        <Button
+          variant="link"
+          size="small"
+          className={className ?? "justify-self-center"}
           data-testid="bug-report-open"
         >
           {copy.open}
-        </button>
-      </DialogTrigger>
-      <DialogContent closeLabel={copy.cancel}>
-        <DialogHeader>
-          <DialogTitle>{copy.title}</DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
-        </DialogHeader>
-        {state === "sent" ? (
-          <p role="status" className="m-0 text-sm font-semibold">
-            {copy.sent}
+        </Button>
+      }
+      title={copy.title}
+      description={copy.description}
+      closeLabel={copy.cancel}
+    >
+      {state === "sent" ? (
+        <Notice tone="success">{copy.sent}</Notice>
+      ) : (
+        <form
+          className="grid gap-2"
+          onSubmit={event => {
+            event.preventDefault();
+            void send();
+          }}
+        >
+          <label htmlFor={fieldId} className="text-sm font-semibold">
+            {copy.label}
+          </label>
+          <textarea
+            id={fieldId}
+            className="min-h-28 w-full rounded-lg border-2 border-ink bg-paper p-3 text-base text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            maxLength={MAX_LENGTH}
+            placeholder={copy.placeholder}
+            value={message}
+            onChange={event => setMessage(event.target.value)}
+            disabled={state === "sending"}
+            required
+          />
+          <p className="text-ink-muted m-0 text-right text-xs tabular-nums">
+            {message.length}/{MAX_LENGTH}
           </p>
-        ) : (
-          <form
-            className="grid gap-2"
-            onSubmit={event => {
-              event.preventDefault();
-              void send();
-            }}
-          >
-            <label htmlFor={fieldId} className="text-sm font-semibold">
-              {copy.label}
-            </label>
-            <textarea
-              id={fieldId}
-              className="border-input bg-background min-h-28 w-full rounded-md border p-2 text-base"
-              maxLength={MAX_LENGTH}
-              placeholder={copy.placeholder}
-              value={message}
-              onChange={event => setMessage(event.target.value)}
-              disabled={state === "sending"}
-              required
-            />
-            <p className="text-muted-foreground m-0 text-right text-xs tabular-nums">
-              {message.length}/{MAX_LENGTH}
-            </p>
-            {state === "failed" ? (
-              <p role="alert" className="text-destructive m-0 text-sm font-semibold">
-                {copy.failed}
-              </p>
-            ) : null}
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                {copy.cancel}
-              </Button>
-              <Button type="submit" disabled={!message.trim() || state === "sending"}>
-                {state === "sending" ? copy.sending : copy.send}
-              </Button>
-            </div>
-          </form>
-        )}
-        {state === "sent" ? (
-          <div className="flex justify-end">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          {state === "failed" ? <Notice tone="danger">{copy.failed}</Notice> : null}
+          <Inline justify="end">
+            <Button type="button" onClick={() => setOpen(false)}>
               {copy.cancel}
             </Button>
-          </div>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={!message.trim() || state === "sending"}
+            >
+              {state === "sending" ? copy.sending : copy.send}
+            </Button>
+          </Inline>
+        </form>
+      )}
+      {state === "sent" ? (
+        <Inline justify="end">
+          <Button type="button" onClick={() => setOpen(false)}>
+            {copy.cancel}
+          </Button>
+        </Inline>
+      ) : null}
+    </Overlay>
   );
 }

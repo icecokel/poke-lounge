@@ -39,7 +39,17 @@ export const Empty = {
     </Panel>
   ),
 };
-function DialogExample({ danger, placement }: { danger: boolean; placement: "center" | "bottom" }) {
+function DialogExample({
+  danger,
+  placement,
+  confirmDisabled,
+  closeOnConfirm,
+}: {
+  danger: boolean;
+  placement: "center" | "bottom";
+  confirmDisabled: boolean;
+  closeOnConfirm: boolean;
+}) {
   const [answer, setAnswer] = useState(false);
   return (
     <Panel>
@@ -52,6 +62,9 @@ function DialogExample({ danger, placement }: { danger: boolean; placement: "cen
           }
           placement={placement}
           danger={danger}
+          confirmDisabled={confirmDisabled}
+          closeOnConfirm={closeOnConfirm}
+          confirmAttributes={{ "data-confirm-action": danger ? "forfeit" : "enter" }}
           confirmLabel={danger ? "포기하기" : "입장하기"}
           onConfirm={() => setAnswer(true)}
           trigger={<Button variant={danger ? "danger" : "primary"}>확인창 열기</Button>}
@@ -67,7 +80,7 @@ function DialogExample({ danger, placement }: { danger: boolean; placement: "cen
 }
 export const Confirm: StoryObj<typeof DialogExample> = {
   name: "ConfirmDialog · 강조와 위치",
-  args: { danger: true, placement: "center" },
+  args: { danger: true, placement: "center", confirmDisabled: false, closeOnConfirm: true },
   argTypes: { placement: { options: ["center", "bottom"], control: "radio" } },
   render: args => <DialogExample {...args} />,
 };
@@ -82,6 +95,23 @@ export const Sheets = {
         trigger={<Button>안내 열기</Button>}
       />
       <SettingsSheet />
+      <Overlay
+        placement="fullscreen"
+        title="게임 안내"
+        closeLabel="닫기"
+        trigger={<Button>전체 화면 안내</Button>}
+      >
+        <Notice
+          announce={false}
+          action={
+            <Button disabled size="small">
+              재시도
+            </Button>
+          }
+        >
+          연결을 기다리고 있습니다.
+        </Notice>
+      </Overlay>
     </Inline>
   ),
 };

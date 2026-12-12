@@ -37,7 +37,7 @@ function ButtonSet() {
         <Button variant="ghost">취소</Button>
         <Button disabled>준비 중</Button>
         <Button busy>저장 중</Button>
-        <IconButton icon={<Settings />} label="설정" />
+        <IconButton bar icon={<Settings />} label="상단 설정" />
       </Inline>
     </Stack>
   );
@@ -59,6 +59,7 @@ export const Sizes = {
           <Button size="small">작게</Button>
           <Button>기본</Button>
           <Button size="large">크게</Button>
+          <Button size="touch">터치</Button>
         </Inline>
         <Button variant="primary" full>
           다음 단계

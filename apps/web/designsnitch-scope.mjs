@@ -47,21 +47,33 @@ export const migratedPaths = [
   "src/features/league/shell/league-home.tsx",
   "src/features/league/shell/league-loading.tsx",
   "src/features/league/test-mode/login-panel.tsx",
+  "src/components/bug-report.tsx",
+  "src/components/poke-lounge/ui/page-reload-button.tsx",
+  "src/components/poke-lounge/poke-lounge-game-overlays.tsx",
+  "src/components/poke-lounge/runtime/game/world/tournament-result-panel.tsx",
+  "src/components/poke-lounge/mobile/mobile-settings-screen.tsx",
 ];
+
+// 키트에 추가되는 소스도 같은 기준으로 검사한다.
+const kitPath = "src/components/poke-lounge/ui-kit";
+export const enforcedPaths = [...migratedPaths, kitPath];
+
+export function isEnforcedFile(file) {
+  return (
+    migratedPaths.includes(file) ||
+    (file.startsWith(kitPath + "/") && /\.(?:[jt]sx?|css)$/.test(file))
+  );
+}
 
 // 전투·필드·지도·스프라이트를 빼고 일반 UI만 CLI와 ESLint에서 함께 검사한다.
 export const designPaths = [
-  ...migratedPaths,
+  ...enforcedPaths,
+  "src/components/poke-lounge/ui/hydration-conflict-dialog.tsx",
   "src/app/[locale]/guide/guide-capture.ts",
   "src/features/league/attempt/entry-key.ts",
   "src/features/league/records/copy.ts",
   "src/features/league/records/role.ts",
   "src/components/poke-lounge/runtime/game/ui/starter-selection-screen.tsx",
-  "src/components/poke-lounge/ui-kit",
-  "src/components/bug-report.tsx",
-  "src/components/poke-lounge/ui/page-reload-button.tsx",
-  "src/components/poke-lounge/poke-lounge-game-overlays.tsx",
   "src/features/league/shell/league-app-loader.tsx",
   "src/features/league/growth/starter-select.tsx",
-  "src/components/poke-lounge/runtime/game/world/tournament-result-panel.tsx",
 ];
