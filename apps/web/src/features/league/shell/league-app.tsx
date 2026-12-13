@@ -56,6 +56,9 @@ import { leagueErrorLabel, leagueErrorMessage, useRateLimitCooldown } from "./le
 import { BugReport } from "@/components/bug-report";
 import { RecordsScreen, type RecordsCache } from "../records/records-screen";
 import { setPlayScreen } from "@/lib/play-metrics";
+import { LeagueDex } from "../dex/dex-screen";
+import { invalidateLeagueDex } from "../dex/cache";
+import { getDexCopy } from "../dex/copy";
 
 type Screen =
   | "boot"
@@ -64,6 +67,7 @@ type Screen =
   | "account"
   | "home"
   | "records"
+  | "dex"
   | "entry"
   | "attempt"
   | "growth"
@@ -87,6 +91,7 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   const [runtime, setRuntime] = useState<LeagueRuntime | null>(null);
   const blocked = useRateLimitCooldown(error);
   const recordsCache = useRef<RecordsCache>({});
+  const dexBack = useRef<(() => boolean) | null>(null);
   useLeagueVolume();
   const recordsUserId = useRef<string | null>(null);
   const screenBody = useRef<HTMLDivElement>(null);
@@ -105,6 +110,7 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   const showLogin = useCallback(() => {
     recordsCache.current = {};
     recordsUserId.current = null;
+    invalidateLeagueDex();
     setScreen("login");
   }, []);
   const ensureRuntime = useCallback(() => {
@@ -148,7 +154,10 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
           showLogin();
           return;
         }
-        if (recordsUserId.current !== user.id) recordsCache.current = {};
+        if (recordsUserId.current !== user.id) {
+          recordsCache.current = {};
+          invalidateLeagueDex();
+        }
         recordsUserId.current = user.id;
         const currentRequest = resume
           ? getCurrentAttempt().then(
@@ -268,28 +277,32 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   const gnbBack =
     screen === "records" || screen === "account" || screen === "growth"
       ? { onClick: () => home() }
-      : screen === "entry"
-        ? { onClick: () => home(), disabled: entryPending }
-        : screen === "attempt"
-          ? {
-              onClick: () => (attemptGuard === "confirm" ? setLeaveAttempt(true) : home()),
-              disabled: attemptGuard === "busy",
-            }
-          : undefined;
+      : screen === "dex"
+        ? { onClick: () => dexBack.current?.() || home() }
+        : screen === "entry"
+          ? { onClick: () => home(), disabled: entryPending }
+          : screen === "attempt"
+            ? {
+                onClick: () => (attemptGuard === "confirm" ? setLeaveAttempt(true) : home()),
+                disabled: attemptGuard === "busy",
+              }
+            : undefined;
   const gnbCurrent =
     screen === "records"
       ? gnb.records
-      : screen === "account"
-        ? gnb.account
-        : screen === "growth"
-          ? me?.run
-            ? gnb.field
-            : gnb.starter
-          : screen === "entry"
-            ? gnb.leagueEntry
-            : screen === "attempt"
-              ? gnb.leagueChallenge
-              : null;
+      : screen === "dex"
+        ? getDexCopy(locale).title
+        : screen === "account"
+          ? gnb.account
+          : screen === "growth"
+            ? me?.run
+              ? gnb.field
+              : gnb.starter
+            : screen === "entry"
+              ? gnb.leagueEntry
+              : screen === "attempt"
+                ? gnb.leagueChallenge
+                : null;
   useSiteGnb(
     gnbBack && gnbCurrent
       ? {
@@ -432,6 +445,7 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
             onGrowth={() => void open("growth")}
             onResume={() => void boot()}
             onRecords={() => setScreen("records")}
+            onDex={() => setScreen("dex")}
             onRefresh={() => home()}
             onAccount={() => setScreen("account")}
           />
@@ -445,6 +459,17 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
               standings={standings}
               cache={recordsCache}
               onHome={home}
+            />
+          </div>
+        )}
+        {screen === "dex" && (
+          <div className={frame.content}>
+            <LeagueDex
+              locale={locale}
+              variant="page"
+              onClose={() => home()}
+              onLeave={home}
+              backRef={dexBack}
             />
           </div>
         )}

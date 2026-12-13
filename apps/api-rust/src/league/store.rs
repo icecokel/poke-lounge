@@ -1,5 +1,6 @@
 use super::{
     League,
+    dex::{self, Mark, Source},
     error::{LeagueError, Result},
     growth::growth_store,
     standings, views,
@@ -561,6 +562,11 @@ impl League {
         let view = attempt_view(&tx, &attempt(&tx, id, user, "").await?).await?;
         tx.commit().await?;
         tracing::info!(event="league.attempt_entered",attempt=%id);
+        let c = slot.as_ref();
+        let party = dex::member_species(&prepared["composition"]["members"]);
+        dex::note(c, user, &party, Mark::Caught, Source::Party).await;
+        let first = dex::member_species(&prepared["opponents"][0]["party"]["members"]);
+        dex::note(c, user, &first, Mark::Seen, Source::Attempt).await;
         Ok(view)
     }
 }
@@ -864,6 +870,11 @@ impl League {
         let client_end = views::text(&submission["client"]["endHash"])?;
         tx.execute("INSERT INTO poke_lounge_league_match (attempt_id,match_index,status,lead_slot,inputs,inputs_hash,measure,client_end_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)", &[&id,&index,&status,&lead,&submission["inputs"],&inputs_hash,&measure,&client_end]).await?;
         tx.commit().await?;
+        if status == "won" && !completed {
+            let next = &a["opponents"][index as usize + 1]["party"]["members"];
+            let species = dex::member_species(next);
+            dex::note(slot.as_ref(), user, &species, Mark::Seen, Source::Attempt).await;
+        }
         if completed {
             tracing::info!(event="league.attempt_completed",attempt=%id,score=?response["final"]["score"],recorded=?response["final"]["recorded"]);
         }

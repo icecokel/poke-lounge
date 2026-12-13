@@ -14,6 +14,7 @@ import { getIndividualValueKey } from "@poke-lounge/battle/adventure/battle/indi
 import { evolvedGen4Ability } from "@poke-lounge/battle/gen4/traits";
 import { LeagueApiError } from "../api/core";
 import { mintLeagueCapture } from "../api/growth";
+import { invalidateLeagueDex } from "../dex/cache";
 import type { BattleUiStore } from "@/components/poke-lounge/runtime/game/battle/battle-ui-store";
 import type { LeagueMintedMon } from "@poke-lounge/battle/league/contract";
 import type { LeagueSaveEnvelope, LeagueSaveStorage } from "./league-save";
@@ -95,6 +96,8 @@ export function startLeagueMintQueue(
           pending.requestKey,
         ));
       if (stopped) return;
+      // The server now lists this species as caught.
+      if (!completed) invalidateLeagueDex();
       completed = { pending, mon };
       // Battle settlement rewrites the whole party before clearing its presentation.
       if (battle.getSnapshot().presentation) return;

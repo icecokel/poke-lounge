@@ -1,5 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { X } from "lucide-react";
+import { Button, IconButton } from "@/components/poke-lounge/ui-kit";
 import { cn } from "@/lib/utils";
 import type { LeagueLocale, LeagueTestModeView } from "../contract";
 import { LeagueTestModeChip } from "../test-mode/banner";
@@ -114,6 +116,9 @@ interface GrowthStatusProps {
   status: LeagueSaveSyncStatus;
   nextGym?: string;
   onExit(): void;
+  /** Opens the dex; absent while the field cannot pause (battles, conversations). */
+  onDex?: () => void;
+  dexLabel?: string;
 }
 
 export function GrowthMobileStatus({
@@ -122,6 +127,8 @@ export function GrowthMobileStatus({
   status,
   nextGym,
   onExit,
+  onDex,
+  dexLabel,
   locale,
   test,
   notice,
@@ -152,7 +159,7 @@ export function GrowthMobileStatus({
       inert={inert}
       aria-live="polite"
       className={cn(
-        "relative z-[70] grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 border-b-2 border-[#17231c] bg-[#fffdf0] px-3 py-1.5 text-sm text-[#17231c] shadow-[inset_0_2px_0_#fffdf0,inset_0_-3px_0_#d7e6d7]",
+        "relative z-[70] grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 border-b-2 border-line bg-paper px-3 py-1.5 text-sm text-ink",
         compact &&
           "[@media(max-height:540px)]:min-h-12 [@media(max-height:540px)]:gap-y-0 [@media(max-height:540px)]:py-0",
       )}
@@ -167,15 +174,19 @@ export function GrowthMobileStatus({
       >
         {summary}
       </p>
-      <button
-        onClick={onExit}
-        className="row-span-2 min-h-11 rounded-[10px] border-2 border-[#17231c] bg-[#f8fbf0] px-2.5 text-xs font-black shadow-[0_2px_0_#17231c] active:translate-y-[2px] active:shadow-none"
-      >
-        {copy.home}
-      </button>
+      <div className="row-span-2 flex gap-1.5">
+        {dexLabel && (
+          <Button size="small" onClick={onDex} disabled={!onDex} data-league-dex-open="">
+            {dexLabel}
+          </Button>
+        )}
+        <Button size="small" onClick={onExit}>
+          {copy.home}
+        </Button>
+      </div>
       <p
         className={cn(
-          "flex min-w-0 flex-wrap gap-x-2 text-xs font-bold text-[#4a5b4d]",
+          "flex min-w-0 flex-wrap gap-x-2 text-xs font-bold text-ink-muted",
           compact &&
             "[@media(max-height:540px)]:flex-nowrap [@media(max-height:540px)]:text-[11px] [@media(max-height:540px)]:leading-4",
         )}
@@ -196,16 +207,16 @@ export function GrowthMobileStatus({
         // Over the field, not above it: a taller header would rescale the whole map.
         <p
           role="status"
-          className="absolute inset-x-0 top-full flex items-center gap-2 border-b-2 border-[#17231c] bg-[#fffdf0] px-3 py-1 [overflow-wrap:anywhere]"
+          className="absolute inset-x-0 top-full flex items-center gap-2 border-b-2 border-line bg-paper px-3 py-1 [overflow-wrap:anywhere]"
         >
           <span className="min-w-0 flex-1">{notice}</span>
-          <button
+          <IconButton
+            size="small"
+            className="shrink-0"
             onClick={onDismissNotice}
-            aria-label={copy.dismissNotice}
-            className="min-h-11 min-w-11 shrink-0 rounded border-2 border-[#17231c] font-black"
-          >
-            ×
-          </button>
+            label={copy.dismissNotice}
+            icon={<X size={16} aria-hidden="true" />}
+          />
         </p>
       )}
     </header>

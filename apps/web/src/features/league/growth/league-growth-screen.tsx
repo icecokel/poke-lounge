@@ -19,7 +19,7 @@ import {
   getRuntimePokemonSpeciesSummary,
 } from "@poke-lounge/battle/adventure/data/game-data-json";
 import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/player-helpers";
-import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
+import { Button, Heading, Notice, Text } from "@/components/poke-lounge/ui-kit";
 import { localizePokemonName } from "@/components/poke-lounge/runtime/game/i18n/runtime-game-localization";
 import { ChevronRight } from "lucide-react";
 import { recordClientBreadcrumb } from "@/lib/client-diagnostics";
@@ -40,6 +40,9 @@ import {
   type LeagueSaveSyncStatus,
 } from "./server-save-sync";
 import { startLeagueMintQueue } from "./mint-queue";
+import { startLeagueSeenReporter } from "../dex/seen-reporter";
+import { LeagueDex } from "../dex/dex-screen";
+import { getDexCopy } from "../dex/copy";
 import { NicknameForm } from "./nickname-form";
 import { StarterSelect } from "./starter-select";
 import { LeagueFieldRuntime } from "./field-runtime";
@@ -179,9 +182,9 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     remote: LeagueSaveEnvelope;
     tutorLessons: readonly LeagueTutorLesson[];
   } | null>(null);
-  const [stage, setStage] = useState<"field" | "dialogue" | "badge" | "tutor" | "gatekeeper">(
-    "field",
-  );
+  const [stage, setStage] = useState<
+    "field" | "dialogue" | "badge" | "tutor" | "gatekeeper" | "dex"
+  >("field");
   const [place, setPlace] = useState<LeagueFieldPlace>("town");
   const [plateau, setPlateau] = useState<WorldMapModel | "failed" | null>(null);
   const [plateauLoads, setPlateauLoads] = useState(0);
@@ -279,6 +282,15 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     },
     [session, town, plateau],
   );
+  const openDex = useCallback(() => {
+    // An encounter already starting would be cut off by stopping the field.
+    if (document.querySelector("[data-world-battle-transition][data-active]")) return;
+    // The dex covers the map: the field stops (saving where the trainer stands) like a gym
+    // battle does, and a fresh field starts from that spot when the dex closes.
+    stopFieldRef.current?.();
+    setStage("dex");
+  }, []);
+  const closeDex = useCallback(() => setStage("field"), []);
   const closeGatekeeper = () => {
     setTutorVisits(count => count + 1);
     setStage("field");
@@ -391,6 +403,11 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
       closed,
       session.initialSaveTrigger,
     );
+    const stopSeen = startLeagueSeenReporter({
+      runId: session.storage.getEnvelope().runId,
+      battle: session.battle,
+      store: session.store,
+    });
     stopMints = startLeagueMintQueue(
       session.store,
       session.storage,
@@ -405,6 +422,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
       sync.exit("unmount");
       sync.stop();
       stopMints();
+      stopSeen();
     };
   }, [session, runtime, closed, conflict, copy.maxMints, copy.error]);
   function chooseSave(save: LeagueSaveEnvelope) {
@@ -426,7 +444,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   if (conflict)
     return (
       <section className="space-y-4 px-[14px]">
-        <h2 className="text-xl font-bold">{copy.conflict}</h2>
+        <Heading>{copy.conflict}</Heading>
         <p>{copy.conflictHelp}</p>
         {(
           [
@@ -443,9 +461,9 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
             )
             .join(", ");
           return (
-            <PixelButton
+            <Button
               key={label}
-              type="button"
+              variant="secondary"
               className="w-full justify-between gap-3 px-3 py-3 text-start whitespace-normal"
               onClick={() => chooseSave(save)}
             >
@@ -469,13 +487,13 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
                 </span>
               </span>
               <ChevronRight className="shrink-0" size={18} aria-hidden="true" />
-            </PixelButton>
+            </Button>
           );
         })}
       </section>
     );
   if (!nickname) return <NicknameForm copy={copy} locale={runtime.locale} onSaved={setNickname} />;
-  if (!status.season) return <p className="px-[14px]">{copy.noSeason}</p>;
+  if (!status.season) return <Text className="px-[14px]">{copy.noSeason}</Text>;
   if (!run)
     return (
       <StarterSelect
@@ -488,24 +506,35 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     );
   if (error)
     return (
-      <div role="alert" className="px-[14px]">
-        {error}
-        <button
-          onClick={() => {
-            setError("");
-            setRetry(n => n + 1);
-          }}
+      <div className="px-[14px]">
+        <Notice
+          tone="danger"
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="small"
+                onClick={() => {
+                  setError("");
+                  setRetry(n => n + 1);
+                }}
+              >
+                {copy.retry}
+              </Button>
+              <Button size="small" onClick={() => onExit("home")}>
+                {copy.home}
+              </Button>
+            </div>
+          }
         >
-          {copy.retry}
-        </button>
-        <button onClick={() => onExit("home")}>{copy.home}</button>
+          {error}
+        </Notice>
       </div>
     );
   if (!session)
     return (
-      <p role="status" className="px-[14px]">
+      <Text role="status" tone="muted" className="px-[14px]">
         {copy.loading}
-      </p>
+      </Text>
     );
   if (
     stage === "field" &&
@@ -525,13 +554,22 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
         status={saving}
         nextGym={gymName}
         onExit={() => onExit("home")}
+        dexLabel={getDexCopy(runtime.locale).open}
+        onDex={stage === "field" && !battleActive ? openDex : undefined}
         locale={runtime.locale}
         test={status.test}
         notice={notice}
         inert={talking}
         onDismissNotice={() => setNotice("")}
       />
-      {stage === "badge" ? (
+      {stage === "dex" ? (
+        <div
+          className="relative z-50 col-[1/-1] row-[2/-1] min-h-0 overflow-hidden"
+          data-league-dex-stage=""
+        >
+          <LeagueDex locale={runtime.locale} variant="field" onClose={closeDex} />
+        </div>
+      ) : stage === "badge" ? (
         <BadgeFlow
           session={session}
           runtime={runtime}
