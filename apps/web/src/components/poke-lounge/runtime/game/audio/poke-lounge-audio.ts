@@ -47,6 +47,8 @@ interface ActivePokeLoungeBgm {
   id: PokeLoungeBgmId;
   baseVolume: number;
   loop: PokeLoungeBgmLoop | null;
+  /** Web Audio clock time corresponding to position zero, including any resumed offset. */
+  bufferOriginSeconds: number;
   audio: HTMLAudioElement | null;
   gain: GainNode | null;
   source: AudioBufferSourceNode | null;
@@ -84,6 +86,7 @@ let appleMobileBgmPrimed = false;
 let appleMobileBgmPrimeGeneration = 0;
 let appleMobileBgmFadeGeneration = 0;
 let activeBgm: ActivePokeLoungeBgm | null = null;
+const bgmPositions = new Map<PokeLoungeBgmId, number>();
 
 export function bindPokeLoungeAudioPrimeListeners(target: HTMLElement): () => void {
   const prime = () => {
@@ -236,7 +239,9 @@ export function stopPokeLoungeBgm(id?: PokeLoungeBgmId): void {
 
   if (shouldStopActiveBgm) {
     const bgm = detachActiveBgm();
-    if (bgm) {
+    if (id && bgm?.source && audioContext?.state === "running") {
+      fadeOutWebAudioBgm(bgm, audioContext);
+    } else if (bgm) {
       stopActiveBgmPlayback(bgm);
     }
   }
@@ -245,6 +250,7 @@ export function stopPokeLoungeBgm(id?: PokeLoungeBgmId): void {
 export function stopAllPokeLoungeAudio(): void {
   playbackGeneration += 1;
   stopPokeLoungeBgm();
+  bgmPositions.clear();
 
   for (const source of activeBufferSources) {
     source.onended = null;
@@ -518,7 +524,17 @@ async function playPokeLoungeBgmAsync(
       source.connect(gain);
       gain.connect(getMasterGain(context) ?? context.destination);
       activeBufferSources.add(source);
-      activeBgm = { id, audio: null, baseVolume, loop, gain, source };
+      const offset = (bgmPositions.get(id) ?? 0) % buffer.duration;
+      const now = context.currentTime;
+      activeBgm = {
+        id,
+        audio: null,
+        baseVolume,
+        loop,
+        gain,
+        source,
+        bufferOriginSeconds: now - offset,
+      };
       source.onended = function callback() {
         activeBufferSources.delete(source);
         source.disconnect();
@@ -527,7 +543,7 @@ async function playPokeLoungeBgmAsync(
           activeBgm = null;
         }
       };
-      source.start();
+      source.start(now, offset);
       markBgmRequestCompleted(id, requestGeneration);
       return;
     }
@@ -554,11 +570,12 @@ async function playPokeLoungeBgmAsync(
 
   const audio = getHtmlAudioElement(item);
   audio.loop = true;
-  audio.currentTime = 0;
+  audio.currentTime = bgmPositions.get(id) ?? 0;
   setHtmlAudioElementVolume(audio, baseVolume);
   const nextBgm: ActivePokeLoungeBgm = {
     id,
     audio,
+    bufferOriginSeconds: 0,
     baseVolume,
     loop: resolveBgmLoop(item),
     gain: htmlAudioGains.get(audio) ?? null,
@@ -635,11 +652,12 @@ async function playAppleMobileHtmlBgm(
   const baseVolume = requestedVolume ?? item.defaultVolume;
   audio.loop = true;
   audio.muted = false;
-  audio.currentTime = 0;
+  audio.currentTime = bgmPositions.get(item.id) ?? 0;
   setHtmlAudioElementVolume(audio, 0);
   const nextBgm: ActivePokeLoungeBgm = {
     id: item.id,
     audio,
+    bufferOriginSeconds: 0,
     baseVolume,
     loop: resolveBgmLoop(item),
     gain: htmlAudioGains.get(audio) ?? null,
@@ -691,6 +709,7 @@ async function fadeOutAppleMobileBgm(
     return false;
   }
 
+  rememberBgmPosition(bgm);
   stopHtmlAudioElement(audio);
   return true;
 }
@@ -792,8 +811,22 @@ function rememberFailedBgmRetry(
   }
 }
 
+// Keep independent playheads across field and battle scenes, including consecutive matches.
+function rememberBgmPosition(bgm: ActivePokeLoungeBgm): void {
+  const { source, audio, loop } = bgm;
+  let position = source ? source.context.currentTime - bgm.bufferOriginSeconds : audio?.currentTime;
+  if (position === undefined || !Number.isFinite(position) || position < 0) return;
+
+  if (loop && position >= loop.endSeconds) {
+    const length = loop.endSeconds - loop.startSeconds;
+    position = loop.startSeconds + ((position - loop.startSeconds) % length);
+  }
+  bgmPositions.set(bgm.id, position);
+}
+
 function detachActiveBgm(): ActivePokeLoungeBgm | null {
   const previousBgm = activeBgm;
+  if (previousBgm) rememberBgmPosition(previousBgm);
   activeBgm = null;
 
   return previousBgm;

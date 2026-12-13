@@ -464,6 +464,7 @@ def render_cue(sdat, cue, stereo=False):
             bank=bank,
             sequence_volume=sequence.volume / 127,
             cue_gain=float(cue.get("gain", 1.0)),
+            sustain_notes=cue.get("loop", False),
             tempo_map=tempo_map,
             max_ticks=max_ticks,
         )
@@ -592,6 +593,7 @@ def render_track(
     bank,
     sequence_volume,
     cue_gain,
+    sustain_notes,
     tempo_map,
     max_ticks,
 ):
@@ -616,7 +618,10 @@ def render_track(
         elif class_name == "NoteSequenceEvent":
             note_seconds = sequence_seconds(ticks + event.duration, tempo_map) - seconds
             gain = sequence_volume * track_volume * expression * (event.velocity / 127) * cue_gain
-            mix_note(output, seconds, note_seconds, sdat, bank, instrument_id, event.type, gain, pan)
+            mix_note(
+                output, seconds, note_seconds, sdat, bank, instrument_id, event.type, gain, pan,
+                sustain_notes,
+            )
 
 
 def ticks_to_seconds(ticks, tempo):
@@ -648,7 +653,9 @@ def resolve_note_definition(bank, instrument_id, note):
     return None
 
 
-def mix_note(output, start_seconds, note_seconds, sdat, bank, instrument_id, note, gain, pan):
+def mix_note(
+    output, start_seconds, note_seconds, sdat, bank, instrument_id, note, gain, pan, sustain_notes
+):
     note_definition = resolve_note_definition(bank, instrument_id, note)
     if note_definition is None or gain <= 0:
         return
@@ -664,7 +671,8 @@ def mix_note(output, start_seconds, note_seconds, sdat, bank, instrument_id, not
         wave_archive = sdat.waveArchives[wave_archive_index][1]
         if not 0 <= note_definition.waveID < len(wave_archive.waves):
             return
-        wave_data = decode_wave(wave_archive.waves[note_definition.waveID])
+        wave = wave_archive.waves[note_definition.waveID]
+        wave_data = decode_wave(wave)
         if not wave_data["samples"]:
             return
         ratio = 2 ** ((note - note_definition.pitch) / 12)
@@ -677,6 +685,8 @@ def mix_note(output, start_seconds, note_seconds, sdat, bank, instrument_id, not
             ratio,
             gain,
             pan,
+            wave_loop_start(wave) if sustain_notes else None,
+            note_definition.sustain / 127,
         )
         return
 
@@ -739,10 +749,28 @@ def decode_adpcm(raw):
     return samples
 
 
-def mix_pcm_note(output, start_seconds, note_seconds, source, source_rate, pitch_ratio, gain, pan):
+def wave_loop_start(wave):
+    """Convert the instrument's loop offset from 32-bit words to decoded sample frames."""
+    if not wave.isLooped:
+        return None
+    if wave.waveType.name == "ADPCM":
+        # The first word is the decoder header. decode_adpcm emits its predictor first.
+        return 1 + (wave.loopOffset - 1) * 8
+    return wave.loopOffset * (4 if wave.waveType.name == "PCM8" else 2)
+
+
+def mix_pcm_note(
+    output, start_seconds, note_seconds, source, source_rate, pitch_ratio, gain, pan,
+    loop_start, sustain,
+):
     start_index = max(0, int(start_seconds * OUTPUT_SAMPLE_RATE))
     source_duration = len(source) / source_rate / max(pitch_ratio, 0.01)
     render_duration = min(source_duration, max(note_seconds + 0.16, note_seconds * 1.35))
+    # A long note must sustain the instrument's loop, never replay its attack.
+    if loop_start is not None and 0 <= loop_start < len(source) and note_seconds > source_duration:
+        render_duration = note_seconds
+    else:
+        loop_start = None
     frame_count = min(len(output[0]) - start_index, max(0, int(render_duration * OUTPUT_SAMPLE_RATE)))
 
     if frame_count <= 0:
@@ -754,10 +782,14 @@ def mix_pcm_note(output, start_seconds, note_seconds, source, source_rate, pitch
 
     for frame in range(frame_count):
         source_index = int(frame * source_rate * pitch_ratio / OUTPUT_SAMPLE_RATE)
-        if not 0 <= source_index < len(source):
-            break
-
         envelope = 1.0
+        if source_index >= len(source):
+            if loop_start is None:
+                break
+            source_index = loop_start + (source_index - loop_start) % (len(source) - loop_start)
+            # Ease into the sustain level so percussive instruments decay during a held note.
+            elapsed = frame / OUTPUT_SAMPLE_RATE - source_duration
+            envelope = sustain + (1 - sustain) * math.exp(-elapsed / 0.25)
         if frame < fade_in_frames:
             envelope *= frame / fade_in_frames
         if frame >= frame_count - fade_out_frames:
