@@ -1,0 +1,85 @@
+name: AI review and merge
+
+on:
+  workflow_run:
+    workflows: [CI, PR branch flow]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  review:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'feature/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: ai-review
+    concurrency:
+      group: ai-review-${{ github.event.workflow_run.head_sha }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      checks: write
+      pull-requests: write
+    outputs:
+      number: ${{ steps.review.outputs.number }}
+      check_id: ${{ steps.review.outputs.check_id }}
+      deploy: ${{ steps.review.outputs.deploy }}
+    steps:
+      # Execute only the default branch's reviewer. PR objects are read by git diff.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: node .github/scripts/ai-review.mjs
+
+  merge:
+    needs: review
+    if: needs.review.outputs.number != ''
+    runs-on: ubuntu-latest
+    concurrency: merge-reviewed-${{ github.event.workflow_run.head_sha }}
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Merge the reviewed head and start main CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.review.outputs.number }}
+          CHECK_ID: ${{ needs.review.outputs.check_id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          DEPLOY: ${{ needs.review.outputs.deploy }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          pr="$repo/pulls/$PR_NUMBER"
+          gh api "$repo/check-runs/$CHECK_ID" |
+            jq -e '.head_sha == env.HEAD_SHA and .name == "ai-review" and .conclusion == "success"' >/dev/null
+          gh api "$pr" |
+            jq -e '.state == "open" and .draft == false and .base.ref == "main" and
+                   .base.sha == env.GITHUB_SHA and .head.sha == env.HEAD_SHA and
+                   .head.ref == env.HEAD_BRANCH and .head.repo.full_name == env.GITHUB_REPOSITORY' >/dev/null
+          # The merge API enforces branch protection, including unresolved review threads.
+          gh api --method PUT "$pr/merge" -f sha="$HEAD_SHA" -f merge_method=merge |
+            jq -e '.merged == true' >/dev/null
+          # A push made with GITHUB_TOKEN cannot trigger the usual push workflow.
+          if [[ "$DEPLOY" == true ]]; then
+            gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main
+          fi
