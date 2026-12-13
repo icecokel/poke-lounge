@@ -178,9 +178,10 @@ PR 충돌은 feature 브랜치에 최신 `upstream/main`을 병합해 해결한�
 
 [AI 리뷰 워크플로](.github/workflows/ai-review.yml)는 `main` 대상 PR의 CI 성공 후 실행한다. 같은 저장소의 열린 `feature/*` PR만 처리한다. 포크의 변경은 담당자가 검토한 뒤 저장소 내 브랜치로 가져온다.
 
+- 코드 작성과 AI 리뷰는 [코딩 컨벤션](CODING_CONVENTIONS.md)을 따른다. AI는 검토 시점의 `main` 문서를 읽고 위반 의견에 해당 규칙 ID를 표시한다. 문서 변경은 병합 후 다음 PR부터 적용한다. 규칙은 `## [ID] 제목`과 본문으로 작성하고, ID는 대문자로 시작해 대문자·숫자·하이픈만 사용한다.
 - GitHub의 `ai-review` 환경은 배포 브랜치를 `main`으로 제한하고 `OPENAI_API_KEY`를 환경 secret으로 등록한다. 키에는 Responses API 쓰기 권한이 필요하다. `main`의 [검토 스크립트](.github/scripts/ai-review.mjs)가 파일명과 변경 전후 문맥을 포함한 diff를 OpenAI에 보낸다. 바이너리는 경로만 검토한다.
 - P0(심각한 장애·데이터 손실·보안 문제)와 P1(핵심 기능 오류)은 병합을 막는다. P2·P3(컨벤션·유지보수·가독성)는 PR 의견으로 남긴다. 수정 커밋을 push하면 새 SHA를 다시 검토한다.
-- 검사 자체를 바꾸는 `.github/workflows/` 또는 `.github/scripts/` 변경은 AI 검토와 필수 검사 통과 후 담당자가 직접 병합한다.
+- 검토 기준을 바꾸는 `CODING_CONVENTIONS.md`, `.github/workflows/`, `.github/scripts/` 변경은 AI 검토와 필수 검사 통과 후 담당자가 직접 병합한다.
 - 공개 저장소의 소스·설정·문서 경로만 검토한다. 민감한 파일과 키 패턴을 발견하면 전송을 멈추고, 비밀번호·토큰 할당문은 가린다. diff가 120,000바이트를 넘으면 PR을 나눈다. 키 누락, API 오류, 불완전한 응답은 검토 실패로 처리한다. 원인 해결 후 Actions에서 실패한 검토를 다시 실행한다.
 - 새 경로가 필요하면 민감 정보 유무를 확인하고 검토 스크립트의 허용 목록을 별도 PR로 먼저 갱신한다. 진행 중에 취소된 검토는 Actions에서 다시 실행할 수 있다.
 - 병합 직전에 PR 상태, 브랜치, 커밋과 필수 검사를 확인한다. 대화가 남아 있으면 해결 후 실패한 병합 job을 다시 실행한다. 최신 `main`을 포함해야 병합할 수 있다. `main`이 바뀌었으면 최신 `main`을 feature 브랜치에 병합하고 push한다.
@@ -227,6 +228,7 @@ pnpm type:check:web
 Git에서 추적하는 기준 문서는 다음과 같다.
 
 - [작업 지침](AGENTS.md): 에이전트 작업 시 필수 기준
+- [코딩 컨벤션](CODING_CONVENTIONS.md) — 코드 작성과 AI 리뷰의 공통 기준
 - [플레이어 테스트 지침](PLAYER_TESTING.md): 허용 도구·실제 조작·모든 버튼 확인·판정
 - 이 README: 제품 개요·현재 흐름·로컬 실행
 - [필드 레이어 규칙](FIELD_LAYERS.md): 지도 레이어의 역할·그리는 순서·구역·계절판 교체 기준
