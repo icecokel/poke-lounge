@@ -149,7 +149,7 @@ git switch -c feature/room-reconnect
    ```
 
 4. GitHub에서 base를 `main`, compare를 해당 `feature/*`로 지정해 PR을 만든다. PR에는 변경 목적, 확인한 항목, 미확인 항목을 적는다.
-5. CI 정적 검사와 필요한 플레이 확인을 검토한 뒤 **merge commit**으로 `main`에 병합한다. 병합된 feature 브랜치는 GitHub에서 자동 삭제하며 `main`은 삭제 보호로 유지한다.
+5. 필요한 플레이 확인을 끝낼 때까지 PR을 Draft로 둔다. 같은 저장소의 `feature/*` PR은 검토 준비가 되면 아래 조건에 따라 **merge commit**으로 자동 병합된다. 병합된 feature 브랜치는 GitHub에서 자동 삭제한다.
 6. `main`을 갱신하고 병합된 로컬 feature 브랜치를 정리한다.
 
    ```bash
@@ -167,10 +167,20 @@ PR 충돌은 feature 브랜치에 최신 `upstream/main`을 병합해 해결한�
 
 - 기본 브랜치와 기능 PR의 base는 `main`이다.
 - 모든 PR은 merge commit으로 병합한다. squash/rebase merge와 auto-merge는 비활성화한다. merge commit을 유지하므로 linear history를 요구하지 않는다.
-- `main`에는 활성 Ruleset을 적용한다. PR, `verify`·`rust`·`pr-flow` 성공, 리뷰 대화 해결을 요구한다. 승인 인원은 0명이며 관리자 우회도 허용하지 않는다. 강제 push와 브랜치 삭제는 금지한다.
+- `main`에는 활성 Ruleset을 적용한다. PR, 최신 브랜치 유지(Require branches to be up to date before merging), `verify`·`rust`·`pr-flow`·`ai-review` 성공, 리뷰 대화 해결을 요구한다. 승인 인원은 0명이며 관리자 우회도 허용하지 않는다. 강제 push와 브랜치 삭제는 금지한다.
 - `feature/*`는 직접 push할 수 있다. 병합된 브랜치 자동 삭제를 사용한다.
 - [PR 경로 검사](.github/workflows/pr-flow.yml)는 `feature/* → main`만 허용한다. PR 대상이 변경되어도 다시 검사한다.
 - [PR 템플릿](.github/PULL_REQUEST_TEMPLATE.md)에 작업 목적, 변경사항, 정적 확인, 플레이 확인·미확인 항목을 기록한다.
+
+### AI 리뷰와 자동 병합
+
+[AI 리뷰 워크플로](.github/workflows/ai-review.yml)는 `main` 대상 PR의 CI 성공 후 실행한다. 같은 저장소의 열린 `feature/*` PR만 처리한다. 포크의 변경은 담당자가 검토한 뒤 저장소 내 브랜치로 가져온다.
+
+- GitHub의 `ai-review` 환경은 배포 브랜치를 `main`으로 제한하고 `OPENAI_API_KEY`를 환경 secret으로 등록한다. 키에는 Responses API 쓰기 권한이 필요하다. `main`의 [검토 스크립트](.github/scripts/ai-review.mjs)가 파일명과 변경 전후 문맥을 포함한 diff를 OpenAI에 보낸다. 바이너리는 경로만 검토한다.
+- P0(심각한 장애·데이터 손실·보안 문제)와 P1(핵심 기능 오류)은 병합을 막는다. P2·P3(컨벤션·유지보수·가독성)는 PR 의견으로 남긴다. 수정 커밋을 push하면 새 SHA를 다시 검토한다.
+- 공개 저장소의 소스·설정·문서 경로만 검토한다. 민감한 파일과 키 패턴을 발견하면 전송을 멈추고, 비밀번호·토큰 할당문은 가린다. diff가 120,000바이트를 넘으면 PR을 나눈다. 키 누락, API 오류, 불완전한 응답은 검토 실패로 처리한다. 원인 해결 후 Actions에서 실패한 검토를 다시 실행한다.
+- 병합 직전에 PR 상태, 브랜치, 커밋과 필수 검사를 확인한다. 대화가 남아 있으면 해결 후 실패한 병합 job을 다시 실행한다. 최신 `main`을 포함해야 병합할 수 있다. `main`이 바뀌었으면 최신 `main`을 feature 브랜치에 병합하고 push한다.
+- Actions 기본 토큰으로 병합한 뒤 배포 대상 변경이 있으면 `main` CI를 `workflow_dispatch`로 호출한다. 병합 후 호출이 실패하면 Actions에서 `main`의 CI를 직접 실행한다. 문서와 이슈 템플릿만 바뀐 경우 배포를 생략한다.
 
 ### CI와 운영 배포 범위
 
