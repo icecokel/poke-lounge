@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
-import { setTimeout as delay } from "node:timers/promises";
 
 const { GITHUB_REPOSITORY, GITHUB_SHA, GH_TOKEN, OPENAI_API_KEY } = process.env;
 const run = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")).workflow_run;
@@ -66,21 +65,16 @@ async function latestPrRun(workflow, pr) {
   return workflow_runs.find(candidate => candidate.pull_requests.some(p => p.number === pr.number));
 }
 
-async function requirePrChecks(pr) {
+async function completedPrChecks(pr) {
   const required = { "ci.yml": ["verify", "rust"], "pr-flow.yml": ["pr-flow"] };
+  const runs = [];
   for (const [workflow, names] of Object.entries(required)) {
-    let latest = await latestPrRun(workflow, pr);
-    // The two PR workflows run independently and can finish in either order.
-    for (let retry = 0; retry < 6 && latest?.status !== "completed"; retry++) {
-      await delay(5_000);
-      latest = await latestPrRun(workflow, pr);
-    }
+    const latest = await latestPrRun(workflow, pr);
+    // The other workflow's completion will trigger another run if it is still pending.
+    if (!latest || latest.status !== "completed" || latest.conclusion !== "success") return null;
     if (
-      !latest ||
       latest.head_sha !== pr.head.sha ||
-      latest.head_repository?.full_name !== GITHUB_REPOSITORY ||
-      latest.conclusion !== "success" ||
-      (workflow === "ci.yml" && latest.id !== run.id)
+      latest.head_repository?.full_name !== GITHUB_REPOSITORY
     ) {
       throw new Error(workflow + "의 최신 PR 실행과 검토 대상이 일치하지 않습니다.");
     }
@@ -90,7 +84,10 @@ async function requirePrChecks(pr) {
         throw new Error(name + " 검사가 통과하지 않았습니다.");
       }
     }
+    runs.push(latest);
   }
+  if (!runs.some(candidate => candidate.id === run.id)) return null;
+  return [pr.number, pr.base.sha, ...runs.map(r => `${r.id}.${r.run_attempt}`)].join(":");
 }
 
 // Inspect removed lines and context as well as additions before sending the patch.
@@ -127,7 +124,7 @@ function readDiff(pr) {
     throw new Error("비밀값을 포함할 수 있는 파일이 있어 전송을 중단했습니다.");
   }
   const reviewable =
-    /^(apps\/|packages\/|scripts\/|\.github\/|\.agents\/|\.claude\/|\.codex\/|[^/]+\.(md|json|toml|yaml|lock)$|Dockerfile$|LICENSE$|\.(gitignore|dockerignore|nvmrc|prettierignore)$)/;
+    /^(apps\/|packages\/|scripts\/|docs\/.*\.md$|\.github\/|\.agents\/|\.claude\/|\.codex\/|[^/]+\.(md|json|toml|yaml|lock)$|Dockerfile$|LICENSE$|\.(gitignore|dockerignore|nvmrc|prettierignore)$)/;
   if (files.some(file => !reviewable.test(file))) {
     throw new Error("검토 대상 경로 밖의 변경이 있어 전송을 중단했습니다.");
   }
@@ -211,8 +208,21 @@ async function main() {
     return;
   }
 
+  const reviewId = await completedPrChecks(pr);
+  if (!reviewId) {
+    console.log("두 PR 검사가 모두 성공한 최신 실행에서 검토합니다.");
+    return;
+  }
+  // Concurrency serializes both completion events for this head.
+  const previous = await github(`commits/${pr.head.sha}/check-runs?check_name=ai-review`);
+  const existing = previous.check_runs.find(c => c.external_id === reviewId);
+  if (existing && (existing.conclusion === "success" || process.env.GITHUB_RUN_ATTEMPT === "1")) {
+    console.log("같은 PR 검사 결과에 대한 리뷰를 이미 완료했습니다.");
+    return;
+  }
   const check = await github("check-runs", "POST", {
     name: "ai-review",
+    external_id: reviewId,
     head_sha: pr.head.sha,
     status: "in_progress",
     details_url: `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
@@ -228,7 +238,6 @@ async function main() {
     if (pr.base.sha !== GITHUB_SHA) {
       throw new Error("main이 변경됐습니다. PR CI를 다시 실행해 주세요.");
     }
-    await requirePrChecks(pr);
     const change = readDiff(pr);
     deploy = change.files.some(file => !/(\.md$|^docs\/|^\.github\/ISSUE_TEMPLATE\/)/.test(file));
     const findings = await review(change);
@@ -240,7 +249,9 @@ async function main() {
         body: formatComment(findings, title),
       });
     }
-    if (!blocked) await requirePrChecks(pr);
+    if (!blocked && (await completedPrChecks(pr)) !== reviewId) {
+      throw new Error("리뷰 중 PR 검사 결과가 변경됐습니다.");
+    }
     passed = !blocked;
   } finally {
     await github(`check-runs/${check.id}`, "PATCH", {
