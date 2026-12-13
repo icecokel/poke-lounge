@@ -1,5 +1,9 @@
 # Poke Lounge 작업 지침
 
+## 코딩 컨벤션
+
+코드를 작성하거나 리뷰하기 전에 [코딩 컨벤션](CODING_CONVENTIONS.md)을 읽고 변경 범위에 해당하는 규칙을 적용한다. 리뷰에서 컨벤션 위반을 지적할 때는 규칙 ID, 변경 위치, 영향과 수정 방법을 함께 적는다.
+
 ## 브랜치 운영
 
 브랜치 생성·PR·배포·동기화 절차는 [README 브랜치 운영](README.md#브랜치-운영)을 따른다.
@@ -8,7 +12,7 @@
 - 기능 작업은 최신 `main`에서 `feature/<작업명>` 브랜치를 만들어 진행한다. `main`에서 직접 작업·커밋하지 않는다.
 - 기능·수정·문서 PR은 `feature/* → main`으로 진행한다. 병합 후 로컬 `main`을 갱신하고 병합된 feature 브랜치를 정리한다.
 - 모든 PR은 merge commit으로 병합한다. squash/rebase merge는 사용하지 않는다.
-- GitHub 기본 브랜치는 `main`이다. `main`은 PR과 `verify`, `rust`, `pr-flow` 성공을 요구하며 강제 push·삭제를 금지한다. 리뷰 승인은 0명, 리뷰 대화 해결은 필수다.
+- GitHub 기본 브랜치는 `main`이다. `main`은 최신 브랜치 상태와 PR, `verify`, `rust`, `pr-flow`, `ai-review` 성공을 요구하며 강제 push·삭제를 금지한다. 리뷰 승인은 0명, 리뷰 대화 해결은 필수다.
 - `main` 대상 PR은 `feature/*`에서만 보낸다.
 - CI는 `main`, `feature/*` push와 `main` 대상 PR에서 정적 검사를 수행한다. 운영 배포는 `main`에서만 실행한다.
 - 커밋·푸시·PR 생성·병합은 사용자가 요청한 범위에서만 수행한다.
