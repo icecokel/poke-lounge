@@ -19,7 +19,7 @@ import {
   getRuntimePokemonSpeciesSummary,
 } from "@poke-lounge/battle/adventure/data/game-data-json";
 import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/player-helpers";
-import { PixelButton } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
+import { Button, Heading, Notice, Text } from "@/components/poke-lounge/ui-kit";
 import { localizePokemonName } from "@/components/poke-lounge/runtime/game/i18n/runtime-game-localization";
 import { ChevronRight } from "lucide-react";
 import { recordClientBreadcrumb } from "@/lib/client-diagnostics";
@@ -444,7 +444,7 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   if (conflict)
     return (
       <section className="space-y-4 px-[14px]">
-        <h2 className="text-xl font-bold">{copy.conflict}</h2>
+        <Heading>{copy.conflict}</Heading>
         <p>{copy.conflictHelp}</p>
         {(
           [
@@ -461,9 +461,9 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
             )
             .join(", ");
           return (
-            <PixelButton
+            <Button
               key={label}
-              type="button"
+              variant="secondary"
               className="w-full justify-between gap-3 px-3 py-3 text-start whitespace-normal"
               onClick={() => chooseSave(save)}
             >
@@ -487,13 +487,13 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
                 </span>
               </span>
               <ChevronRight className="shrink-0" size={18} aria-hidden="true" />
-            </PixelButton>
+            </Button>
           );
         })}
       </section>
     );
   if (!nickname) return <NicknameForm copy={copy} locale={runtime.locale} onSaved={setNickname} />;
-  if (!status.season) return <p className="px-[14px]">{copy.noSeason}</p>;
+  if (!status.season) return <Text className="px-[14px]">{copy.noSeason}</Text>;
   if (!run)
     return (
       <StarterSelect
@@ -506,24 +506,35 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
     );
   if (error)
     return (
-      <div role="alert" className="px-[14px]">
-        {error}
-        <button
-          onClick={() => {
-            setError("");
-            setRetry(n => n + 1);
-          }}
+      <div className="px-[14px]">
+        <Notice
+          tone="danger"
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="small"
+                onClick={() => {
+                  setError("");
+                  setRetry(n => n + 1);
+                }}
+              >
+                {copy.retry}
+              </Button>
+              <Button size="small" onClick={() => onExit("home")}>
+                {copy.home}
+              </Button>
+            </div>
+          }
         >
-          {copy.retry}
-        </button>
-        <button onClick={() => onExit("home")}>{copy.home}</button>
+          {error}
+        </Notice>
       </div>
     );
   if (!session)
     return (
-      <p role="status" className="px-[14px]">
+      <Text role="status" tone="muted" className="px-[14px]">
         {copy.loading}
-      </p>
+      </Text>
     );
   if (
     stage === "field" &&

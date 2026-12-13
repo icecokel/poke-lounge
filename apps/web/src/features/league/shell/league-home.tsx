@@ -7,6 +7,7 @@ import {
   BadgeCase,
   Button,
   Heading,
+  Inline,
   ItemList,
   ListRow,
   Notice,
@@ -354,14 +355,14 @@ export function LeagueHome({
               headingId="league-standings"
               title={text.standings}
               action={
-                <div className={styles.titleActions}>
+                <Inline gap={2} justify="end">
                   <Button size="small" onClick={onDex}>
                     {getDexCopy(locale).open}
                   </Button>
                   <Button size="small" onClick={onRecords}>
                     {text.records}
                   </Button>
-                </div>
+                </Inline>
               }
             />
             <ItemList as="ol" className={styles.standings}>

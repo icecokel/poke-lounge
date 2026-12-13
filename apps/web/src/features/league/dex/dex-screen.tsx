@@ -12,7 +12,19 @@ import {
   type MutableRefObject,
 } from "react";
 import { ChevronLeft, ChevronRight, Volume2, X } from "lucide-react";
-import { PixelButton, PixelPanel } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
+import {
+  Button,
+  EmptyState,
+  Heading,
+  IconButton,
+  Notice,
+  Panel,
+  Progress,
+  ScrollArea,
+  Tabs,
+  Text,
+  TextField,
+} from "@/components/poke-lounge/ui-kit";
 import { getBattlePokemonAssets } from "@/components/poke-lounge/runtime/game/battle/battle-pokemon-assets";
 import { getRuntimePokemonData } from "@/components/poke-lounge/runtime/game/data/game-data-json";
 import { localizeTypeName } from "@/components/poke-lounge/runtime/game/i18n/runtime-game-localization";
@@ -27,7 +39,6 @@ import { getLeagueCopy } from "../shell/copy";
 import { loadLeagueGameData } from "../shell/game-data";
 import { formatKst } from "../shell/kst";
 import { leagueErrorMessage, useRateLimitCooldown } from "../shell/league-errors";
-import frame from "../shell/league-frame.module.css";
 import { loadLeagueDex, peekLeagueDex } from "./cache";
 import { getDexCopy, type DexCopy } from "./copy";
 import {
@@ -240,7 +251,7 @@ export function LeagueDex({
     const rect = row.getBoundingClientRect();
     if (rect.top < box.top) list.scrollTop -= box.top - rect.top + 4;
     else if (rect.bottom > box.bottom) list.scrollTop += rect.bottom - box.bottom + 4;
-  }, [active, detail, uid]);
+  }, [active, detail, filter, uid]);
 
   function pageSize() {
     const list = listRef.current;
@@ -269,6 +280,7 @@ export function LeagueDex({
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target as HTMLElement;
+    if (event.key !== "Escape" && target.closest('[role="tablist"]')) return;
     const inField = target.tagName === "INPUT";
     const isRow = target.dataset.dexRow !== undefined;
     const control = !isRow && target.closest("button, a, input") !== null;
@@ -330,52 +342,56 @@ export function LeagueDex({
   const header = (
     <header className={styles.header}>
       <div className={styles.titleRow}>
-        <h2 ref={titleRef} className={frame.panelTitle} tabIndex={-1}>
+        <Heading ref={titleRef} tabIndex={-1}>
           {copy.title}
-        </h2>
+        </Heading>
         {variant === "field" && (
-          <PixelButton className={frame.small} onClick={onClose} aria-label={copy.close}>
+          <Button size="small" onClick={onClose}>
             <X size={16} aria-hidden="true" />
             {copy.close}
-          </PixelButton>
+          </Button>
         )}
       </div>
       <dl className={styles.counters}>
-        <div>
-          <dt>{copy.seen}</dt>
-          <dd>{ready ? copy.counter(seenCount, DEX_TOTAL) : "—"}</dd>
-        </div>
-        <div>
-          <dt>
-            <span className={styles.ball} aria-hidden="true" />
-            {copy.caught}
-          </dt>
-          <dd>{ready ? copy.counter(caughtCount, DEX_TOTAL) : "—"}</dd>
-        </div>
+        <Panel asChild padding={2}>
+          <div>
+            <dt>{copy.seen}</dt>
+            <dd>{ready ? copy.counter(seenCount, DEX_TOTAL) : "—"}</dd>
+          </div>
+        </Panel>
+        <Panel asChild padding={2}>
+          <div>
+            <dt>
+              <span className={styles.ball} aria-hidden="true" />
+              {copy.caught}
+            </dt>
+            <dd>{ready ? copy.counter(caughtCount, DEX_TOTAL) : "—"}</dd>
+          </div>
+        </Panel>
       </dl>
     </header>
   );
 
   let body;
-  if (dataState === "failed") body = <p role="alert">{copy.namesFailed}</p>;
+  if (dataState === "failed") body = <Notice tone="danger">{copy.namesFailed}</Notice>;
   else if (!dex && error != null)
     body = (
-      <div className={styles.state} role="alert">
-        <p className={frame.message}>{leagueErrorMessage(error, locale)}</p>
-        <PixelButton
-          className={frame.secondary}
-          disabled={pending || blocked}
-          onClick={() => void fetchDex()}
-        >
-          {copy.reload}
-        </PixelButton>
-      </div>
+      <Notice
+        tone="danger"
+        action={
+          <Button disabled={pending || blocked} onClick={() => void fetchDex()}>
+            {copy.reload}
+          </Button>
+        }
+      >
+        {leagueErrorMessage(error, locale)}
+      </Notice>
     );
   else if (!ready)
     body = (
-      <p role="status" className={styles.state}>
+      <Text role="status" tone="muted" className={styles.state}>
         {getLeagueCopy(locale).loading}
-      </p>
+      </Text>
     );
   else if (detail !== null)
     body = (
@@ -392,99 +408,97 @@ export function LeagueDex({
         onOpen={openDetail}
       />
     );
-  else
-    body = (
+  else {
+    const results = (
       <>
-        <div className={styles.tools}>
-          <div className={styles.filters} role="group" aria-label={copy.filterLabel}>
-            {FILTERS.map(value => (
-              <PixelButton
-                key={value}
-                className={styles.chip}
-                selected={filter === value}
-                aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
-              >
-                {
-                  {
-                    all: copy.filterAll,
-                    seen: copy.filterSeen,
-                    caught: copy.filterCaught,
-                    unseen: copy.filterUnseen,
-                  }[value]
-                }
-              </PixelButton>
-            ))}
-          </div>
-          <label className={styles.search}>
-            <span className="sr-only">{copy.search}</span>
-            <input
-              type="search"
-              value={query}
-              placeholder={copy.search}
-              enterKeyHint="search"
-              autoComplete="off"
-              spellCheck={false}
-              onChange={event => setQuery(event.target.value)}
-            />
-          </label>
-        </div>
-        {seenCount === 0 && <p className={styles.notice}>{copy.empty}</p>}
+        <TextField
+          type="search"
+          label={copy.search}
+          labelHidden
+          value={query}
+          placeholder={copy.search}
+          enterKeyHint="search"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={event => setQuery(event.target.value)}
+        />
+        {seenCount === 0 && <Notice announce={false}>{copy.empty}</Notice>}
         {filtered.length === 0 ? (
-          <p className={frame.empty}>{copy.noMatch}</p>
+          <EmptyState compact title={copy.noMatch} />
         ) : (
-          <ol ref={listRef} className={styles.list} aria-label={copy.list}>
-            {filtered.map(id => {
-              const record = records.get(id);
-              const state = !record ? "unseen" : record.caughtAtMs !== null ? "caught" : "seen";
-              const name = nameOf(id);
-              return (
-                <li key={id} className={styles.row} data-state={state}>
-                  <button
-                    type="button"
-                    id={`${uid}-${id}`}
-                    data-dex-row=""
-                    data-cursor={id === active || undefined}
-                    tabIndex={id === active ? 0 : -1}
-                    aria-current={id === active || undefined}
-                    aria-disabled={!record || undefined}
-                    aria-label={copy.entryLabel(
-                      pad(id),
-                      name,
-                      state === "caught"
-                        ? copy.caughtMark
-                        : state === "seen"
-                          ? copy.seenMark
-                          : copy.unseenMark,
-                    )}
-                    className={styles.rowButton}
-                    onFocus={() => setCursor(id)}
-                    onClick={() => {
-                      setCursor(id);
-                      openDetail(id);
-                    }}
-                  >
-                    <span className={styles.number}>No.{pad(id)}</span>
-                    {record ? (
-                      <DexSprite speciesId={id} className={styles.icon} />
-                    ) : (
-                      <span className={styles.icon} />
-                    )}
-                    <span className={styles.name}>{name}</span>
-                    {state === "caught" && <span className={styles.ball} aria-hidden="true" />}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+          <ScrollArea asChild label={copy.list} className={styles.list} tabIndex={-1}>
+            <ol ref={listRef}>
+              {filtered.map(id => {
+                const record = records.get(id);
+                const state = !record ? "unseen" : record.caughtAtMs !== null ? "caught" : "seen";
+                const name = nameOf(id);
+                return (
+                  <li key={id} className={styles.row} data-state={state}>
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      full
+                      id={`${uid}-${id}`}
+                      data-dex-row=""
+                      data-cursor={id === active || undefined}
+                      tabIndex={id === active ? 0 : -1}
+                      aria-current={id === active || undefined}
+                      aria-disabled={!record || undefined}
+                      aria-label={copy.entryLabel(
+                        pad(id),
+                        name,
+                        state === "caught"
+                          ? copy.caughtMark
+                          : state === "seen"
+                            ? copy.seenMark
+                            : copy.unseenMark,
+                      )}
+                      className={styles.rowButton}
+                      onFocus={() => setCursor(id)}
+                      onClick={() => {
+                        setCursor(id);
+                        openDetail(id);
+                      }}
+                    >
+                      <span className={styles.number}>No.{pad(id)}</span>
+                      {record ? (
+                        <DexSprite speciesId={id} className={styles.icon} />
+                      ) : (
+                        <span className={styles.icon} />
+                      )}
+                      <span className={styles.name}>{name}</span>
+                      {state === "caught" && <span className={styles.ball} aria-hidden="true" />}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ol>
+          </ScrollArea>
         )}
-        {error != null && (
-          <div className={styles.state} role="alert">
-            <p className={frame.message}>{leagueErrorMessage(error, locale)}</p>
-          </div>
-        )}
+        {error != null && <Notice tone="danger">{leagueErrorMessage(error, locale)}</Notice>}
       </>
     );
+    const labels = {
+      all: copy.filterAll,
+      seen: copy.filterSeen,
+      caught: copy.filterCaught,
+      unseen: copy.filterUnseen,
+    };
+    body = (
+      <Tabs
+        className={styles.tabs}
+        label={copy.filterLabel}
+        value={filter}
+        onValueChange={value => setFilter(value as Filter)}
+        items={FILTERS.map(value => ({
+          value,
+          label: labels[value],
+          content: value === filter ? results : null,
+          panelProps: { className: styles.results, tabIndex: -1 },
+        }))}
+      />
+    );
+  }
 
   return (
     <div className={styles.dex} data-variant={variant} data-league-dex="" onKeyDown={onKeyDown}>
@@ -530,28 +544,25 @@ function DexDetail({
   return (
     <article className={styles.detail} aria-labelledby={`dex-detail-${speciesId}`}>
       <nav className={styles.detailNav}>
-        <PixelButton
-          className={frame.small}
+        <IconButton
+          label={copy.previous}
           disabled={!canStep}
           onClick={() => onStep(-1)}
-          aria-label={copy.previous}
-        >
-          <ChevronLeft size={18} aria-hidden="true" />
-        </PixelButton>
-        <PixelButton className={frame.small} onClick={onBack}>
+          icon={<ChevronLeft size={18} aria-hidden="true" />}
+        />
+        <Button size="small" onClick={onBack}>
           {copy.back}
-        </PixelButton>
-        <PixelButton
-          className={frame.small}
+        </Button>
+        <IconButton
+          label={copy.next}
           disabled={!canStep}
           onClick={() => onStep(1)}
-          aria-label={copy.next}
-        >
-          <ChevronRight size={18} aria-hidden="true" />
-        </PixelButton>
+          icon={<ChevronRight size={18} aria-hidden="true" />}
+        />
       </nav>
-      <PixelPanel className={styles.card}>
-        <h3
+      <Panel padding={3} className={styles.card}>
+        <Heading
+          level={3}
           id={`dex-detail-${speciesId}`}
           ref={headingRef}
           tabIndex={-1}
@@ -560,7 +571,7 @@ function DexDetail({
           <span className={styles.number}>No.{pad(speciesId)}</span>
           <span>{name}</span>
           {caught && <span className={styles.ball} role="img" aria-label={copy.caughtMark} />}
-        </h3>
+        </Heading>
         <div className={styles.portrait}>
           <figure>
             <DexSprite speciesId={speciesId} className={styles.large} />
@@ -581,13 +592,10 @@ function DexDetail({
               locale={locale}
             />
           ))}
-          <PixelButton
-            className={`${frame.small} ${styles.cry}`}
-            onClick={() => playPokeLoungeCry(speciesId)}
-          >
+          <Button size="small" className={styles.cry} onClick={() => playPokeLoungeCry(speciesId)}>
             <Volume2 size={16} aria-hidden="true" />
             {copy.cry}
-          </PixelButton>
+          </Button>
         </div>
         <dl className={styles.facts}>
           {record && (
@@ -603,72 +611,79 @@ function DexDetail({
             </div>
           )}
         </dl>
-      </PixelPanel>
+      </Panel>
       {!caught || !species ? (
-        <p className={styles.locked}>{copy.locked}</p>
+        <Notice announce={false}>{copy.locked}</Notice>
       ) : (
         <>
-          <section className={styles.section} aria-label={copy.stats}>
-            <h4>{copy.stats}</h4>
-            <dl className={styles.stats}>
-              {species.baseStats.map((value, index) => (
-                <div key={statLabels[index]} className={styles.stat}>
-                  <dt>{statLabels[index]}</dt>
-                  <dd>
-                    <span className={styles.statValue}>{value}</span>
-                    <span className={styles.bar}>
-                      <span
-                        data-tier={value >= 120 ? "high" : value >= 80 ? "mid" : "low"}
-                        style={{ inlineSize: `${Math.min(100, (value / 255) * 100)}%` }}
+          <Panel asChild padding={3}>
+            <section className={styles.section} aria-label={copy.stats}>
+              <h4>{copy.stats}</h4>
+              <dl className={styles.stats}>
+                {species.baseStats.map((value, index) => (
+                  <div key={statLabels[index]} className={styles.stat}>
+                    <dt>{statLabels[index]}</dt>
+                    <dd>
+                      <span className={styles.statValue}>{value}</span>
+                      <Progress
+                        label={statLabels[index]}
+                        value={value}
+                        max={255}
+                        tone={value >= 120 ? "info" : value >= 80 ? "success" : "warning"}
+                        showValue={false}
                       />
+                    </dd>
+                  </div>
+                ))}
+                <div className={styles.stat} data-total="">
+                  <dt>{copy.total}</dt>
+                  <dd>
+                    <span className={styles.statValue}>
+                      {species.baseStats.reduce((sum, value) => sum + value, 0)}
                     </span>
                   </dd>
                 </div>
-              ))}
-              <div className={styles.stat} data-total="">
-                <dt>{copy.total}</dt>
-                <dd>
-                  <span className={styles.statValue}>
-                    {species.baseStats.reduce((sum, value) => sum + value, 0)}
-                  </span>
-                </dd>
-              </div>
-            </dl>
-          </section>
+              </dl>
+            </section>
+          </Panel>
           <DexAbilities abilityIds={species.abilityIds} locale={locale} copy={copy} />
-          <section className={styles.section} aria-label={copy.catchRate}>
-            <dl className={styles.facts}>
-              <div>
-                <dt>{copy.catchRate}</dt>
-                <dd>{copy.catchRateValue(species.catchRate)}</dd>
-              </div>
-              <div>
-                <dt>{copy.gender}</dt>
-                <dd>{genderText(species.genderRatio, copy)}</dd>
-              </div>
-              <div>
-                <dt>{copy.growth}</dt>
-                <dd>{copy.growthRate(species.growthRate)}</dd>
-              </div>
-              {species.eggCycles !== null && (
+          <Panel asChild padding={3}>
+            <section className={styles.section} aria-label={copy.catchRate}>
+              <dl className={styles.facts}>
                 <div>
-                  <dt>{copy.eggCycles}</dt>
-                  <dd>{species.eggCycles}</dd>
+                  <dt>{copy.catchRate}</dt>
+                  <dd>{copy.catchRateValue(species.catchRate)}</dd>
                 </div>
-              )}
-            </dl>
-          </section>
-          <section className={styles.section} aria-label={copy.evolution}>
-            <h4>{copy.evolution}</h4>
-            <DexEvolutionLine
-              tree={getDexEvolutionTree(speciesId)}
-              current={speciesId}
-              locale={locale}
-              copy={copy}
-              records={records}
-              onOpen={onOpen}
-            />
-          </section>
+                <div>
+                  <dt>{copy.gender}</dt>
+                  <dd>{genderText(species.genderRatio, copy)}</dd>
+                </div>
+                <div>
+                  <dt>{copy.growth}</dt>
+                  <dd>{copy.growthRate(species.growthRate)}</dd>
+                </div>
+                {species.eggCycles !== null && (
+                  <div>
+                    <dt>{copy.eggCycles}</dt>
+                    <dd>{species.eggCycles}</dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          </Panel>
+          <Panel asChild padding={3}>
+            <section className={styles.section} aria-label={copy.evolution}>
+              <h4>{copy.evolution}</h4>
+              <DexEvolutionLine
+                tree={getDexEvolutionTree(speciesId)}
+                current={speciesId}
+                locale={locale}
+                copy={copy}
+                records={records}
+                onOpen={onOpen}
+              />
+            </section>
+          </Panel>
           <DexMoves speciesId={speciesId} locale={locale} copy={copy} />
         </>
       )}
@@ -700,17 +715,19 @@ function DexAbilities({
   });
   if (!abilities.length) return null;
   return (
-    <section className={styles.section} aria-label={copy.abilities}>
-      <h4>{copy.abilities}</h4>
-      <dl className={styles.abilities}>
-        {abilities.map(ability => (
-          <div key={ability.id}>
-            <dt>{ability.name}</dt>
-            <dd>{ability.description}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <Panel asChild padding={3}>
+      <section className={styles.section} aria-label={copy.abilities}>
+        <h4>{copy.abilities}</h4>
+        <dl className={styles.abilities}>
+          {abilities.map(ability => (
+            <div key={ability.id}>
+              <dt>{ability.name}</dt>
+              <dd>{ability.description}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </Panel>
   );
 }
 
@@ -729,7 +746,12 @@ function DexEvolutionLine({
   records: Map<number, DexRecord>;
   onOpen(id: number): void;
 }) {
-  if (!tree.children.length) return <p className={styles.meta}>{copy.noEvolution}</p>;
+  if (!tree.children.length)
+    return (
+      <Text tone="muted" size="small">
+        {copy.noEvolution}
+      </Text>
+    );
   // Stages left to right; a branching stage (Eevee, Tyrogue…) stacks its members.
   const stages: DexEvolutionNode[][] = [];
   const walk = (nodes: DexEvolutionNode[], depth: number) => {
@@ -750,8 +772,8 @@ function DexEvolutionLine({
               const label = seen ? speciesName(member.speciesId, locale) : copy.unknownName;
               return (
                 <li key={member.speciesId}>
-                  <button
-                    type="button"
+                  <Button
+                    size="small"
                     className={styles.member}
                     data-current={member.speciesId === current || undefined}
                     aria-current={member.speciesId === current || undefined}
@@ -767,7 +789,7 @@ function DexEvolutionLine({
                       {label}
                       {level !== null && <small>{copy.evolveLevel(level)}</small>}
                     </span>
-                  </button>
+                  </Button>
                 </li>
               );
             })}
@@ -790,42 +812,44 @@ function DexMoves({
   const moves = getDexLevelUpMoves(speciesId);
   if (!moves.length) return null;
   return (
-    <section className={styles.section} aria-label={copy.moves}>
-      <h4>{copy.moves}</h4>
-      <table className={styles.moves}>
-        <thead>
-          <tr>
-            <th scope="col">{copy.level}</th>
-            <th scope="col">{copy.types}</th>
-            <th scope="col">{copy.move}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {moves.map((move, index) => {
-            let label: string;
-            try {
-              label = moveName(move.moveId, locale);
-            } catch {
-              label = `#${move.moveId}`;
-            }
-            return (
-              <tr key={`${move.level}:${move.moveId}:${index}`}>
-                <td>{move.level}</td>
-                <td>
-                  {move.typeName !== null && (
-                    <MoveTypeLabel
-                      typeId={move.typeId ?? undefined}
-                      type={localizeTypeName(move.typeName, locale)}
-                      locale={locale}
-                    />
-                  )}
-                </td>
-                <th scope="row">{label}</th>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </section>
+    <Panel asChild padding={3}>
+      <section className={styles.section} aria-label={copy.moves}>
+        <h4>{copy.moves}</h4>
+        <table className={styles.moves}>
+          <thead>
+            <tr>
+              <th scope="col">{copy.level}</th>
+              <th scope="col">{copy.types}</th>
+              <th scope="col">{copy.move}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {moves.map((move, index) => {
+              let label: string;
+              try {
+                label = moveName(move.moveId, locale);
+              } catch {
+                label = `#${move.moveId}`;
+              }
+              return (
+                <tr key={`${move.level}:${move.moveId}:${index}`}>
+                  <td>{move.level}</td>
+                  <td>
+                    {move.typeName !== null && (
+                      <MoveTypeLabel
+                        typeId={move.typeId ?? undefined}
+                        type={localizeTypeName(move.typeName, locale)}
+                        locale={locale}
+                      />
+                    )}
+                  </td>
+                  <th scope="row">{label}</th>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+    </Panel>
   );
 }
