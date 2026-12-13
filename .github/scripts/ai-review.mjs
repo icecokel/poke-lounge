@@ -216,7 +216,8 @@ async function main() {
   // Concurrency serializes both completion events for this head.
   const previous = await github(`commits/${pr.head.sha}/check-runs?check_name=ai-review`);
   const existing = previous.check_runs.find(c => c.external_id === reviewId);
-  if (existing && (existing.conclusion === "success" || process.env.GITHUB_RUN_ATTEMPT === "1")) {
+  // An explicit rerun performs a fresh review and restores the merge job's outputs.
+  if (existing && process.env.GITHUB_RUN_ATTEMPT === "1") {
     console.log("같은 PR 검사 결과에 대한 리뷰를 이미 완료했습니다.");
     return;
   }
@@ -229,6 +230,7 @@ async function main() {
   });
   let passed = false;
   let deploy = false;
+  let changesReviewPolicy = false;
   let title = "검토 미완료";
   let summary = "워크플로 로그를 확인하고 다시 실행해 주세요.";
   try {
@@ -239,11 +241,13 @@ async function main() {
       throw new Error("main이 변경됐습니다. PR CI를 다시 실행해 주세요.");
     }
     const change = readDiff(pr);
+    changesReviewPolicy = change.files.some(file => /^\.github\/(workflows|scripts)\//.test(file));
     deploy = change.files.some(file => !/(\.md$|^docs\/|^\.github\/ISSUE_TEMPLATE\/)/.test(file));
     const findings = await review(change);
     const blocked = findings.some(item => item.priority === "P0" || item.priority === "P1");
     title = blocked ? "P0·P1 문제 발견" : "P0·P1 문제 없음";
     summary = `변경 파일 ${change.files.length}개, 검토 의견 ${findings.length}개. 바이너리는 경로만 확인합니다.`;
+    if (changesReviewPolicy) summary += " CI 권한과 검사 변경은 담당자가 직접 병합합니다.";
     if (findings.length) {
       await github(`issues/${pr.number}/comments`, "POST", {
         body: formatComment(findings, title),
@@ -261,6 +265,7 @@ async function main() {
     });
   }
   if (!passed) throw new Error(title);
+  if (changesReviewPolicy) return;
   appendFileSync(
     process.env.GITHUB_OUTPUT,
     `number=${pr.number}\ncheck_id=${check.id}\ndeploy=${deploy}\n`,

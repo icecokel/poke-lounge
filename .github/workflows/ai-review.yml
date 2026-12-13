@@ -49,7 +49,7 @@ jobs:
     needs: review
     if: needs.review.outputs.number != ''
     runs-on: ubuntu-latest
-    concurrency: merge-reviewed-main
+    concurrency: merge-reviewed-${{ github.event.workflow_run.head_sha }}
     timeout-minutes: 5
     permissions:
       actions: write
