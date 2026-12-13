@@ -99,7 +99,7 @@ function sanitizeDiff(diff) {
     .replace(/([a-z][\w+.-]*:\/\/)[^\s/@]+:[^\s/@]+@/gi, "$1[REDACTED]@")
     .replace(/(\b(?:Bearer|Basic)\s+)[\w./+=-]{8,}/gi, "$1[REDACTED]")
     .replace(
-      /^([-+ ]).*?(?:password|passwd|secret|token|api[_-]?key|access[_-]?key)["']?\s*[:=]\s*["'\x60]?[^\s].*$/gim,
+      /^([-+ ]).*?(?:password|passwd|secret|token|api[_-]?key|access[_-]?key)["']?[ \t]*[:=][ \t]*["'\x60]?\S.*$/gim,
       "$1[REDACTED]",
     );
 }
@@ -124,7 +124,7 @@ function readDiff(pr) {
     throw new Error("비밀값을 포함할 수 있는 파일이 있어 전송을 중단했습니다.");
   }
   const reviewable =
-    /^(apps\/|packages\/|scripts\/|docs\/.*\.md$|\.github\/|\.agents\/|\.claude\/|\.codex\/|[^/]+\.(md|json|toml|yaml|lock)$|Dockerfile$|LICENSE$|\.(gitignore|dockerignore|nvmrc|prettierignore)$)/;
+    /^(apps\/|packages\/|scripts\/|docs\/.*\.md$|\.github\/|\.agents\/|\.claude\/|\.codex\/|[^/]+\.(md|json|toml|ya?ml|lock|m?js|ts)$|Dockerfile$|LICENSE$|\.(gitattributes|gitignore|editorconfig|dockerignore|nvmrc|prettierignore)$)/;
   if (files.some(file => !reviewable.test(file))) {
     throw new Error("검토 대상 경로 밖의 변경이 있어 전송을 중단했습니다.");
   }
@@ -217,7 +217,7 @@ async function main() {
   const previous = await github(`commits/${pr.head.sha}/check-runs?check_name=ai-review`);
   const existing = previous.check_runs.find(c => c.external_id === reviewId);
   // An explicit rerun performs a fresh review and restores the merge job's outputs.
-  if (existing && process.env.GITHUB_RUN_ATTEMPT === "1") {
+  if (existing?.status === "completed" && process.env.GITHUB_RUN_ATTEMPT === "1") {
     console.log("같은 PR 검사 결과에 대한 리뷰를 이미 완료했습니다.");
     return;
   }
