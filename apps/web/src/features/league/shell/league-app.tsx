@@ -59,6 +59,7 @@ import { setPlayScreen } from "@/lib/play-metrics";
 import { LeagueDex } from "../dex/dex-screen";
 import { invalidateLeagueDex } from "../dex/cache";
 import { getDexCopy } from "../dex/copy";
+import { isLeagueDexEntry } from "../entry-link/dex";
 
 type Screen =
   | "boot"
@@ -122,6 +123,7 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   }, [locale]);
   const boot = useCallback(
     async (resume = true) => {
+      const wantsDex = isLeagueDexEntry(window.location.search);
       setScreen("boot");
       setError(null);
       setAttemptNeedsRefresh(false);
@@ -168,6 +170,12 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
         const [nextMe, nextStandings] = await Promise.all([getMe(), getStandings()]);
         setMe(nextMe);
         setStandings(nextStandings);
+        // Keep the destination through sign-in, then consume it so closing the Dex returns home.
+        if (wantsDex) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete("view");
+          window.history.replaceState(window.history.state, "", url);
+        }
         if (resume && nextMe.attempt?.status === "active") {
           const result = await currentRequest!;
           if ("error" in result) throw result.error;
@@ -188,7 +196,7 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
             }
           } else setMe(await getMe());
         }
-        setScreen("home");
+        setScreen(wantsDex && nextMe.attempt?.status !== "active" ? "dex" : "home");
       } catch (error) {
         if (error instanceof LeagueApiError && error.status === 401) showLogin();
         else {

@@ -14,6 +14,7 @@ import {
 } from "@/components/poke-lounge/ui-kit";
 
 import { Link } from "@/i18n/navigation";
+import { leagueDexPath } from "@/features/league/entry-link/dex";
 import { LanguageLinks } from "../../language-links";
 import {
   createPokeLoungeMetadata,
@@ -29,6 +30,7 @@ const screenshots = {
   reception: [450, 269],
   starter: [456, 460],
   growth: [480, 360],
+  dex: [448, 480],
   badge: [480, 417],
   entry: [862, 544],
   battle: [862, 687],
@@ -193,6 +195,27 @@ export default async function LeagueGuidePage() {
         </section>
 
         <div className={`${styles.shell} ${styles.section}`}>
+          <section className={styles.detail} aria-labelledby="league-dex">
+            <Split
+              ratio="1:1"
+              gap={5}
+              className={styles.split}
+              main={
+                <div className={styles.detailCopy}>
+                  <Heading level={2} id="league-dex">
+                    {t("dexTitle")}
+                  </Heading>
+                  <Text>{t("dexBody")}</Text>
+                  <ButtonLink asChild>
+                    <NextLink href={leagueDexPath(locale)} prefetch={false}>
+                      {game("introOpenDex")} <ArrowRight aria-hidden="true" />
+                    </NextLink>
+                  </ButtonLink>
+                </div>
+              }
+              aside={<Screenshot locale={locale} name="dex" alt={t("media.dex")} />}
+            />
+          </section>
           <section className={styles.detail} aria-labelledby="league-rank">
             <Split
               ratio="1:1"

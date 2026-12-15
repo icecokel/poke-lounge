@@ -4,6 +4,8 @@ import leagueBadgeEn from "./media/league/badge-en.webp";
 import leagueBadgeJa from "./media/league/badge-ja.webp";
 import leagueBattleEn from "./media/league/battle-en.webp";
 import leagueBattleJa from "./media/league/battle-ja.webp";
+import leagueDexEn from "./media/league/dex-en.webp";
+import leagueDexJa from "./media/league/dex-ja.webp";
 import leagueEntryEn from "./media/league/entry-en.webp";
 import leagueEntryJa from "./media/league/entry-ja.webp";
 import leagueRankingEn from "./media/league/ranking-en.webp";
@@ -33,6 +35,7 @@ type GuideCapture = { "en-US": StaticImageData; "ja-JP": StaticImageData };
 const localizedCaptures: Partial<Record<`${GuideMode}/${string}`, GuideCapture>> = {
   "league/badge": { "en-US": leagueBadgeEn, "ja-JP": leagueBadgeJa },
   "league/battle": { "en-US": leagueBattleEn, "ja-JP": leagueBattleJa },
+  "league/dex": { "en-US": leagueDexEn, "ja-JP": leagueDexJa },
   "league/entry": { "en-US": leagueEntryEn, "ja-JP": leagueEntryJa },
   "league/ranking": { "en-US": leagueRankingEn, "ja-JP": leagueRankingJa },
   "league/reception": { "en-US": leagueReceptionEn, "ja-JP": leagueReceptionJa },

@@ -48,13 +48,19 @@
   --glow: #56663a;
 }
 
-.scene:nth-child(3) {
+.scene[data-scene="Dex"] {
+  --accent: var(--color-blue-100);
+  --backdrop: var(--color-ink);
+  --glow: var(--color-forest);
+}
+
+.scene[data-scene="Battle"] {
   --accent: #ffaf8c;
   --backdrop: #35212c;
   --glow: #713e44;
 }
 
-.scene:nth-child(4) {
+.scene[data-scene="Champion"] {
   --accent: #ffdb79;
   --backdrop: #322b21;
   --glow: #715c32;
@@ -212,6 +218,10 @@
     min-block-size: 290svh;
     view-timeline: --mode-journey block;
     view-timeline-inset: var(--header-height) 0;
+  }
+
+  :global([data-motion="playing"]) .story[data-mode="league"] .track {
+    min-block-size: 350svh;
   }
 
   :global([data-motion="playing"]) .stage {

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LogIn, LogOut } from "lucide-react";
+import { isLeagueDexEntry, leagueDexPath } from "@/features/league/entry-link/dex";
 import { Button, ConfirmDialog, Notice } from "@/components/poke-lounge/ui-kit";
 import { getAccountLogoutCopy } from "./account-logout-copy";
 import type { PokeLoungeLocale } from "../poke-lounge-copy";
@@ -143,7 +144,10 @@ export function DiscordAccountButton({
 
   const handleLogin = () => {
     setPending(true);
-    window.location.assign(getDiscordLoginUrl(`/${locale}/league`));
+    const returnTo = isLeagueDexEntry(window.location.search)
+      ? leagueDexPath(locale)
+      : `/${locale}/league`;
+    window.location.assign(getDiscordLoginUrl(returnTo));
   };
   const handleLogout = () => {
     if (!session?.user) return;
