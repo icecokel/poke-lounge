@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LogIn, LogOut } from "lucide-react";
-import { isLeagueDexEntry, leagueDexPath } from "@/features/league/entry-link/dex";
+import { isLeagueDexEntry, leagueDexPath } from "@/lib/league-dex-path";
 import { Button, ConfirmDialog, Notice } from "@/components/poke-lounge/ui-kit";
 import { getAccountLogoutCopy } from "./account-logout-copy";
 import type { PokeLoungeLocale } from "../poke-lounge-copy";

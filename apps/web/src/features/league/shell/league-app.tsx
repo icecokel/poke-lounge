@@ -59,7 +59,7 @@ import { setPlayScreen } from "@/lib/play-metrics";
 import { LeagueDex } from "../dex/dex-screen";
 import { invalidateLeagueDex } from "../dex/cache";
 import { getDexCopy } from "../dex/copy";
-import { isLeagueDexEntry } from "../entry-link/dex";
+import { isLeagueDexEntry } from "@/lib/league-dex-path";
 
 type Screen =
   | "boot"

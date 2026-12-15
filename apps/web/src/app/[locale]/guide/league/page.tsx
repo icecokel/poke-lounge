@@ -14,7 +14,7 @@ import {
 } from "@/components/poke-lounge/ui-kit";
 
 import { Link } from "@/i18n/navigation";
-import { leagueDexPath } from "@/features/league/entry-link/dex";
+import { leagueDexPath } from "@/lib/league-dex-path";
 import { LanguageLinks } from "../../language-links";
 import {
   createPokeLoungeMetadata,

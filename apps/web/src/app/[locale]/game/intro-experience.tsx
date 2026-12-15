@@ -8,7 +8,7 @@ import { ArrowDown, ArrowRight, BookOpen, Gamepad2, Pause, Play, Trophy } from "
 import { useLocale, useTranslations } from "next-intl";
 
 import { ButtonLink, Switch, Button } from "@/components/poke-lounge/ui-kit";
-import { leagueDexPath } from "@/features/league/entry-link/dex";
+import { leagueDexPath } from "@/lib/league-dex-path";
 
 import { getPathname, Link } from "@/i18n/navigation";
 import { LanguageLinks } from "../language-links";
