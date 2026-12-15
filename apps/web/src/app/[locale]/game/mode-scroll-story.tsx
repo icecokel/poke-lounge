@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Crown, Footprints, Sprout, Swords, Trophy, Users } from "lucide-react";
+import { BookOpen, Crown, Footprints, Sprout, Swords, Trophy, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, type CSSProperties } from "react";
 
@@ -14,9 +14,17 @@ const stories = {
     heading: "introLeagueRoute",
     copy: "introStory",
     media: "LeagueGuide.media",
+    transitions: [
+      [0, 0],
+      [11, 23],
+      [33, 45],
+      [55, 67],
+      [77, 89],
+    ],
     scenes: [
       { name: "Starter", capture: "starter", width: 456, height: 460, icon: Sprout },
       { name: "Growth", capture: "badge", width: 480, height: 417, icon: Footprints },
+      { name: "Dex", capture: "dex", width: 448, height: 480, icon: BookOpen },
       { name: "Battle", capture: "battle", width: 862, height: 687, icon: Swords },
       { name: "Champion", capture: "ranking", width: 422, height: 498, icon: Crown },
     ],
@@ -26,6 +34,12 @@ const stories = {
     heading: "introMultiplayerRoute",
     copy: "introMultiStory",
     media: "MultiplayerGuide.images",
+    transitions: [
+      [0, 0],
+      [15, 30],
+      [43, 58],
+      [72, 87],
+    ],
     scenes: [
       { name: "Invite", capture: "lobby", width: 464, height: 616, icon: Users },
       { name: "Train", capture: "field", width: 480, height: 360, icon: Footprints },
@@ -35,13 +49,6 @@ const stories = {
   },
 } as const;
 
-const transitions = [
-  [0, 0],
-  [15, 30],
-  [43, 58],
-  [72, 87],
-] as const;
-
 export function ModeScrollStory({
   mode,
   motionPaused,
@@ -49,7 +56,7 @@ export function ModeScrollStory({
   mode: keyof typeof stories;
   motionPaused: boolean;
 }) {
-  const { id, heading, copy, media: mediaNamespace, scenes } = stories[mode];
+  const { id, heading, copy, media: mediaNamespace, scenes, transitions } = stories[mode];
   const headingId = `${id}-route`;
   const t = useTranslations("Game");
   const media = useTranslations(mediaNamespace);
@@ -103,7 +110,7 @@ export function ModeScrollStory({
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(frame);
     };
-  }, [motionPaused]);
+  }, [motionPaused, transitions]);
 
   return (
     <section
@@ -124,6 +131,7 @@ export function ModeScrollStory({
             return (
               <li
                 className={styles.scene}
+                data-scene={name}
                 key={name}
                 style={{ "--from": `${start}%`, "--to": `${end}%` } as CSSProperties}
               >

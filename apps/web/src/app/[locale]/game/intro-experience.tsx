@@ -4,10 +4,11 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import NextLink from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, Gamepad2, Pause, Play, Trophy } from "lucide-react";
+import { ArrowDown, ArrowRight, BookOpen, Gamepad2, Pause, Play, Trophy } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ButtonLink, Switch, Button } from "@/components/poke-lounge/ui-kit";
+import { leagueDexPath } from "@/lib/league-dex-path";
 
 import { getPathname, Link } from "@/i18n/navigation";
 import { LanguageLinks } from "../language-links";
@@ -101,6 +102,11 @@ function ModeDetails({ mode }: { mode: Mode }) {
       <div className={styles.shell}>
         <div className={styles.actions}>
           <StartLink mode={mode} />
+          {league && (
+            <NextLink className={styles.guideLink} href={leagueDexPath(locale)} prefetch={false}>
+              <BookOpen size={18} aria-hidden="true" /> {t("introOpenDex")}
+            </NextLink>
+          )}
           <NextLink className={styles.guideLink} href={`/${locale}/guide/${mode}`}>
             {t(league ? "introModesLeagueLink" : "introModesMultiplayerLink")}{" "}
             <ArrowRight size={18} aria-hidden="true" />
