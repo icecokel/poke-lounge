@@ -363,7 +363,8 @@ function reviewReport(pr, grade, findings, files) {
     ]),
     ...findings.map((finding, index) => {
       const { file, line, rule } = finding;
-      const url = `${repositoryUrl}/blob/${pr.head.sha}/${encodeURI(file)}#L${line}`;
+      const path = file.split("/").map(encodeURIComponent).join("/");
+      const url = `${repositoryUrl}/blob/${pr.head.sha}/${path}#L${line}`;
       return [
         `### ${results[finding.grade].label.split(" ")[0]} ${index + 1}. ${plain(finding.title)}`,
         "",
@@ -506,12 +507,18 @@ async function publish(number, { check }) {
 }
 
 // An empty commit or an amended message must not give an unchanged RED diff another chance.
-async function findRepeatedRed(number, digest) {
-  const { rows } = splitComment(await findComment(number));
-  const shas = rows
-    .filter(row => row.includes(results.RED.label))
-    .map(row => /\/commit\/([0-9a-f]{40})\)/.exec(row)?.[1]);
-  for (const sha of new Set(shas.filter(Boolean))) {
+// Past heads come from CI runs, which also cover force pushes and cannot be edited.
+async function findRepeatedRed(pr, digest) {
+  const query = new URLSearchParams({
+    event: "pull_request",
+    branch: pr.head.ref,
+    per_page: "100",
+  });
+  const { workflow_runs } = await github(`actions/workflows/ci.yml/runs?${query}`);
+  const shas = workflow_runs
+    .filter(({ head_repository }) => head_repository?.full_name === GITHUB_REPOSITORY)
+    .map(({ head_sha }) => head_sha);
+  for (const sha of new Set(shas)) {
     const records = await reviewRecords(sha);
     const red = records.find(record => record.grade === "RED" && record.digest === digest);
     if (red) return red;
@@ -519,7 +526,20 @@ async function findRepeatedRed(number, digest) {
   return null;
 }
 
+// Required checks belong to a commit, so PRs with the same head would share a verdict.
+async function sharesHead(pr) {
+  const pulls = await github("pulls?base=main&state=open&per_page=100");
+  return pulls.some(other => other.number !== pr.number && other.head.sha === pr.head.sha);
+}
+
 async function evaluate(pr) {
+  if (await sharesHead(pr)) {
+    throw new ReviewError(
+      "중복 PR",
+      "같은 커밋으로 열린 PR이 두 개 이상입니다.",
+      "PR을 하나만 남기고 닫은 뒤 Actions에서 실패한 검토를 다시 실행",
+    );
+  }
   if (pr.base.repo.visibility !== "public") {
     throw new ReviewError("필수 설정 오류", "공개 저장소의 변경만 검토할 수 있습니다.");
   }
@@ -539,7 +559,7 @@ async function evaluate(pr) {
   const conventions = readConventions(GITHUB_SHA);
   // Validate the proposed document without granting it authority over this PR.
   if (change.files.includes(conventionPath)) readConventions(pr.head.sha);
-  const repeated = await findRepeatedRed(pr.number, change.digest);
+  const repeated = await findRepeatedRed(pr, change.digest);
   if (repeated) {
     return {
       grade: "RED",
@@ -570,6 +590,23 @@ async function createReview(pr) {
   return parseRecord(await github(`check-runs/${started.id}`, "PATCH", checkBody(pr, result)));
 }
 
+// A newer check of the same name hides the verdict, so publish the verdict again.
+async function restore({ check }) {
+  const { head_sha, external_id, conclusion, details_url, output } = check;
+  const { title, summary, text } = output;
+  return parseRecord(
+    await github("check-runs", "POST", {
+      name: "ai-review",
+      head_sha,
+      external_id,
+      details_url,
+      status: "completed",
+      conclusion,
+      output: { title, summary, text },
+    }),
+  );
+}
+
 async function reviewPullRequest() {
   const query = new URLSearchParams({
     base: "main",
@@ -591,15 +628,18 @@ async function reviewPullRequest() {
   // A verdict is final for its commit: reruns reuse it, and only ERROR is reviewed again.
   // Concurrency serializes both completion events for this head.
   const records = await reviewRecords(pr.head.sha);
+  const shared = await sharesHead(pr);
   const decided =
     records.find(record => record.grade === "RED") ??
     records.find(
       record =>
+        !shared &&
         ["GREEN", "ORANGE", "APPROVED"].includes(record.grade) &&
         record.pr === pr.number &&
         record.base === GITHUB_SHA,
     );
-  const record = decided ?? (await createReview(pr));
+  let record = decided ?? (await createReview(pr));
+  if (decided && decided !== records[0]) record = await restore(decided);
   await publish(pr.number, record);
   const { title, summary } = record.check.output;
   console.log(`${title}${decided ? " (기존 판정 유지)" : ""}\n${summary}`);
@@ -617,7 +657,7 @@ async function reviewPullRequest() {
   );
 }
 
-function approvalProblem(pr, sha, records) {
+function approvalProblem(pr, sha, records, shared) {
   if (!sha) return "명령에 40자리 커밋 SHA가 필요합니다";
   if (
     pr.state !== "open" ||
@@ -628,6 +668,7 @@ function approvalProblem(pr, sha, records) {
     return "승인 대상인 열린 PR이 아닙니다";
   }
   if (pr.head.sha !== sha) return "최신 커밋의 SHA가 아닙니다";
+  if (shared) return "같은 커밋으로 열린 다른 PR이 있습니다";
   if (records.some(record => record.grade === "RED")) return "RED는 승인할 수 없습니다";
   const [latest] = records;
   if (latest?.grade !== "ORANGE" || latest.pr !== pr.number) return "승인할 ORANGE 판정이 없습니다";
@@ -646,7 +687,7 @@ async function approveOrange() {
   const pr = await github(`pulls/${issue.number}`);
   const sha = /^\/approve-orange ([0-9a-f]{40})\s*$/.exec(comment.body)?.[1];
   const records = await reviewRecords(pr.head.sha);
-  const problem = approvalProblem(pr, sha, records);
+  const problem = approvalProblem(pr, sha, records, await sharesHead(pr));
   if (problem) {
     const result = `⛔ 승인 거부 (${login}) · ${problem}`;
     await updateComment(pr.number, {
