@@ -57,6 +57,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      # Only GREEN reaches this job. An approved ORANGE is merged by its reviewer.
       - name: Merge the reviewed head and start main CI
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,7 +72,9 @@ jobs:
           repo="repos/$GITHUB_REPOSITORY"
           pr="$repo/pulls/$PR_NUMBER"
           gh api "$repo/check-runs/$CHECK_ID" |
-            jq -e '.head_sha == env.HEAD_SHA and .name == "ai-review" and .conclusion == "success"' >/dev/null
+            jq -e '.head_sha == env.HEAD_SHA and .name == "ai-review" and .conclusion == "success" and
+                   .app.slug == "github-actions" and
+                   (.external_id | startswith("ai-review/v2:GREEN:" + env.PR_NUMBER + ":" + env.GITHUB_SHA + ":"))' >/dev/null
           gh api "$pr" |
             jq -e '.state == "open" and .draft == false and .base.ref == "main" and
                    .base.sha == env.GITHUB_SHA and .head.sha == env.HEAD_SHA and
