@@ -1,0 +1,8 @@
+{
+  "name": "poke-lounge-ai-review",
+  "private": true,
+  "description": "AI 리뷰 워크플로 전용 의존성. 저장소 워크스페이스와 분리해 npm ci로 설치한다.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.22.0"
+  }
+}
