@@ -317,7 +317,7 @@ async function requestReview({ diff, files }, conventions) {
     const category = message.stop_details?.category;
     throw new ReviewError(
       "AI 검토 거부",
-      `Claude가 안전 정책으로 검토를 거부했습니다 (분류 ${/^[a-z_]+$/.test(category) ? category : "없음"}).`,
+      `Claude가 안전 정책으로 검토를 거부했습니다 (분류 ${typeof category === "string" && /^[a-z_]+$/.test(category) ? category : "없음"}).`,
       "Actions에서 다시 실행하고, 반복되면 PR을 나눠 새 커밋 push",
     );
   }
