@@ -361,12 +361,14 @@ async function requestReview({ diff, files }, conventions) {
     }
   }
   review.findings.sort((a, b) => findingGrades.indexOf(a.grade) - findingGrades.indexOf(b.grade));
-  const { input_tokens, output_tokens } = message.usage;
+  // Usage is informational. A missing count must not discard a validated review.
+  const { input_tokens, output_tokens } = message.usage ?? {};
+  const count = value => (Number.isSafeInteger(value) ? value.toLocaleString("en-US") : "?");
   return {
     findings: review.findings,
     // The fallback model's name is shown when it wrote the review.
     servedBy: /^claude-[a-z0-9.-]+$/.test(message.model) ? message.model : model,
-    usage: `입력 ${input_tokens.toLocaleString("en-US")}·출력 ${output_tokens.toLocaleString("en-US")} 토큰`,
+    usage: `입력 ${count(input_tokens)}·출력 ${count(output_tokens)} 토큰`,
   };
 }
 

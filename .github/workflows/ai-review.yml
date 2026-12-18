@@ -44,6 +44,7 @@ jobs:
       # script cannot load the SDK and records ERROR on the commit.
       - name: Install the review dependencies
         continue-on-error: true
+        timeout-minutes: 2
         working-directory: .github/scripts
         run: npm ci --ignore-scripts --no-audit --no-fund
       - id: review
