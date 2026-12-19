@@ -1,5 +1,5 @@
 "use client";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { CircleHelp } from "lucide-react";
 import { HgssItemIcon } from "../ui/hgss-item-icon";
 import type { PokeLoungeCopy } from "../poke-lounge-copy";
@@ -7,6 +7,19 @@ import type { BattleSpriteRef } from "../runtime/game/battle/battle-types";
 import { getPokemonStatusLabel } from "../runtime/game/i18n/runtime-game-localization";
 import { getMobileUiCopy } from "./mobile-ui-copy";
 import { pokemonHealth } from "./mobile-selection-model";
+
+// Six party cards stacked in one column outgrow the 480px game frame, so the party
+// lists switch to two columns wherever a card still has room for its name and HP.
+// The query container wraps the grid: a container query never styles the container.
+export function MobilePartyCardGrid({ children }: { children: ReactNode }) {
+  return (
+    <div className="@container/party-cards">
+      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2 @min-[380px]/party-cards:grid-cols-2">
+        {children}
+      </div>
+    </div>
+  );
+}
 
 interface PokemonCardProps {
   copy: PokeLoungeCopy;
@@ -44,7 +57,7 @@ export function MobilePokemonCard({
   return (
     <button
       type="button"
-      className="group/pokemon relative flex min-h-24 w-full min-w-0 touch-manipulation items-center gap-3 rounded-[10px_22px_10px_22px] border-[3px] border-[#4c747a] bg-[linear-gradient(#f8fdef_0_49%,#e0eddf_49%)] px-3.5 py-3 text-left leading-[1.4] text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0,0_3px_0_#4c747a] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 data-[current=true]:border-[#83672c] data-[current=true]:bg-[linear-gradient(#fff5cc_49%,#eee3b9_49%)] data-[selected=true]:border-[#b16c2e] data-[selected=true]:bg-[linear-gradient(#fff4d0_49%,#f1dba6_49%)] data-[selected=true]:shadow-[inset_0_0_0_2px_#fffdf0,inset_7px_0_0_#e6a447,0_3px_0_#775b38] data-[fainted=true]:border-[#9b6f69] data-[fainted=true]:bg-[linear-gradient(#f5e6df_49%,#e8d4cd_49%)] disabled:cursor-default disabled:border-solid disabled:bg-[linear-gradient(#e8eddf_49%,#d8dfd2_49%)] disabled:text-[#526165] disabled:opacity-100 data-[current=true]:disabled:bg-[linear-gradient(#fff5cc_49%,#eee3b9_49%)]"
+      className="group/pokemon relative flex min-h-24 w-full min-w-0 touch-manipulation items-center gap-3 rounded-[10px_22px_10px_22px] border-[3px] border-[#4c747a] bg-[linear-gradient(#f8fdef_0_49%,#e0eddf_49%)] px-3.5 py-3 @min-[380px]/party-cards:min-h-0 @min-[380px]/party-cards:gap-2 @min-[380px]/party-cards:px-2.5 @min-[380px]/party-cards:py-2 text-left leading-[1.4] text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0,0_3px_0_#4c747a] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 data-[current=true]:border-[#83672c] data-[current=true]:bg-[linear-gradient(#fff5cc_49%,#eee3b9_49%)] data-[selected=true]:border-[#b16c2e] data-[selected=true]:bg-[linear-gradient(#fff4d0_49%,#f1dba6_49%)] data-[selected=true]:shadow-[inset_0_0_0_2px_#fffdf0,inset_7px_0_0_#e6a447,0_3px_0_#775b38] data-[fainted=true]:border-[#9b6f69] data-[fainted=true]:bg-[linear-gradient(#f5e6df_49%,#e8d4cd_49%)] disabled:cursor-default disabled:border-solid disabled:bg-[linear-gradient(#e8eddf_49%,#d8dfd2_49%)] disabled:text-[#526165] disabled:opacity-100 data-[current=true]:disabled:bg-[linear-gradient(#fff5cc_49%,#eee3b9_49%)]"
       disabled={disabled}
       aria-pressed={selected}
       data-poke-lounge-pokemon-card={slotIndex}
@@ -118,7 +131,7 @@ export function MobilePokemonThumbnail({ sprite }: { sprite?: BattleSpriteRef | 
   if (!sprite)
     return (
       <span
-        className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-[#98b7a5] bg-[#f7f8e6] bg-no-repeat shadow-[0_2px_0_#668576] [image-rendering:pixelated]"
+        className="grid size-14 shrink-0 place-items-center rounded-full @min-[380px]/party-cards:size-12 border-2 border-[#98b7a5] bg-[#f7f8e6] bg-no-repeat shadow-[0_2px_0_#668576] [image-rendering:pixelated]"
         aria-hidden="true"
       >
         <CircleHelp size={32} />
@@ -133,7 +146,7 @@ export function MobilePokemonThumbnail({ sprite }: { sprite?: BattleSpriteRef | 
   };
   return (
     <span
-      className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-[#98b7a5] bg-[#f7f8e6] bg-no-repeat shadow-[0_2px_0_#668576] [image-rendering:pixelated]"
+      className="grid size-14 shrink-0 place-items-center rounded-full @min-[380px]/party-cards:size-12 border-2 border-[#98b7a5] bg-[#f7f8e6] bg-no-repeat shadow-[0_2px_0_#668576] [image-rendering:pixelated]"
       style={style}
       aria-hidden="true"
       data-poke-lounge-pokemon-thumbnail="true"

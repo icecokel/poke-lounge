@@ -6,7 +6,10 @@ import { FIELD_MAP } from "@/components/poke-lounge/runtime/game/world/field-map
 import { pixelToTile } from "@/components/poke-lounge/runtime/game/world/tile-steps";
 import type { WorldFrameStore } from "@/components/poke-lounge/runtime/game/world/world-frame-store";
 import type { WorldMapModel } from "@/components/poke-lounge/runtime/game/world/world-map-model";
-import type { WorldPosition } from "@/components/poke-lounge/runtime/game/world/world-runtime-motion";
+import {
+  worldPlayerCollides,
+  type WorldPosition,
+} from "@/components/poke-lounge/runtime/game/world/world-runtime-motion";
 import { WORLD_GRASS_STEP_ASSET } from "@/components/poke-lounge/runtime/game/world/world-tile-motion";
 import type { WorldUiStore } from "@/components/poke-lounge/runtime/game/world/world-ui-store";
 import type { GameStateStore } from "@/features/poke-lounge/contracts/game-state";
@@ -15,6 +18,8 @@ import followerSprites from "./follower-sprites.json";
 import { resolveLeadPartySlot } from "./lead-slot";
 
 const FIRST_FRAME = { back: 0, front: 2, left: 4, right: 6 };
+// One tile behind the trainer for each facing ("back" faces north, so behind is south).
+const BEHIND_TILE = { back: [0, 1], front: [0, -1], left: [1, 0], right: [-1, 0] } as const;
 const WALK_FRAME_DISTANCE = 12;
 const PLAYER_FEET_OFFSET = FIELD_MAP.player.displaySize.height / 2;
 // The trainer's 32px art is drawn at the field display size; the follower uses the same scale so
@@ -143,8 +148,14 @@ export function mountLeadFollower({
     const jumped = step > model.tileWidth || (step > 0 && !player.walking);
     if (!last || jumped) {
       trail.length = 0;
-      trail.push({ x: player.x, y: player.y, distance: 0 });
       facing = player.facing;
+      // Start a tile behind the trainer: on the trainer's own tile the follower is drawn
+      // underneath them and stays hidden until they walk away (after battles, talks and
+      // map changes). A blocked tile behind keeps the old start on the trainer.
+      const [dx, dy] = BEHIND_TILE[facing];
+      const behind = { x: player.x + dx * model.tileWidth, y: player.y + dy * model.tileHeight };
+      if (!worldPlayerCollides(behind, model)) trail.push({ ...behind, distance: 0 });
+      trail.push({ x: player.x, y: player.y, distance: trail.length ? model.tileWidth : 0 });
     } else if (step > 0) {
       trail.push({ x: player.x, y: player.y, distance: last.distance + step });
     }

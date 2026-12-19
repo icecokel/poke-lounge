@@ -31,7 +31,12 @@ import {
 } from "../runtime/game/input/virtual-gamepad";
 import { MobileBattleDeck } from "./mobile-battle-deck";
 import { MobileTaskScreen } from "./mobile-task-screen";
-import { MobilePokemonCard, MobileItemRow, MobilePokemonThumbnail } from "./mobile-selection-cards";
+import {
+  MobilePartyCardGrid,
+  MobilePokemonCard,
+  MobileItemRow,
+  MobilePokemonThumbnail,
+} from "./mobile-selection-cards";
 import { CircleDot, MessageSquare, Volume2, VolumeX } from "lucide-react";
 import { MobilePlayStatus, MobileGameSummary } from "./mobile-play-status";
 import { getMobileUiCopy } from "./mobile-ui-copy";
@@ -655,7 +660,9 @@ export function MobilePcPanel({
             </div>
           </>
         ) : (
-          <p>{copy.game.empty}</p>
+          // Nothing is picked yet (e.g. right after opening the PC or withdrawing);
+          // "empty" here would contradict the filled list below.
+          <p>{getMobileUiCopy(copy.locale).pcNoSelection}</p>
         )}
       </div>
       <div
@@ -887,7 +894,7 @@ function MobileWorldTask({
     const party = state.party.filter(slot => !slot.isEmpty);
     body = (
       <>
-        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+        <MobilePartyCardGrid>
           {party.map(slot => (
             <MobilePokemonCard
               key={slot.slotIndex}
@@ -918,7 +925,7 @@ function MobileWorldTask({
               }
             />
           ))}
-        </div>
+        </MobilePartyCardGrid>
         {state.screen === "party" ? <p>{text.partyHelp}</p> : null}
         <MobileWorldMessage message={state.message} />
       </>
