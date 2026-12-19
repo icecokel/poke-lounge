@@ -15,7 +15,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       startsWith(github.event.workflow_run.head_branch, 'feature/')
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     environment: ai-review
     concurrency:
       group: ai-review-${{ github.event.workflow_run.head_sha }}
@@ -39,10 +39,18 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
+      # Only the Claude SDK, at the versions and hashes locked on main. Lifecycle scripts
+      # stay off, and this step has no access to the API key. If the install fails, the
+      # script cannot load the SDK and records ERROR on the commit.
+      - name: Install the review dependencies
+        continue-on-error: true
+        timeout-minutes: 2
+        working-directory: .github/scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - id: review
         env:
           GH_TOKEN: ${{ github.token }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node .github/scripts/ai-review.mjs
 
   merge:
