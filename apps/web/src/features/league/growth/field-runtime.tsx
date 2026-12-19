@@ -241,7 +241,8 @@ export function LeagueFieldRuntime({
     return mountLeadFollower({
       mount: mount.current,
       frame: resources.frame,
-      model: resources.model,
+      // The collision model includes the tutor, so the follower never starts inside them.
+      model: resources.collisionModel,
       store,
       ui: resources.ui,
     });
@@ -279,6 +280,7 @@ export function LeagueFieldRuntime({
             uiStore={resources.battle}
           />
         )}
+        {roam && !battle && !talking && <GymRoamToast roam={roam} locale={runtime.locale} />}
         {gymName && roam && (
           <GrowthGymHud
             locale={runtime.locale}
@@ -293,9 +295,7 @@ export function LeagueFieldRuntime({
       ) : talking ? (
         <LeagueMobileTalkDock label={copy.mobile.exploreDeckLabel}>{dialogue}</LeagueMobileTalkDock>
       ) : (
-        <LeagueMobileExploreDock copy={copy} inert={talking} uiStore={resources.ui}>
-          {roam && <GymRoamToast roam={roam} locale={runtime.locale} placement="dock" />}
-        </LeagueMobileExploreDock>
+        <LeagueMobileExploreDock copy={copy} inert={talking} uiStore={resources.ui} />
       )}
       {!talking && (
         <LeagueMobileWorldTask battle={battle} copy={copy} uiStore={resources.ui} store={store} />

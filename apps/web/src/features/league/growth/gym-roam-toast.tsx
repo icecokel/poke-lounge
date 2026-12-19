@@ -5,15 +5,7 @@ import { growthCopy } from "./copy";
 import type { GymRoam } from "./gym-roam";
 import { localizeGymName } from "./gym-name";
 
-export function GymRoamToast({
-  roam,
-  locale,
-  placement = "field",
-}: {
-  roam: GymRoam;
-  locale: LeagueLocale;
-  placement?: "field" | "dock";
-}) {
+export function GymRoamToast({ roam, locale }: { roam: GymRoam; locale: LeagueLocale }) {
   const { visible, appearance } = useSyncExternalStore(
     roam.subscribe,
     roam.getSnapshot,
@@ -32,14 +24,11 @@ export function GymRoamToast({
   if (!visible || announced !== appearance) return null;
   const message = growthCopy(locale).gymAppeared(localizeGymName(roam.npc.displayName, locale));
   return (
+    // Bottom of the field: the top holds the area notices and the gym chip, and the control
+    // dock below holds the lead's HP and the volume button.
     <div
       role="status"
-      title={placement === "dock" ? message : undefined}
-      className={
-        placement === "dock"
-          ? "pointer-events-none absolute inset-x-2 top-1.5 z-10 truncate rounded-[7px] border-[3px] border-[#304550] bg-[#fffdf0] px-3 py-2 text-center text-sm leading-[1.25] font-black text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0,inset_0_0_0_4px_#a8bcb1]"
-          : "pointer-events-none absolute top-2 left-1/2 z-40 -translate-x-1/2 rounded border-2 border-gray-700 bg-white px-3 py-2 text-center text-sm font-bold text-gray-900 shadow"
-      }
+      className="pointer-events-none absolute bottom-2 left-1/2 z-40 w-max max-w-[calc(100%-16px)] -translate-x-1/2 rounded-[7px] border-[3px] border-[#304550] bg-[#fffdf0] px-3 py-2 text-center text-sm leading-[1.25] font-black break-keep text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0,inset_0_0_0_4px_#a8bcb1] [overflow-wrap:anywhere]"
     >
       {message}
     </div>

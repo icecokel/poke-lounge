@@ -24,7 +24,10 @@ const mobileBottomInset = 16;
 const playerBaseline = BATTLE_LAYOUT.playerSprite.y + BATTLE_LAYOUT.playerSprite.height / 2;
 
 // The outer 4:3 viewport does not change. Reclaim the old bottom window inside it:
-// put the player's visible feet and HP panel 16 logical pixels above the bottom.
+// the player's HP panel sits 16 logical pixels above the bottom. The back sprite's frame
+// ends on the stage's bottom edge: many back sprites are cut flat there because the
+// source game's message window covered that edge, and a cut floating above the bottom
+// read as a clipped sprite.
 // One uniform transform owns sprites AND effect paths, preserving alpha alignment,
 // hit offsets and capture shrink animations without stretching or clipping pixels.
 export const MOBILE_BATTLE_STAGE_LAYOUT: BattleStageLayout = {
@@ -34,7 +37,7 @@ export const MOBILE_BATTLE_STAGE_LAYOUT: BattleStageLayout = {
   actorTransform: {
     scale: mobileActorScale,
     offsetX: (BATTLE_BASE_SIZE.width * (1 - mobileActorScale)) / 2,
-    offsetY: mobileStageHeight - mobileBottomInset - playerBaseline * mobileActorScale,
+    offsetY: mobileStageHeight - playerBaseline * mobileActorScale,
   },
   hpPanels: {
     opponent: BATTLE_LAYOUT.opponentHpPanel,

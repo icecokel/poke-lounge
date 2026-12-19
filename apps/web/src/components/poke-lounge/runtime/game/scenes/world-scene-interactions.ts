@@ -814,20 +814,18 @@ class DefaultWorldSceneInteractions implements WorldSceneInteractionsController 
       return;
     }
 
-    if (this.isPlayerNearStoragePc(playerPosition)) {
+    const target = this.resolveNearbyInteraction(playerPosition);
+    if (target === "storagePc") {
       this.openPcBox();
       return;
     }
 
-    if (this.isPlayerNearNurse(playerPosition)) {
+    if (target === "nurse") {
       this.healAtNurse();
       return;
     }
 
-    if (
-      this.dependencies.canStartSoloChallenge() &&
-      this.isPlayerNearSoloChallenger(playerPosition)
-    ) {
+    if (target === "soloChallenger") {
       this.dependencies.startSoloChallenge();
       return;
     }
@@ -890,18 +888,16 @@ class DefaultWorldSceneInteractions implements WorldSceneInteractionsController 
   private getNearbyInteractionHint(playerPosition: WorldScenePlayerPosition): string {
     const interactionKey = formatFieldInteractionKey(this.usesMobileWorldDeck());
 
-    if (this.isPlayerNearStoragePc(playerPosition)) {
+    const target = this.resolveNearbyInteraction(playerPosition);
+    if (target === "storagePc") {
       return `${interactionKey} · PC 박스`;
     }
 
-    if (this.isPlayerNearNurse(playerPosition)) {
+    if (target === "nurse") {
       return `${interactionKey} · 파티 회복`;
     }
 
-    if (
-      this.dependencies.canStartSoloChallenge() &&
-      this.isPlayerNearSoloChallenger(playerPosition)
-    ) {
+    if (target === "soloChallenger") {
       return `${interactionKey} · ${this.dependencies.getSoloChallengerHint?.() ?? "솔로 챌린지"}`;
     }
 
@@ -925,37 +921,37 @@ class DefaultWorldSceneInteractions implements WorldSceneInteractionsController 
     this.dependencies.worldUiStore.publishPresentation({ areaAnnouncement: label });
   }
 
-  private isPlayerNearSoloChallenger(playerPosition: WorldScenePlayerPosition): boolean {
+  /**
+   * The hint and the confirm key share this choice. Of the NPCs in reach, the nearest one
+   * wins: a fixed PC → nurse → challenger order let a PC a step away take the talk from a
+   * gym leader or tutor the trainer was standing next to.
+   */
+  private resolveNearbyInteraction(
+    playerPosition: WorldScenePlayerPosition,
+  ): "storagePc" | "nurse" | "soloChallenger" | null {
     const dynamic = this.dependencies.getSoloChallengerPosition?.();
-    const target = dynamic === undefined ? this.soloChallengerPosition : dynamic;
-    if (!target) return false;
-    return Math.hypot(playerPosition.x - target.x, playerPosition.y - target.y) <= 56;
-  }
-
-  private isPlayerNearNurse(playerPosition: WorldScenePlayerPosition): boolean {
-    if (!this.nursePosition) {
-      return false;
+    const challenger = this.dependencies.canStartSoloChallenge()
+      ? dynamic === undefined
+        ? this.soloChallengerPosition
+        : dynamic
+      : null;
+    const candidates = [
+      { key: "storagePc", position: this.storagePcPosition, reach: 42 },
+      { key: "nurse", position: this.nursePosition, reach: NURSE_INTERACTION_DISTANCE },
+      { key: "soloChallenger", position: challenger, reach: 56 },
+    ] as const;
+    let nearest: (typeof candidates)[number]["key"] | null = null;
+    let nearestDistance = Infinity;
+    for (const { key, position, reach } of candidates) {
+      if (!position) continue;
+      const distance = Math.hypot(playerPosition.x - position.x, playerPosition.y - position.y);
+      // Strictly nearer, so a tie keeps the earlier entry as before.
+      if (distance <= reach && distance < nearestDistance) {
+        nearest = key;
+        nearestDistance = distance;
+      }
     }
-
-    return (
-      Math.hypot(
-        playerPosition.x - this.nursePosition.x,
-        playerPosition.y - this.nursePosition.y,
-      ) <= NURSE_INTERACTION_DISTANCE
-    );
-  }
-
-  private isPlayerNearStoragePc(playerPosition: WorldScenePlayerPosition): boolean {
-    if (!this.storagePcPosition) {
-      return false;
-    }
-
-    return (
-      Math.hypot(
-        playerPosition.x - this.storagePcPosition.x,
-        playerPosition.y - this.storagePcPosition.y,
-      ) <= 42
-    );
+    return nearest;
   }
 
   private healAtNurse(): void {

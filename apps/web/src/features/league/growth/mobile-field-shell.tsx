@@ -172,11 +172,9 @@ export function LeagueMobileBattleDock({
 }
 
 export function LeagueMobileExploreDock({
-  children,
   inert,
   ...props
 }: MobileWorldProps & {
-  children?: ReactNode;
   inert?: boolean;
 }) {
   const { state, dispatch } = useMobileWorld(props);
@@ -207,7 +205,6 @@ export function LeagueMobileExploreDock({
         activePokemon={activePokemon}
         interactStatus={interactStatus}
       />
-      {children}
     </LeagueMobileDock>
   );
 }

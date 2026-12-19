@@ -24,7 +24,12 @@ import { getInventoryItemById } from "../runtime/game/state/game-state-store";
 import { OpponentPartyIndicator } from "../runtime/game/battle/opponent-party-indicator";
 import { PartyBallIcon } from "../runtime/game/battle/party-ball-icon";
 import { MobileTaskScreen } from "./mobile-task-screen";
-import { MobileItemRow, MobilePokemonCard, MobilePokemonThumbnail } from "./mobile-selection-cards";
+import {
+  MobilePartyCardGrid,
+  MobileItemRow,
+  MobilePokemonCard,
+  MobilePokemonThumbnail,
+} from "./mobile-selection-cards";
 import {
   getBattlePadCommands,
   getBattlePadParty,
@@ -579,7 +584,7 @@ export function MobileBattlePartyDeck(props: DeckProps) {
           {text.noSwitch}
         </p>
       ) : null}
-      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2">
+      <MobilePartyCardGrid>
         {party.map(pokemon => (
           <MobilePokemonCard
             key={pokemon.slotIndex}
@@ -606,7 +611,7 @@ export function MobileBattlePartyDeck(props: DeckProps) {
             }
           />
         ))}
-      </div>
+      </MobilePartyCardGrid>
     </MobileTaskScreen>
   );
 }
