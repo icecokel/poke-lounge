@@ -32,7 +32,6 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
       : null,
   );
   const [error, setError] = useState(false);
-  const [desktop, setDesktop] = useState(false);
   const [store] = useState(createBattleUiStore);
   const battleRoot = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<ReturnType<typeof createJudgedBattleController> | null>(null);
@@ -40,14 +39,6 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
   callbacks.current = props;
   const copy = getPokeLoungeCopy(runtime.locale);
   const text = getLeagueCopy(runtime.locale);
-  useEffect(() => {
-    if (mode === "badge") return;
-    const media = window.matchMedia("(min-width: 768px)");
-    const update = () => setDesktop(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [mode]);
   useEffect(() => {
     const root = battleRoot.current;
     if (error || !selection || !root) return;
@@ -154,7 +145,7 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
     <div
       ref={battleRoot}
       tabIndex={-1}
-      className={`poke-lounge-runtime grid gap-3 ${styles.judgedBattle}`}
+      className={`poke-lounge-runtime mx-auto grid w-full max-w-[480px] gap-3 ${styles.judgedBattle}`}
     >
       <h2 className="flex items-center gap-2 font-bold">
         <TrainerPortrait npcKey={opponent.npcKey} className="size-8 object-cover object-top" />
@@ -164,12 +155,14 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
         </span>
         <LeagueVolumeButton locale={runtime.locale} className="ml-auto" />
       </h2>
-      {/* The battle scrolls to the top when it starts; the 4:3 frame is capped by the height left
-          under its title, so a short landscape screen sees the whole battle and its panel. */}
-      <div className="relative mx-auto aspect-[4/3] w-full max-w-[max(280px,calc((100dvh-3.5rem)*4/3))] overflow-hidden rounded-lg">
-        <BattleScreen copy={copy} desktop={desktop} uiStore={store} moveDescriptions />
+      {/* League matches keep the 480px mobile battle frame and command deck on every screen,
+          like the field and gym battles: the desktop panel covered the player's sprite and HP box
+          once move descriptions made it taller. The deck opens its party screen in place, under
+          the battle, so all six cards get the page's height instead of a viewport overlay. */}
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg">
+        <BattleScreen copy={copy} desktop={false} uiStore={store} moveDescriptions />
       </div>
-      {!desktop && <MobileBattleDeck copy={copy} uiStore={store} moveDescriptions />}
+      <MobileBattleDeck copy={copy} uiStore={store} moveDescriptions useDockForTasks />
     </div>
   );
 }
