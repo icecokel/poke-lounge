@@ -1,0 +1,222 @@
+/* 전투 교체 카드. 높이가 정해진 조작부·전체 화면은 남는 높이를 재서 글자와 카드를 키우고,
+   리그 경기처럼 페이지와 함께 늘어나는 화면은 창 높이로 정한다. */
+.measured {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 4px;
+  container: battle-party / size;
+}
+
+.growing {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  container: battle-party / inline-size;
+}
+
+.grid {
+  --party-name: 0.8125rem;
+  --party-meta: 0.75rem;
+  --party-thumb: 26px;
+
+  display: grid;
+  flex: 1 0 auto;
+  /* 마릿수와 관계없이 원작처럼 여섯 칸의 자리를 잡는다. fr로 나누면 글자가 두 줄이 된 행의 높이를
+     모든 행이 따라가 목록이 넘치므로, 남는 높이만 고르게 나눈다. */
+  grid-template-rows: repeat(3, minmax(44px, auto));
+  align-content: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  font-family: var(--font-sans, system-ui, sans-serif);
+}
+
+.card {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 44px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 1px 4px;
+  padding: 1px 6px;
+  border: 2px solid #4c747a;
+  border-radius: 6px 14px;
+  background: linear-gradient(#f8fdef 0 49%, #e0eddf 49%);
+  box-shadow: inset 0 0 0 1px #fffdf0;
+  color: #304550;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.card:disabled {
+  background: linear-gradient(#e8eddf 49%, #d8dfd2 49%);
+  color: #526165;
+  cursor: default;
+}
+
+.card[data-current="true"] {
+  border-color: #83672c;
+  background: linear-gradient(#fff5cc 49%, #eee3b9 49%);
+}
+
+.card[data-fainted="true"] {
+  border-color: #9b6f69;
+  background: linear-gradient(#f5e6df 49%, #e8d4cd 49%);
+}
+
+.card[data-selected="true"] {
+  border-color: #b16c2e;
+  background: linear-gradient(#fff4d0 49%, #f1dba6 49%);
+  box-shadow:
+    inset 0 0 0 1px #fffdf0,
+    inset 5px 0 0 #e6a447;
+}
+
+/* 카드 사이가 좁아 초점 테두리를 안쪽에 그린다. */
+.card:focus-visible {
+  outline: 3px solid #a45a14;
+  outline-offset: -3px;
+}
+
+/* These rules win over the thumbnail's own Tailwind size and display in any load order: Tailwind 4
+   utilities are in a cascade layer and this file is not. */
+.thumbnail {
+  width: var(--party-thumb);
+  height: var(--party-thumb);
+  grid-row: 1 / 3;
+}
+
+.name,
+.meta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: var(--party-name);
+  line-height: 1.2;
+}
+
+.name small,
+.meta {
+  font-size: var(--party-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  line-height: 1.25;
+}
+
+.meta strong {
+  font-weight: 700;
+}
+
+.health {
+  display: flex;
+  height: 9px;
+  grid-column: 2;
+  grid-row: 2;
+  align-items: center;
+  gap: 4px;
+}
+
+.meter {
+  height: 8px;
+  flex: 1;
+  overflow: hidden;
+  border: 1px solid #44575a;
+  border-radius: 3px;
+  background: #c4ccc0;
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#78d59c 50%, #399267 50%);
+}
+
+.card[data-health="warning"] .meter > span {
+  background: linear-gradient(#f3d872 50%, #b38e30 50%);
+}
+
+.card[data-health="danger"] .meter > span {
+  background: linear-gradient(#eb9986 50%, #bf564c 50%);
+}
+
+/* 선택 표시는 HP 막대 줄에 두어 고를 때 카드 높이가 바뀌지 않게 한다. */
+.check {
+  color: #315a3b;
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 9px;
+}
+
+@container battle-party (max-width: 320px) {
+  .grid {
+    --party-name: 0.75rem;
+    --party-meta: 0.6875rem;
+  }
+
+  .card {
+    column-gap: 0;
+    padding-inline: 4px;
+  }
+
+  .thumbnail {
+    display: none;
+  }
+}
+
+@container battle-party (min-width: 321px) and (min-height: 240px) {
+  .grid {
+    --party-name: 0.9375rem;
+    --party-meta: 0.8125rem;
+    --party-thumb: 30px;
+  }
+}
+
+/* 낮은 가로 화면을 다 쓸 때는 3열 2행으로 놓는다. */
+@container battle-party (min-width: 560px) {
+  .grid {
+    --party-name: 0.9375rem;
+    --party-meta: 0.8125rem;
+    --party-thumb: 30px;
+
+    grid-template-rows: repeat(2, minmax(44px, auto));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container battle-party (min-width: 321px) and (min-height: 310px) {
+  .grid {
+    --party-name: 1rem;
+    --party-meta: 0.875rem;
+    --party-thumb: 44px;
+  }
+
+  .thumbnail {
+    grid-row: 1 / 4;
+  }
+
+  .meta {
+    grid-column: 2;
+  }
+}
+
+@media (min-height: 740px) {
+  .growing .grid {
+    --party-name: 0.9375rem;
+    --party-meta: 0.8125rem;
+    --party-thumb: 30px;
+  }
+}

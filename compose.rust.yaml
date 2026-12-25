@@ -1,0 +1,4 @@
+# Compatibility alias for the isolated local Rust game stack. Production uses compose.yaml.
+# Prefer: pnpm dev:rust
+include:
+  - compose.rust-local.yaml

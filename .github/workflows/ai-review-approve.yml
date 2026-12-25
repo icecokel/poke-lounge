@@ -1,0 +1,34 @@
+name: AI review approval
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  approve:
+    # A rerun would replay an old approval, so a failed command needs a new comment.
+    if: >-
+      github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/approve-orange') &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    steps:
+      # Execute only the default branch's script. The PR's code is never checked out.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      # The script verifies the commenter's permission, the head SHA and the ORANGE verdict.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/ai-review.mjs

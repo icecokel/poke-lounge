@@ -1,0 +1,29 @@
+{
+  "engineVersion": "gen4:3:45cb067649ece0bb8dcf6401c64baa93dacfaf17d45617ad6869e5ce483f55f3",
+  "simVersion": "0.10.11",
+  "simIntegrity": "sha512-v45jqIgFnEB3hc7e97QlWDnfkIef6mfZ0WjWHWw+f21cYyksGVLzxIEulR9xuOazeszA+ycDx6O6B3JOJAS5Xg==",
+  "competitiveCatalogHash": "29ef3804084c8ebbc2014c0799835f71667db37f3d1b620b1007b3014a78e952",
+  "rulesetConfigHash": "fa6c01f84d171cb1e2ad7d09fe446076a97bce4029088005b6efb80e1d10e612",
+  "normalizer": "typescript@5.9.3 transpile, comments removed",
+  "files": {
+    "src/battle-message-text.ts": "ee510ff11f2fbca9e4e29ee041f558319fb36a988f1114dfc7da059516d79f4f",
+    "src/battle-stat-stages.ts": "6525e5a219a8901db770ab20fe9ed434898cdbbd08b0cc44d1dd20e4af655f5d",
+    "src/canonical-json.ts": "e1fb303cd07ab1d515f947c5bb87b19ef36c781c310df86c7f9a707d8999bef8",
+    "src/canonical-state.ts": "8d6392455d7bf479ff4156107e692548a7373a837f2907a770dcf36a01a586d7",
+    "src/competitive-catalog.generated.ts": "b72259f7eabcb25fada35f2dabc4b58506a54b3ce8074f73a0e056545e4aa458",
+    "src/competitive-contract.ts": "f211d05d2414a1170bc6d1d6c137844fd58440980fdbfd922003a6f6c2675e73",
+    "src/competitive-ruleset-config.ts": "24746f6d559ceda04c43e5a31c6c455fab47585f0cf5f021e57ef118735806c8",
+    "src/gen4-battle-math.ts": "4ba9769a9b62217a7680447456a3dfc2e562ed552f25a3013d38b475ffc6463f",
+    "src/gen4/adventure.ts": "f69581d5de42d3256864697f0e56df2cc731c0ae03bcb97b4b22ede3c8b7e934",
+    "src/gen4/canonical.ts": "309d5525402d77c2f0cc9dd4f44a0669b0bd362a0e16adec2e646837dc5ef616",
+    "src/gen4/capture.ts": "64abef204a15e60b5994aa4bddb06c2b7596d1434d93446869462725fba259d4",
+    "src/gen4/engine.ts": "c27ab601702c21ac13f5ebcde7b83d50789089c146c35d281aa0a7ec3e3f5391",
+    "src/gen4/flow.ts": "6fcd7d0b859c2636c2eda0e9cfc784d69622bc27a274ef339d0e1099c9fdeaf8",
+    "src/gen4/request.ts": "c2d263c34eccd1d38fe189690aaf6a24bb3dbac5a2d46c0e121ebbc1b903cc65",
+    "src/gen4/rom-catalog.generated.ts": "1c2dad8b9b744bcf355fccc4d6fc771ae9d10f298b8bac9541270a423c90e0d6",
+    "src/gen4/serialization.ts": "0f188836605856f666940ed6bfd7c3595044b1ccfad639a2dbb4b1fb6fd7bf35",
+    "src/gen4/traits.ts": "aa068d619477eac9b0fb8fd9bd12fa34051fcde6ca1900aa0110afcbd6e64e2f",
+    "src/gen4/types.ts": "c1f00c2b6c703d82c0c7d96455f27e630c30e4c41037f5f2cec667ac64dc1204",
+    "src/league/fraction.ts": "13db16af289ad8cce06a87c396bb208963fbd1707748737ab81e16ab2e864cd4"
+  }
+}

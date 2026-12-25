@@ -1,0 +1,262 @@
+name: poke-lounge
+
+x-logging: &bounded-logging
+  driver: local
+  options:
+    max-size: "20m"
+    max-file: "10"
+
+# The app images run as uid 10001 and need no Linux capabilities.
+x-app-hardening: &app-hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+
+x-node-app: &node-app
+  <<: *app-hardening
+  image: poke-lounge-node:${POKE_LOUNGE_IMAGE_TAG:-local}
+  init: true
+  logging: *bounded-logging
+
+x-db-environment: &db-environment
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USERNAME: ${DB_USERNAME:-poke_lounge}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+  DB_DATABASE: ${DB_DATABASE:-poke_lounge}
+
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    restart: unless-stopped
+    logging: *bounded-logging
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-poke_lounge}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE:-poke_lounge}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  redis:
+    # Redis 7.4.12, the same version the previous redis:7-alpine digest ran, so the existing AOF and
+    # RDB files load unchanged. Debian-based because the 7-alpine tag stopped being rebuilt and kept
+    # unpatched busybox and openssl. Never move to a digest with a lower Redis version: Redis cannot
+    # read data files written by a newer one.
+    image: redis:7-bookworm@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
+    restart: unless-stopped
+    logging: *bounded-logging
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    volumes:
+      - redis-data:/data
+
+  migrate:
+    <<: *node-app
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+        NEXT_PUBLIC_RELEASE_SHA: ${RELEASE_SHA:-}
+    # The runtime image has no package manager; run the built entry points with node.
+    working_dir: /app/apps/db
+    command:
+      [
+        "sh",
+        "-c",
+        "node node_modules/typeorm/cli.js -d dist/src/data-source.js migration:run && node dist/scripts/import-poke-lounge-rom-data.js",
+      ]
+    environment: *db-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  battle-worker:
+    <<: *node-app
+    restart: unless-stopped
+    working_dir: /app/apps/battle-worker
+    command: ["node", "dist/main.js"]
+    environment:
+      NODE_ENV: production
+      BATTLE_WEB_ROOT: /app/apps/web
+      BATTLE_WORKER_HOST: 0.0.0.0
+      BATTLE_WORKER_PORT: 3021
+      BATTLE_WORKER_TOKEN: ${BATTLE_WORKER_TOKEN:?Set BATTLE_WORKER_TOKEN}
+      RELEASE_SHA: ${RELEASE_SHA:-local}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3021/health',{headers:{'x-worker-token':process.env.BATTLE_WORKER_TOKEN},signal:AbortSignal.timeout(2000)}).then(async response=>{const body=await response.json();process.exit(response.ok&&body.readyWorkers>0?0:1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    stop_grace_period: 15s
+
+  league-judge:
+    <<: *node-app
+    profiles: ["league"]
+    restart: unless-stopped
+    working_dir: /app/apps/league-judge
+    command: ["node", "dist/main.js"]
+    cpus: "1.0"
+    mem_limit: 512m
+    environment:
+      NODE_ENV: production
+      LEAGUE_JUDGE_HOST: 0.0.0.0
+      LEAGUE_JUDGE_PORT: 3031
+      LEAGUE_JUDGE_TOKEN: ${LEAGUE_JUDGE_TOKEN:-}
+      LEAGUE_JUDGE_CONCURRENCY: ${LEAGUE_JUDGE_CONCURRENCY:-1}
+      LEAGUE_WEB_ROOT: /app/apps/web
+      RELEASE_SHA: ${RELEASE_SHA:-local}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3031/health',{headers:{'x-league-judge-token':process.env.LEAGUE_JUDGE_TOKEN},signal:AbortSignal.timeout(2000)}).then(async response=>{const body=await response.json();process.exit(response.ok&&body.ready&&body.readyWorkers>0?0:1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    stop_grace_period: 15s
+
+  api:
+    <<: *app-hardening
+    image: poke-lounge-api-rust:${POKE_LOUNGE_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: apps/api-rust/Dockerfile
+    init: true
+    restart: unless-stopped
+    logging: *bounded-logging
+    environment:
+      RUST_API_BIND_ADDR: 0.0.0.0:3011
+      RUST_API_ALLOW_REMOTE: "true"
+      RUST_API_REDIS_URL: redis://redis:6379/0
+      BATTLE_WORKER_URL: http://battle-worker:3021
+      BATTLE_WORKER_TOKEN: ${BATTLE_WORKER_TOKEN:?Set BATTLE_WORKER_TOKEN}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:-poke_lounge}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      DB_DATABASE: ${DB_DATABASE:-poke_lounge}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      RUST_API_TRUSTED_PROXIES: ${RUST_API_TRUSTED_PROXIES:-}
+      # Discord login stays disabled while all three DISCORD_* values are empty.
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_REDIRECT_URI: ${DISCORD_REDIRECT_URI:-}
+      AUTH_WEB_ORIGIN: ${AUTH_WEB_ORIGIN:-}
+      LEAGUE_ENABLED:
+      LEAGUE_JUDGE_URL:
+      LEAGUE_JUDGE_CONCURRENCY: ${LEAGUE_JUDGE_CONCURRENCY:-1}
+      LEAGUE_JUDGE_TOKEN:
+      LEAGUE_JUDGE_TOKEN_FILE:
+      LEAGUE_DB_MAX_CONNECTIONS:
+      LEAGUE_SETTLE_GRACE_HOURS:
+      LEAGUE_SEASON1_STARTS_AT:
+      LEAGUE_SEASON1_STARTERS:
+      LEAGUE_SEASON1_STARTER_LEVEL:
+      LEAGUE_EXP_MULTIPLIER:
+      LEAGUE_STARTER_POOL:
+      LEAGUE_AGENT_LOGIN_TOKEN:
+      LEAGUE_AGENT_ACCOUNTS:
+      RUST_LOG: info
+      RUST_API_LOG_DIR: /var/log/poke-lounge
+      HEALTH_WEB_URL: http://web:3000/ko-KR
+      RELEASE_SHA: ${RELEASE_SHA:-local}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      battle-worker:
+        condition: service_healthy
+    volumes:
+      - runtime-logs:/var/log/poke-lounge
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "--fail",
+          "--silent",
+          "--max-time",
+          "4",
+          "http://127.0.0.1:3011/health/ready",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    stop_grace_period: 45s
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-3001}:3011"
+
+  web:
+    <<: *node-app
+    restart: unless-stopped
+    working_dir: /app/apps/web
+    command:
+      [
+        "node",
+        "node_modules/next/dist/bin/next",
+        "start",
+        "--hostname",
+        "0.0.0.0",
+        "--port",
+        "3000",
+      ]
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+      NEXT_PUBLIC_RELEASE_SHA: ${RELEASE_SHA:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/ko-KR').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-3000}:3000"
+
+volumes:
+  postgres-data:
+  redis-data:
+  runtime-logs:
+    external: true
+    name: poke-lounge-runtime-logs

@@ -1,0 +1,61 @@
+{
+  "name": "poke-lounge",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @poke-lounge/web dev",
+    "storybook": "pnpm --filter @poke-lounge/storybook dev",
+    "build:storybook": "pnpm --filter @poke-lounge/storybook build",
+    "build": "pnpm build:poke-lounge-battle && pnpm --filter @poke-lounge/web build && pnpm --filter @poke-lounge/db build && pnpm --filter @poke-lounge/league-judge build",
+    "build:poke-lounge-battle": "pnpm --filter @poke-lounge/battle build",
+    "build:web": "pnpm --filter @poke-lounge/web build",
+    "lint": "pnpm --filter @poke-lounge/battle lint && pnpm --filter @poke-lounge/battle-worker lint && pnpm --filter @poke-lounge/web lint && pnpm --filter @poke-lounge/db lint && pnpm --filter @poke-lounge/league-judge lint",
+    "lint:web": "pnpm --filter @poke-lounge/web lint",
+    "type:check:web": "pnpm --filter @poke-lounge/web type:check",
+    "generate:poke-lounge-rom-data": "python3 scripts/poke-lounge/extract-rom-game-data.py && prettier --write apps/web/public/game-data/pokemon-data.json apps/web/public/game-data/level-up-move-table.json apps/web/public/game-data/item-data.json apps/web/src/components/poke-lounge/runtime/game/battle/growthTable.json && pnpm generate:poke-lounge-competitive-catalog",
+    "generate:poke-lounge-competitive-catalog": "node scripts/poke-lounge/generate-competitive-catalog.mjs --write",
+    "generate:poke-lounge-i18n": "python3 scripts/poke-lounge/generate-runtime-i18n.py",
+    "check:poke-lounge-i18n": "python3 scripts/poke-lounge/generate-runtime-i18n.py --check",
+    "check:poke-lounge-move-effects": "node scripts/poke-lounge/check-move-effects.mjs",
+    "check:poke-lounge-competitive-catalog": "node scripts/poke-lounge/generate-competitive-catalog.mjs --check",
+    "check:poke-lounge-rom-catalog": "node scripts/poke-lounge/check-gen4-rom-catalog.mjs",
+    "check:poke-lounge-battle-resolution": "node scripts/check-poke-lounge-battle-resolution.mjs types && pnpm build:poke-lounge-battle && node scripts/check-poke-lounge-battle-resolution.mjs runtime",
+    "poke-lounge:audio:verify": "node scripts/poke-lounge/verify-audio-assets.mjs",
+    "check:rust-room-contract": "node scripts/check-rust-room-contract.mjs",
+    "check:rust-league-contract": "node scripts/check-rust-league-contract.mjs",
+    "check:rust-ts-constants": "node scripts/check-rust-ts-constants.mjs",
+    "check:engine-version-lock": "node scripts/check-engine-version-lock.mjs",
+    "check:field-map": "node scripts/poke-lounge/check-field-map.mjs",
+    "check:league-static": "pnpm build:poke-lounge-battle && node scripts/league/check-league-static.mjs && pnpm check:rust-league-contract",
+    "format:check": "prettier --check .",
+    "generate:poke-lounge-battle-animations": "pnpm --filter @poke-lounge/web exec tsx ../../scripts/poke-lounge/extract-battle-animations.ts",
+    "player:browser": "pnpm --filter @poke-lounge/web exec tsx scripts/player-browser/cli.ts",
+    "dev:rust": "pnpm --filter @poke-lounge/web exec tsx ../../scripts/rust-local/dev.ts",
+    "dev:rust:stop": "pnpm --filter @poke-lounge/web exec tsx ../../scripts/rust-local/dev.ts --stop",
+    "test:korean-messages": "pnpm build:poke-lounge-battle && pnpm --filter @poke-lounge/web exec tsx --tsconfig tests/korean-messages/tsconfig.json --test tests/korean-messages/particles.test.ts tests/korean-messages/localization.test.ts"
+  },
+  "devDependencies": {
+    "prettier": "^3.8.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "next>@playwright/test": "-",
+      "postcss@<8.5.23": "8.5.26",
+      "fast-uri@>=3.0.0 <3.1.8": "3.1.8",
+      "ip-address@<10.7.3": "10.7.3",
+      "brace-expansion@>=2.0.0 <2.1.7": "2.1.7",
+      "brace-expansion@<1.1.21": "1.1.22",
+      "brace-expansion@>=4.0.0 <5.0.12": "5.0.13",
+      "source-map-js@<1.2.2": "1.2.2",
+      "sharp@<0.35.5": "0.35.5",
+      "semver@>=7.0.0 <7.8.6": "7.8.6",
+      "semver@>=6.0.0 <6.3.2": "6.3.2",
+      "cross-spawn@>=7.0.0 <7.1.1": "7.1.1"
+    }
+  }
+}

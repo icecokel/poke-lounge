@@ -1,0 +1,23 @@
+{
+  "name": "@poke-lounge/storybook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
+    "build": "storybook build --output-dir ../../output/storybook-static --disable-telemetry",
+    "type:check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "11.0.5",
+    "@tailwindcss/postcss": "^4.3.0",
+    "@types/node": "^22.10.7",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.5",
+    "lucide-react": "0.577.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "storybook": "11.0.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.2"
+  }
+}

@@ -1,0 +1,254 @@
+.page {
+  min-height: 100dvh;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  font-family: var(--pl-kit-pixel);
+  overflow-wrap: anywhere;
+}
+
+.page :is(h1, h2, h3, p, figure, ol, dl, dd) {
+  margin: 0;
+}
+
+.page :is(a, button):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.page :is(h1, h2, h3) {
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.page h1 {
+  font-size: clamp(2.25rem, 1.5rem + 3.2vw, 3.75rem);
+}
+
+.page h2 {
+  font-size: clamp(1.5rem, 1.1rem + 1.25vw, 2.125rem);
+}
+
+.page h3 {
+  font-size: clamp(1.125rem, 0.95rem + 0.7vw, 1.5rem);
+}
+
+.page p,
+.page dd {
+  font:
+    1rem/1.85 system-ui,
+    sans-serif;
+  word-break: keep-all;
+}
+
+.page:lang(ja) :is(h1, h2, h3, p, dd) {
+  word-break: normal;
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
+.keepPhrase {
+  white-space: nowrap;
+}
+
+.page .shell {
+  width: min(100% - 2rem, 68rem);
+  margin-inline: auto;
+}
+
+.skipLink {
+  position: fixed;
+  z-index: 3;
+  top: 0.75rem;
+  left: 1rem;
+  padding: 0.75rem;
+  transform: translateY(-150%);
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+.skipLink:focus {
+  transform: none;
+}
+
+.header {
+  border-bottom: 3px solid var(--color-ink);
+  color: var(--color-paper);
+  background: var(--color-forest);
+}
+
+.headerInner,
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  min-height: 4.375rem;
+  padding-block: 0.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.brandMark {
+  display: grid;
+  flex: 0 0 auto;
+  width: 1.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: linear-gradient(
+    var(--color-gold) 0 43%,
+    currentColor 43% 57%,
+    var(--color-paper) 57%
+  );
+}
+
+.brandMark::after {
+  width: 0.375rem;
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: var(--color-paper);
+  content: "";
+}
+
+.hero {
+  border-bottom: 3px solid var(--color-line);
+  background: var(--color-soft);
+}
+
+.split > div {
+  align-items: center;
+}
+.heroInner {
+  padding-block: clamp(2.5rem, 7vw, 6rem);
+}
+
+.heroCopy,
+.stepCopy,
+.detailCopy {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.heroCopy p {
+  max-width: 34ch;
+  font-size: 1.125rem;
+  color: var(--color-ink-muted);
+}
+
+.capture {
+  width: 100%;
+  box-shadow: var(--pl-kit-panel-shadow);
+}
+.capture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.section {
+  padding-block: clamp(2.75rem, 6vw, 5rem);
+}
+
+.steps {
+  margin-top: 1.25rem !important;
+  padding: 0;
+  list-style: none;
+}
+
+.step,
+.detail + .detail {
+  padding-block: clamp(1.5rem, 4vw, 3.25rem);
+  border-top: 1px solid var(--color-line);
+}
+
+.step:last-child,
+.detail:last-child {
+  padding-bottom: 0;
+}
+
+.stepNumber {
+  display: grid;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  place-items: center;
+  border: 2px solid var(--color-forest);
+  border-radius: 4px;
+  color: var(--color-forest);
+  font-weight: 700;
+}
+
+.rules {
+  border-block: 1px solid var(--color-line);
+  background: var(--color-canvas);
+}
+
+.rulesList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 2rem;
+  padding-top: 1.5rem;
+}
+
+.rulesList div {
+  padding-top: 1rem;
+  border-top: 2px solid var(--color-line);
+}
+
+.rulesList dt {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.detail + .detail {
+  margin-top: clamp(1.5rem, 4vw, 3.25rem);
+}
+
+.season {
+  border-top: 3px solid var(--color-ink);
+  color: var(--color-paper);
+  background: var(--color-forest);
+}
+
+.season p {
+  max-width: 65ch;
+  margin-top: 0.75rem;
+}
+
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  color: var(--color-forest);
+  text-underline-offset: 0.25rem;
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}
+
+.footer svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 47rem) {
+  .rulesList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .capture {
+    max-width: 32rem;
+  }
+}

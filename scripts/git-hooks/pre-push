@@ -1,0 +1,13 @@
+#!/bin/sh
+# Installed in .git/hooks together with review-push.mjs, so that a push never runs code from the pushed branch.
+# The review unpacks the commit here. An interrupted push ends node before it can clean up, so this script does.
+RED_REVIEW_DIR=$(mktemp -d) || { echo "임시 폴더를 만들지 못해 로컬 RED 검토를 건너뜁니다." >&2; exit 0; }
+export RED_REVIEW_DIR
+trap 'rm -rf "$RED_REVIEW_DIR"' EXIT
+trap 'exit 1' HUP INT TERM
+node "$(dirname "$0")/review-push.mjs" "$@"
+result=$?
+# Only RED (20) stops the push. Anything else means that the review could not run.
+[ "$result" -eq 20 ] && exit 1
+[ "$result" -eq 0 ] || echo "로컬 RED 검토를 실행하지 못했습니다. push는 계속합니다." >&2
+exit 0

@@ -1,0 +1,26 @@
+.DS_Store
+.env
+.env.local
+.next*
+coverage
+dist
+logs
+node_modules
+output
+Output
+.playwright-cli/
+playwright-report
+storybook-static
+test-results
+*.tsbuildinfo
+__pycache__/
+
+# Raw ROM and generated extraction inputs stay local.
+data/processed/
+data/roms/
+
+# Internal project documentation stays local.
+docs/
+
+# Rust workspace build output
+/target/

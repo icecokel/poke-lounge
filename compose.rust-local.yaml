@@ -1,0 +1,148 @@
+# Isolated local Rust game stack. Production uses compose.yaml with separate volumes.
+# Ports and the project name come from scripts/rust-local/dev.ts (RUST_LOCAL_* overrides let two
+# checkouts run side by side; named volumes are scoped per project).
+name: poke-lounge-rust-local
+services:
+  redis:
+    # Same Redis 7.4.12 and digest as compose.yaml.
+    image: redis:7-bookworm@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
+    command: [redis-server, --appendonly, "yes"]
+    ports: ["127.0.0.1:${RUST_LOCAL_REDIS_PORT:-36379}:6379"]
+    volumes: ["rust-local-redis:/data"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  postgres:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    environment:
+      POSTGRES_USER: poke_rust_local
+      POSTGRES_PASSWORD: ${RUST_LOCAL_DB_PASSWORD:?Set a development database password}
+      POSTGRES_DB: poke_rust_local
+    ports: ["127.0.0.1:${RUST_LOCAL_DB_PORT:-35432}:5432"]
+    volumes: ["rust-local-postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U poke_rust_local -d poke_rust_local"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  battle-worker:
+    image: node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+    user: "10001:10001"
+    init: true
+    working_dir: /workspace/apps/battle-worker
+    command: [node, dist/main.js]
+    volumes: [".:/workspace:ro"]
+    environment:
+      NODE_ENV: production
+      BATTLE_WEB_ROOT: /workspace/apps/web
+      BATTLE_WORKER_HOST: "0.0.0.0"
+      BATTLE_WORKER_PORT: "3021"
+      BATTLE_WORKER_TOKEN: ${BATTLE_WORKER_TOKEN:?Set a private local worker token}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3021/health',{headers:{'x-worker-token':process.env.BATTLE_WORKER_TOKEN},signal:AbortSignal.timeout(2000)}).then(async r=>{const b=await r.json();process.exit(r.ok&&b.readyWorkers>0?0:1)}).catch(()=>process.exit(1))"
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+    stop_grace_period: 15s
+  league-judge:
+    image: node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+    user: "10001:10001"
+    init: true
+    working_dir: /workspace/apps/league-judge
+    command: [node, dist/main.js]
+    volumes: [".:/workspace:ro"]
+    profiles: ["league"]
+    restart: unless-stopped
+    cpus: "1.0"
+    mem_limit: 512m
+    environment:
+      NODE_ENV: production
+      LEAGUE_JUDGE_HOST: "0.0.0.0"
+      LEAGUE_JUDGE_PORT: "3031"
+      LEAGUE_JUDGE_TOKEN: ${LEAGUE_JUDGE_TOKEN:-}
+      LEAGUE_JUDGE_CONCURRENCY: ${LEAGUE_JUDGE_CONCURRENCY:-1}
+      LEAGUE_WEB_ROOT: /workspace/apps/web
+      RELEASE_SHA: ${RELEASE_SHA:-local}
+      LEAGUE_TEST_MODE:
+      LEAGUE_TEST_STARTER_LEVEL:
+      LEAGUE_TEST_BADGES_REQUIRED:
+      LEAGUE_TEST_OPPONENT_LEVEL_DROP:
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3031/health',{headers:{'x-league-judge-token':process.env.LEAGUE_JUDGE_TOKEN},signal:AbortSignal.timeout(2000)}).then(async r=>{const b=await r.json();process.exit(r.ok&&b.ready&&b.readyWorkers>0?0:1)}).catch(()=>process.exit(1))"
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+    stop_grace_period: 15s
+  api-rust:
+    image: rust:1.98.1-bookworm@sha256:93ce27a88655056a51dbdd8f5f2d7ddc071c7b0070fb288a37b5a285fc83971e
+    user: "10001:10001"
+    init: true
+    working_dir: /workspace
+    command: [/workspace/target/release/poke-lounge-api-rust]
+    volumes: [".:/workspace:ro"]
+    ports: ["127.0.0.1:${RUST_LOCAL_API_PORT:-3011}:3011"]
+    environment:
+      RUST_API_BIND_ADDR: "0.0.0.0:3011"
+      RUST_API_ALLOW_REMOTE: "true"
+      RUST_API_REDIS_URL: redis://redis:6379/0
+      BATTLE_WORKER_URL: http://battle-worker:3021
+      BATTLE_WORKER_TOKEN: ${BATTLE_WORKER_TOKEN:?Set a private local worker token}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USERNAME: poke_rust_local
+      DB_DATABASE: poke_rust_local
+      DB_PASSWORD: ${RUST_LOCAL_DB_PASSWORD:?Set a development database password}
+      CORS_ORIGINS: http://localhost:${RUST_LOCAL_WEB_PORT:-3300},http://127.0.0.1:${RUST_LOCAL_WEB_PORT:-3300}
+      # Optional local Discord app. Run with RUST_LOCAL_API_HOST=localhost so the page shares the API site for the session cookie.
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_REDIRECT_URI: ${DISCORD_REDIRECT_URI:-}
+      AUTH_WEB_ORIGIN: http://localhost:${RUST_LOCAL_WEB_PORT:-3300}
+      LEAGUE_ENABLED:
+      LEAGUE_JUDGE_URL:
+      LEAGUE_JUDGE_CONCURRENCY: ${LEAGUE_JUDGE_CONCURRENCY:-1}
+      LEAGUE_JUDGE_TOKEN:
+      LEAGUE_JUDGE_TOKEN_FILE:
+      LEAGUE_DB_MAX_CONNECTIONS:
+      LEAGUE_SETTLE_GRACE_HOURS:
+      LEAGUE_SEASON1_STARTS_AT:
+      LEAGUE_SEASON1_STARTERS:
+      LEAGUE_SEASON1_STARTER_LEVEL:
+      LEAGUE_EXP_MULTIPLIER:
+      LEAGUE_STARTER_POOL:
+      LEAGUE_DEV_SEASON_MINUTES:
+      LEAGUE_TEST_MODE:
+      LEAGUE_TEST_LOGIN_TOKEN:
+      LEAGUE_TEST_ENTRY_COOLDOWN_MINUTES:
+      LEAGUE_TEST_ACCOUNTS:
+      LEAGUE_TEST_STARTER_LEVEL:
+      LEAGUE_TEST_BADGES_REQUIRED:
+      LEAGUE_TEST_OPPONENT_LEVEL_DROP:
+      LEAGUE_AGENT_LOGIN_TOKEN:
+      LEAGUE_AGENT_ACCOUNTS:
+      RUST_LOG: info
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      battle-worker: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --max-time, "4", http://127.0.0.1:3011/health/ready]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    stop_grace_period: 45s
+volumes:
+  rust-local-redis:
+  rust-local-postgres:

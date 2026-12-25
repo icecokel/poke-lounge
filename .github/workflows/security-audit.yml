@@ -1,0 +1,96 @@
+name: Security audit
+
+# Weekly look for published vulnerabilities in everything the lockfiles resolve, build and lint
+# tooling included, and for base images that fell behind their tags. It never gates a PR: an
+# advisory published against an unchanged lockfile must not block unrelated work. A failed run
+# means something needs an update.
+#
+# The failure notice is the only signal. GitHub sends it to whoever last edited the cron line
+# below, subject to that account's notification settings, not to the repository owner as such;
+# keep that in mind when someone else changes the schedule. In a public repository GitHub also
+# turns scheduled runs off after 60 days without repository activity; the Actions tab shows the
+# workflow as disabled when that happens.
+on:
+  schedule:
+    - cron: "17 0 * * 1" # Mondays 09:17 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-audit
+  cancel-in-progress: true
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.12.0 --activate
+
+      # Reads pnpm-lock.yaml only; nothing is installed. Development dependencies are included on
+      # purpose: they run in CI and in the image build. Moderate and lower are listed in the log
+      # but do not fail the run.
+      - name: Audit npm dependencies
+        run: pnpm audit --audit-level high
+
+  rust:
+    runs-on: ubuntu-latest
+    container: rust:1.98.1-bookworm@sha256:93ce27a88655056a51dbdd8f5f2d7ddc071c7b0070fb288a37b5a285fc83971e
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked --version 0.23.0
+
+      # Checks every crate in Cargo.lock. Fails on vulnerabilities; unmaintained and yanked notices
+      # are printed as warnings.
+      - name: Audit Rust dependencies
+        run: cargo audit
+
+  # Images are pinned by digest, so a rebuilt tag (the usual way OS package fixes arrive) is not
+  # picked up until the digest is bumped. Fails when a pinned digest is no longer what its tag
+  # points to. It cannot see a tag that upstream stopped rebuilding.
+  base-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Compare pinned image digests with their tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          pinned=$(
+            git grep -hoE '[a-z0-9][a-z0-9./-]*:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}' -- \
+              Dockerfile apps/api-rust/Dockerfile 'compose*.yaml' scripts/deploy .github/workflows |
+              sort -u || true
+          )
+          if [[ -z "$pinned" ]]; then
+            echo "::error::No pinned images found; the search pattern no longer matches."
+            exit 1
+          fi
+          stale=0
+          for reference in $pinned; do
+            image=${reference%@*}
+            pinned_digest=${reference#*@}
+            current_digest=$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')
+            if [[ "$current_digest" == "$pinned_digest" ]]; then
+              echo "up to date: $image"
+            else
+              echo "::error::$image is pinned to $pinned_digest but the tag now points to $current_digest"
+              stale=1
+            fi
+          done
+          exit "$stale"

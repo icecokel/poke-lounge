@@ -1,0 +1,150 @@
+"use client";
+import type { ReactNode } from "react";
+import { CircleHelp } from "lucide-react";
+import { spriteSheetStyle } from "../ui/sprite-sheet-style";
+import type { PokeLoungeCopy } from "../poke-lounge-copy";
+import type { BattleSpriteRef } from "../runtime/game/battle/battle-types";
+import { getPokemonStatusLabel } from "../runtime/game/i18n/runtime-game-localization";
+import { getMobileUiCopy } from "./mobile-ui-copy";
+import { pokemonHealth } from "./mobile-selection-model";
+import { cn } from "@/lib/utils";
+
+// Six party cards stacked in one column outgrow the 480px game frame, so the party
+// lists switch to two columns wherever a card still has room for its name and HP.
+// The query container wraps the grid: a container query never styles the container.
+export function MobilePartyCardGrid({ children }: { children: ReactNode }) {
+  return (
+    <div className="@container/party-cards">
+      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-2 @min-[380px]/party-cards:grid-cols-2">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+interface PokemonCardProps {
+  copy: PokeLoungeCopy;
+  pokemon: {
+    name: string;
+    level: number;
+    currentHp: number | null;
+    maxHp: number | null;
+    status: string | null;
+    sprite?: BattleSpriteRef | null;
+  };
+  selected?: boolean;
+  disabled?: boolean;
+  badge?: string;
+  reason?: string;
+  onSelect(): void;
+  slotIndex: number;
+}
+
+export function MobilePokemonCard({
+  copy,
+  pokemon,
+  selected = false,
+  disabled = false,
+  badge,
+  reason,
+  onSelect,
+  slotIndex,
+}: PokemonCardProps) {
+  const text = getMobileUiCopy(copy.locale);
+  const health = pokemonHealth(pokemon.currentHp, pokemon.maxHp);
+  const status = getPokemonStatusLabel(pokemon.status, copy.locale);
+  return (
+    <button
+      type="button"
+      className="group/pokemon relative flex min-h-24 w-full min-w-0 touch-manipulation items-center gap-3 rounded-[10px_22px_10px_22px] border-[3px] border-[#4c747a] bg-[linear-gradient(#f8fdef_0_49%,#e0eddf_49%)] px-3.5 py-3 text-left leading-[1.4] text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0,0_3px_0_#4c747a] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 data-[current=true]:border-[#83672c] data-[current=true]:bg-[linear-gradient(#fff5cc_49%,#eee3b9_49%)] data-[selected=true]:border-[#b16c2e] data-[selected=true]:bg-[linear-gradient(#fff4d0_49%,#f1dba6_49%)] data-[selected=true]:shadow-[inset_0_0_0_2px_#fffdf0,inset_7px_0_0_#e6a447,0_3px_0_#775b38] data-[fainted=true]:border-[#9b6f69] data-[fainted=true]:bg-[linear-gradient(#f5e6df_49%,#e8d4cd_49%)] disabled:cursor-default disabled:border-solid disabled:bg-[linear-gradient(#e8eddf_49%,#d8dfd2_49%)] disabled:text-[#526165] disabled:opacity-100 data-[current=true]:disabled:bg-[linear-gradient(#fff5cc_49%,#eee3b9_49%)] @min-[380px]/party-cards:min-h-0 @min-[380px]/party-cards:gap-2 @min-[380px]/party-cards:px-2.5 @min-[380px]/party-cards:py-2"
+      disabled={disabled}
+      aria-pressed={selected}
+      data-poke-lounge-pokemon-card={slotIndex}
+      data-poke-lounge-mobile-party-slot={slotIndex}
+      data-current={Boolean(badge)}
+      data-health={health?.level}
+      data-fainted={pokemon.status === "fainted" || pokemon.currentHp === 0 || undefined}
+      data-selected={selected}
+      onClick={onSelect}
+    >
+      <MobilePokemonThumbnail sprite={pokemon.sprite} />
+      <span className="grid min-w-0 flex-1 gap-[5px]">
+        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 [&_strong]:text-base [&_strong]:[overflow-wrap:anywhere] [&_small]:text-sm [&_small]:leading-[1.4]">
+          <strong>{pokemon.name}</strong>
+          <small>Lv.{pokemon.level}</small>
+        </span>
+        {health ? (
+          <>
+            <span
+              className="block h-2.5 overflow-hidden rounded-[3px] border-2 border-[#44575a] bg-[#c4ccc0] [&>span]:block [&>span]:h-full [&>span]:bg-[linear-gradient(#78d59c_50%,#399267_50%)] group-data-[health=warning]/pokemon:[&>span]:bg-[linear-gradient(#f3d872_50%,#b38e30_50%)] group-data-[health=danger]/pokemon:[&>span]:bg-[linear-gradient(#eb9986_50%,#bf564c_50%)]"
+              role="meter"
+              aria-label={`${pokemon.name} HP`}
+              aria-valuenow={health.current}
+              aria-valuemin={0}
+              aria-valuemax={health.max}
+            >
+              <span style={{ width: `${health.ratio * 100}%` }} />
+            </span>
+            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm leading-[1.4]">
+              <span>
+                {health.current}/{health.max}
+              </span>
+              {status ? <span>{status}</span> : null}
+            </span>
+          </>
+        ) : (
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm leading-[1.4]">
+            {text.missing}
+          </span>
+        )}
+        {badge || reason || selected ? (
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm leading-[1.4]">
+            {badge ? (
+              <span className="inline-block rounded border border-[#819879] px-1.5 py-0.5 text-xs font-bold">
+                {badge}
+              </span>
+            ) : null}
+            {selected ? (
+              <span className="inline-block rounded border border-[#315a3b] bg-[#315a3b] px-1.5 py-0.5 text-xs font-bold text-white">
+                ✓ {text.selected}
+              </span>
+            ) : null}
+            {reason && reason !== badge && reason !== status ? <span>{reason}</span> : null}
+          </span>
+        ) : null}
+      </span>
+    </button>
+  );
+}
+
+export function MobilePokemonThumbnail({
+  sprite,
+  className,
+}: {
+  sprite?: BattleSpriteRef | null;
+  className?: string;
+}) {
+  if (!sprite)
+    return (
+      <span
+        className={cn(
+          "grid size-14 shrink-0 place-items-center rounded-full border-2 border-[#98b7a5] bg-[#f7f8e6] bg-no-repeat shadow-[0_2px_0_#668576] [image-rendering:pixelated] @min-[380px]/party-cards:size-12",
+          className,
+        )}
+        aria-hidden="true"
+      >
+        <CircleHelp size={32} />
+      </span>
+    );
+  return (
+    <span
+      className={cn(
+        "grid size-14 shrink-0 place-items-center rounded-full border-2 border-[#98b7a5] bg-[#f7f8e6] bg-no-repeat shadow-[0_2px_0_#668576] [image-rendering:pixelated] @min-[380px]/party-cards:size-12",
+        className,
+      )}
+      style={spriteSheetStyle(sprite)}
+      aria-hidden="true"
+      data-poke-lounge-pokemon-thumbnail="true"
+    />
+  );
+}

@@ -1,0 +1,19 @@
+export const GAME_VIEWPORT_SIZE_PRESETS = {
+  normal: { width: 768, height: 576 },
+  large: { width: 512, height: 384 },
+} as const;
+
+// 가로:세로 = 4:3. 표시 영역과 카메라를 일치시키고 캐릭터/타일은 균등 배율로 그린다.
+export const MOBILE_GAME_VIEWPORT_SIZE = { width: 384, height: 288 } as const;
+
+export type GameViewportSizePreset = keyof typeof GAME_VIEWPORT_SIZE_PRESETS;
+
+export const DEFAULT_GAME_VIEWPORT_SIZE_PRESET = "large" satisfies GameViewportSizePreset;
+export const GAME_VIEWPORT_SIZE = GAME_VIEWPORT_SIZE_PRESETS[DEFAULT_GAME_VIEWPORT_SIZE_PRESET];
+
+export const BATTLE_BASE_SIZE = { width: 256, height: 192 } as const;
+
+export interface GameViewportDisplaySize {
+  width: number;
+  height: number;
+}
