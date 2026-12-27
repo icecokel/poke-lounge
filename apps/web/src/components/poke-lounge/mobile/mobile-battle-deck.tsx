@@ -19,7 +19,7 @@ import { useLocalizedBattleUi } from "../runtime/game/battle/use-localized-battl
 import { primePokeLoungeAudio } from "../runtime/game/audio/poke-lounge-audio";
 import { OpponentPartyIndicator } from "../runtime/game/battle/opponent-party-indicator";
 import { PartyBallIcon } from "../runtime/game/battle/party-ball-icon";
-import { MobileTaskScreen } from "./mobile-task-screen";
+import { MOBILE_GAME_FOCUS_SELECTOR, MobileTaskScreen } from "./mobile-task-screen";
 import { MobilePokemonThumbnail } from "./mobile-selection-cards";
 import { MobileBattlePartyCard, MobileBattlePartyGrid } from "./mobile-battle-party-cards";
 import {
@@ -670,7 +670,7 @@ export function MobileBattleHelpDeck({ copy, onAction, state, presentation }: De
       name="battle-help"
       backLabel={copy.settingsClose}
       onBack={() => onAction({ type: "toggle-help" })}
-      returnFocusSelector="#game-root"
+      returnFocusSelector={MOBILE_GAME_FOCUS_SELECTOR}
       context={<MobileBattleContext copy={copy} state={state} presentation={presentation} />}
     >
       <ul className="m-0 grid list-none gap-3 p-0 [&_li]:rounded-[10px] [&_li]:border [&_li]:border-[#9dad93] [&_li]:bg-[#fffef5] [&_li]:p-4 [&_p]:mt-2">

@@ -12,7 +12,7 @@ import {
   MobilePokemonCard,
   MobilePokemonThumbnail,
 } from "./mobile-selection-cards";
-import { MobileTaskScreen } from "./mobile-task-screen";
+import { MOBILE_GAME_FOCUS_SELECTOR, MobileTaskScreen } from "./mobile-task-screen";
 import { formatMobileHp, getMobileUiCopy } from "./mobile-ui-copy";
 
 export function MobileWorldScreen({
@@ -307,13 +307,7 @@ function MobileWorldTask({
       className="[&_button]:min-h-14 [&_button_span]:text-base [&_button_span]:whitespace-normal [&_button_small]:text-sm [&_p]:text-sm [&_p]:whitespace-pre-line [&_li]:bg-[#fffef5] [&_li_b]:text-base [&_li_span]:text-sm"
       backLabel={copy.mobile.back}
       onBack={state.screen === "inventory-move-replace" ? undefined : goBack}
-      // 가방 버튼은 이제 없어서 PC·기술 교체를 닫으면 어디에도 포커스를 옮기지 않는다. 선택자를
-      // 빼면 이전 포커스로 돌아가 동작이 달라진다.
-      returnFocusSelector={
-        state.screen === "help" || state.screen === "party"
-          ? "#game-root"
-          : "[data-mobile-control='bag']"
-      }
+      returnFocusSelector={MOBILE_GAME_FOCUS_SELECTOR}
       context={
         competitive ? (
           <MobileGameSummary copy={copy} gameStateStore={gameStateStore} competitive />
