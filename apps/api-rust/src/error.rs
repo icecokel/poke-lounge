@@ -73,6 +73,8 @@ pub enum AppError {
     Database(#[from] tokio_postgres::Error),
     #[error("Invalid stored data")]
     Corrupt(#[from] serde_json::Error),
+    #[error("Invalid stored room: {0}")]
+    InvalidStoredRoom(&'static str),
     #[error("Configuration error: {0}")]
     Configuration(&'static str),
     /// A server-side invariant broke; the reason names the failed check and never reaches clients.
@@ -151,9 +153,10 @@ impl AppError {
             | Self::ComputeTimedOut
             | Self::ComputeFailed
             | Self::ComputeInvalid(_) => (StatusCode::SERVICE_UNAVAILABLE, "COMPUTE_UNAVAILABLE"),
-            Self::Corrupt(_) | Self::Configuration(_) | Self::Internal(_) => {
-                (StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR")
-            }
+            Self::Corrupt(_)
+            | Self::InvalidStoredRoom(_)
+            | Self::Configuration(_)
+            | Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR"),
         }
     }
     /// Stable response code, for log fields.
@@ -171,7 +174,7 @@ impl AppError {
             | Self::ComputeInvalid(_)
             | Self::ComputeRejected(_) => "compute",
             Self::Internal(_) => "invariant",
-            Self::Corrupt(_) => "stored_data",
+            Self::Corrupt(_) | Self::InvalidStoredRoom(_) => "stored_data",
             Self::Timeout => "timeout",
             Self::Unavailable => "backend",
             Self::Configuration(_) => "configuration",
@@ -190,6 +193,7 @@ impl AppError {
                 | Self::Invalid(_)
                 | Self::ActionConflict
                 | Self::Corrupt(_)
+                | Self::InvalidStoredRoom(_)
                 | Self::Internal(_)
         )
     }
@@ -236,7 +240,10 @@ impl AppError {
         let (status, code) = self.classify();
         let message = if matches!(
             self,
-            Self::Corrupt(_) | Self::Configuration(_) | Self::Internal(_)
+            Self::Corrupt(_)
+                | Self::InvalidStoredRoom(_)
+                | Self::Configuration(_)
+                | Self::Internal(_)
         ) {
             "Internal server error".into()
         } else {
