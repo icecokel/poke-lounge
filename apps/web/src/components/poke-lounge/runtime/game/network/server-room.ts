@@ -1841,6 +1841,8 @@ export function createServerRoom(options: ServerRoomOptions): MultiplayerRoom {
     },
     leave() {
       return requestLeave().then(function handleResolved() {
+        // Another page may already have written its own resume data.
+        if (disposed) return;
         clearOnlineStaleRecovery();
         clearRoomLivenessCheck();
         clearStoredServerRoomSession(options.accountId);

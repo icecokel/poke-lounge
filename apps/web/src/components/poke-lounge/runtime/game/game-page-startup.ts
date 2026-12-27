@@ -542,12 +542,14 @@ export async function startGamePage(
       showRoomEntry();
     };
     let leavingRoom = false;
+    const isCurrentRoom = () => !destroyed && activeMultiplayerRoom === multiplayerRoom;
     const leaveAndReturnToRoomEntry = async (openCreateRoom = false): Promise<boolean> => {
-      if (leavingRoom) return false;
+      if (leavingRoom || !isCurrentRoom()) return false;
       leavingRoom = true;
       try {
         await multiplayerRoom.leave?.();
       } catch {
+        if (!isCurrentRoom()) return false;
         leavingRoom = false;
         dispatchPokeLoungeNotice(mount.ownerDocument, {
           message: copy.lobby.mutationFailed,
@@ -556,6 +558,7 @@ export async function startGamePage(
         return false;
       }
 
+      if (!isCurrentRoom()) return false;
       openCreateRoomOnEntry = openCreateRoom;
       // A notice about the game just left means nothing on the entry screen or in the next game.
       dispatchPokeLoungeNotice(mount.ownerDocument, null);
