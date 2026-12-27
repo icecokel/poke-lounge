@@ -546,7 +546,7 @@ impl Room {
             || !(1..=ROUND_COUNT).contains(&self.round.index)
             || !ROUND_DURATION_OPTIONS_MS.contains(&self.round.duration_ms)
         {
-            return Err(AppError::Configuration("Invalid stored room invariants"));
+            return Err(AppError::InvalidStoredRoom("room invariants"));
         }
         let mut players = BTreeSet::new();
         let mut sessions = BTreeSet::new();
@@ -555,7 +555,7 @@ impl Room {
                 || !sessions.insert(&p.session_hash)
                 || p.session_hash.len() != 64
             {
-                return Err(AppError::Configuration("Invalid stored participants"));
+                return Err(AppError::InvalidStoredRoom("participants"));
             }
         }
         Ok(())

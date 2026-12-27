@@ -265,6 +265,14 @@ impl Rooms {
             let (now, room) = match self.repository.read(room_id).await {
                 Ok(value) => value,
                 Err(AppError::NotFound) => continue,
+                Err(error @ (AppError::Corrupt(_) | AppError::InvalidStoredRoom(_))) => {
+                    tracing::warn!(
+                        event = "room.public_list_skipped",
+                        room_instance_id = %room_id,
+                        error = %error,
+                    );
+                    continue;
+                }
                 Err(error) => return Err(error),
             };
             if !room.public

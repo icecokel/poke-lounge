@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { resetVirtualGamepad } from "../runtime/game/input/virtual-gamepad";
 import { recordPlayStep } from "@/lib/client-diagnostics";
 
+export const MOBILE_GAME_FOCUS_SELECTOR = "#game-root, [data-poke-lounge-league-field]";
+
 // A task is a navigation surface, not a pretend aria-modal dialog. Only the
 // foremost surface owns input; reference-counted restoration handles transitions.
 const surfaces: HTMLElement[] = [];

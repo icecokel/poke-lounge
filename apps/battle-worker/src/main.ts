@@ -103,7 +103,8 @@ function finish(
   dispatch();
 }
 function restart(slot: Slot, reason: string): void {
-  if (slot.restarting || draining) return;
+  // During shutdown a failed job still needs its response. Only suppress idle restarts.
+  if (slot.restarting || (draining && !slot.pending)) return;
   slot.restarting = true;
   slot.ready = false;
   log("error", "compute.worker_restart", {
@@ -187,7 +188,7 @@ function makeWorker(slot: Slot): Worker {
   });
   worker.on("exit", code => {
     // A compute thread never exits on its own; even exit 0 would leave this slot dead forever.
-    if (!draining) restart(slot, `worker-exit-${code}`);
+    restart(slot, `worker-exit-${code}`);
   });
   return worker;
 }
@@ -264,6 +265,11 @@ async function receive(request: IncomingMessage, response: ServerResponse): Prom
       request.destroy();
     });
     if (body === null) return;
+    // stop() may have drained the queue while the request body was arriving.
+    if (draining) {
+      json(response, 503, { code: "COMPUTE_DRAINING" });
+      return;
+    }
     const input = requestSchema.parse(JSON.parse(body));
     const pending: Pending = {
       input,

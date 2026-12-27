@@ -222,6 +222,7 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
     <div
       ref={battleRoot}
       tabIndex={-1}
+      data-poke-lounge-league-field
       onKeyDownCapture={handleTaskKey}
       className={`poke-lounge-runtime mx-auto grid w-full max-w-[480px] items-start gap-3 [@media(min-width:600px)_and_(max-height:540px)]:max-w-[960px] [@media(min-width:600px)_and_(max-height:540px)]:grid-cols-2 ${styles.judgedBattle}`}
     >
