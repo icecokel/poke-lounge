@@ -68,13 +68,22 @@ export class RuntimeKeyboard {
     const onBattleCommand = Boolean(
       element.closest('[data-poke-lounge-mobile-deck="battle-command"] button[data-command]'),
     );
+    // The field's sound button keeps focus after a click and is also outside #game-root.
+    // Only movement returns to the game; Tab, Enter and Space still belong to the button.
+    const movingFromFieldVolume =
+      isMovementKey(event.code) &&
+      Boolean(
+        element.closest(
+          '[data-poke-lounge-mobile-deck="explore"] :is(button[data-poke-lounge-pad-volume], button[data-league-volume])',
+        ),
+      );
     // React removes the currently focused command at phase changes. Resume from body without a mouse click.
     const lostFocus =
       element === document.body &&
       Boolean(
         this.target.querySelector("[data-poke-lounge-battle-screen], [data-poke-lounge-world-ui]"),
       );
-    if (!inside && !lostFocus && !onBattleCommand) return;
+    if (!inside && !lostFocus && !onBattleCommand && !movingFromFieldVolume) return;
     // Native buttons/links keep Enter/Space and Tab semantics; never confirm a second game action.
     if (
       element.closest('button, a[href], [role="button"]') &&
@@ -97,22 +106,13 @@ export class RuntimeKeyboard {
   };
 }
 
+function isMovementKey(code: string): boolean {
+  return code.startsWith("Arrow") || ["KeyA", "KeyD", "KeyS", "KeyW"].includes(code);
+}
+
 function isGameControlKey(code: string): boolean {
   return (
-    code.startsWith("Arrow") ||
-    [
-      "Backspace",
-      "Enter",
-      "Escape",
-      "KeyA",
-      "KeyD",
-      "KeyH",
-      "KeyI",
-      "KeyS",
-      "KeyW",
-      "KeyZ",
-      "KeyX",
-      "Space",
-    ].includes(code)
+    isMovementKey(code) ||
+    ["Backspace", "Enter", "Escape", "KeyH", "KeyI", "KeyZ", "KeyX", "Space"].includes(code)
   );
 }
