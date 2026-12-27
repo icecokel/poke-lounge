@@ -78,6 +78,10 @@ import {
 import { localizePokemonName } from "@/components/poke-lounge/runtime/game/i18n/runtime-game-localization";
 import { BATTLE_LAYOUT } from "@/components/poke-lounge/runtime/game/battle/battle-layout";
 import { moveBattlePartySelection } from "@/components/poke-lounge/runtime/game/battle/battle-party-select";
+import {
+  getBattleMoveSelection,
+  moveGridSelection,
+} from "@/components/poke-lounge/runtime/game/input/direction-input";
 import { moveBattlePadCommandSelection } from "@/features/poke-lounge/presentation/battle/command-pad-model";
 import type { RuntimeKeyboard } from "@/components/poke-lounge/runtime/game/runtime-input";
 import type {
@@ -675,8 +679,10 @@ export function createJudgedBattleController({
       // "Fight" precedes every move; the move step already says so.
       if (action.index !== 0) recordPlayStep("battle.command", action.index);
       selectedCommand = action.index;
-      if (action.index === 0) phase = "move-select";
-      else if (action.index === 1) phase = "party-select";
+      if (action.index === 0) {
+        phase = "move-select";
+        selectedMove = getBattleMoveSelection(selectedMove, choices.moves.map(isGen4MoveUsable));
+      } else if (action.index === 1) phase = "party-select";
       else if (COMMANDS[action.index] === "run") {
         // Not a match input: the refusal spends no turn and stays out of the submitted replay.
         // All steps of this turn are already shown, so the next message returns to the commands.
@@ -790,20 +796,19 @@ export function createJudgedBattleController({
         if (!keyboard.consume(arrow, letter)) continue;
         if (phase === "party-select") {
           selectedParty = moveBattlePartySelection(selectedParty, direction);
-        } else if (phase === "command" && usesCommandPad) {
-          selectedCommand = moveBattlePadCommandSelection(COMMANDS, selectedCommand, direction);
-        } else {
-          const index = phase === "command" ? selectedCommand : selectedMove;
+        } else if (phase === "command") {
+          selectedCommand = usesCommandPad
+            ? moveBattlePadCommandSelection(COMMANDS, selectedCommand, direction)
+            : moveGridSelection(selectedCommand, COMMANDS.length - 1, direction);
+        } else if (phase === "move-select") {
           const choices = getPlayerChoices(progress);
-          const max =
-            phase === "command" ? 3 : choices.kind === "move" ? choices.moves.length - 1 : 0;
-          let next = index;
-          if (direction === "left" && index % 2 === 1) next--;
-          if (direction === "right" && index % 2 === 0) next = Math.min(max, index + 1);
-          if (direction === "up" && index >= 2) next -= 2;
-          if (direction === "down" && index < 2) next = Math.min(max, index + 2);
-          if (phase === "command") selectedCommand = next;
-          else selectedMove = next;
+          if (choices.kind === "move") {
+            selectedMove = getBattleMoveSelection(
+              selectedMove,
+              choices.moves.map(isGen4MoveUsable),
+              direction,
+            );
+          }
         }
         publish();
       }
