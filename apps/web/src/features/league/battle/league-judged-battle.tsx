@@ -29,6 +29,13 @@ const TASK_ARROWS = {
 } as const;
 
 /**
+ * The keyboard's move cursor, drawn like the gym battle's dock. A button with keyboard focus keeps
+ * the deck's own focus ring, and the deck hides the cursor on touch screens.
+ */
+const MOVE_CURSOR =
+  "[&_[data-poke-lounge-mobile-deck=battle-moves]_[data-selected=true]:not(:focus-visible)]:outline-3 [&_[data-poke-lounge-mobile-deck=battle-moves]_[data-selected=true]:not(:focus-visible)]:outline-[#18364d] [&_[data-poke-lounge-mobile-deck=battle-moves]_[data-selected=true]:not(:focus-visible)]:outline-offset-[-5px]";
+
+/**
  * The deck's party screen stops keys from reaching the battle keyboard, so the match answers them
  * first: the arrows move focus to the nearest button that way, Z presses the focused button like
  * Enter, and X goes back like Escape, as they did in the desktop match.
@@ -224,7 +231,7 @@ export function LeagueJudgedBattle(props: LeagueJudgedBattleProps) {
       tabIndex={-1}
       data-poke-lounge-league-field
       onKeyDownCapture={handleTaskKey}
-      className={`poke-lounge-runtime mx-auto grid w-full max-w-[480px] items-start gap-3 [@media(min-width:600px)_and_(max-height:540px)]:max-w-[960px] [@media(min-width:600px)_and_(max-height:540px)]:grid-cols-2 ${styles.judgedBattle}`}
+      className={`poke-lounge-runtime mx-auto grid w-full max-w-[480px] items-start gap-3 [@media(min-width:600px)_and_(max-height:540px)]:max-w-[960px] [@media(min-width:600px)_and_(max-height:540px)]:grid-cols-2 ${MOVE_CURSOR} ${styles.judgedBattle}`}
     >
       <h2 className="col-span-full flex items-center gap-2 font-bold">
         <TrainerPortrait npcKey={opponent.npcKey} className="size-8 object-cover object-top" />
