@@ -109,6 +109,7 @@ import {
 } from "../i18n/scene-texts";
 import {
   consumeDirectionPresses,
+  getBattleMoveSelection,
   moveGridSelection,
   type InputDirection,
 } from "../input/direction-input";
@@ -1298,6 +1299,7 @@ export class BattleController {
         if (this.authoritative.submitAutomaticFight()) return;
 
         this.state = { ...this.state, phase: "move-select" };
+        this.selectAvailableMove();
       } else if (command === "pokemon") {
         this.selectedPartySlotIndex = getFirstSwitchableBattlePartySlotIndex(
           this.state.player.party,
@@ -1592,6 +1594,7 @@ export class BattleController {
     const previousLevel = this.getShownPokemon("player").level;
     this.holdGrowth(nextState);
     this.state = nextState;
+    if (nextState.phase === "move-select") this.selectAvailableMove();
     // The level message redraws the level and both HP values at once.
     const leveledUp =
       nextState.player.activePartySlotIndex === previousSlotIndex &&
@@ -1909,12 +1912,23 @@ export class BattleController {
     });
   }
 
+  private selectAvailableMove(direction?: InputDirection): void {
+    this.selectedMoveIndex = getBattleMoveSelection(
+      this.selectedMoveIndex,
+      this.state.player.pokemon.moves.map(move => !this.isMoveUnavailable(move)),
+      direction,
+    );
+  }
+
   private updateMoveSelection(): void {
     if (this.moveLearning.confirmation || this.state.messageQueue.length > 0) return;
-    const maxMoveIndex = Math.max(0, this.getMoveSelectionPokemon().moves.length - 1);
 
     consumeDirectionPresses(this.keyboard, direction => {
-      this.selectedMoveIndex = moveGridSelection(this.selectedMoveIndex, maxMoveIndex, direction);
+      if (this.state.phase === "move-select") this.selectAvailableMove(direction);
+      else {
+        const maxMoveIndex = Math.max(0, this.getMoveSelectionPokemon().moves.length - 1);
+        this.selectedMoveIndex = moveGridSelection(this.selectedMoveIndex, maxMoveIndex, direction);
+      }
       this.render();
     });
   }

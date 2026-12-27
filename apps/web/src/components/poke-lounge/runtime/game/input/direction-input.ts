@@ -42,3 +42,23 @@ export function moveGridSelection(
   if (direction === "up") return index >= 2 ? index - 2 : index;
   return index < 2 ? Math.min(lastIndex, index + 2) : index;
 }
+
+export function getBattleMoveSelection(
+  index: number,
+  selectable: readonly boolean[],
+  direction?: InputDirection,
+): number {
+  if (!selectable[index]) {
+    const first = selectable.indexOf(true);
+    // 발버둥 등 자동 행동은 전투 쪽에서 결정하므로 없는 칸을 새로 선택하지 않는다.
+    return first < 0 ? index : first;
+  }
+  if (!direction) return index;
+
+  const next = moveGridSelection(index, selectable.length - 1, direction);
+  if (selectable[next]) return next;
+
+  // 2×2에서 이웃 칸이 막혀도 대각선 두 기술(0↔3, 1↔2) 사이를 오갈 수 있게 한다.
+  const diagonal = 3 - index;
+  return selectable[diagonal] ? diagonal : index;
+}
