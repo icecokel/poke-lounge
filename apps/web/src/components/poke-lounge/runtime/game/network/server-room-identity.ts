@@ -2,6 +2,7 @@ import { createRoomRunId, isRoomRunId } from "../room-run-id";
 import {
   clearPendingRoomEntry,
   clearRoomResumeCookie,
+  readPendingRoomEntry,
   readRoomResumeCookie,
 } from "./room-entry-cookie";
 import type { ServerRoomOptions } from "./server-room";
@@ -50,7 +51,7 @@ export interface StoredServerRoomResume {
 
 export function clearStoredServerRoomResume(accountId?: string, roomRunId?: string): void {
   if (!roomRunId || readRoomResumeCookie()?.runId === roomRunId) clearRoomResumeCookie();
-  clearPendingRoomEntry();
+  if (!roomRunId || readPendingRoomEntry(accountId)?.runId === roomRunId) clearPendingRoomEntry();
   const identity = readStoredIdentity(accountId);
   if (!identity || (roomRunId && identity.activeRoom?.runId !== roomRunId)) {
     return;
