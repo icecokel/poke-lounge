@@ -414,6 +414,11 @@ class DefaultWorldSceneInteractions implements WorldSceneInteractionsController 
     }
     this.fieldHintText = "";
     this.areaAnnouncementExpiresAt = 0;
+    // Gathering locks input, so the next field update cannot clear the old prompts.
+    this.dependencies.worldUiStore.publishPresentation({
+      interactionPrompt: null,
+      areaAnnouncement: null,
+    });
     this.lastEncounterAreaId = undefined;
     this.mobileShellDetected = false;
   }
