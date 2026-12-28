@@ -72,8 +72,8 @@ export interface Gen4Party {
 }
 export interface Gen4Step {
   text: string;
-  /** Set only for these three logs. Steps are never stored or sent. */
-  event?: "critical" | "miss" | "switch-in";
+  /** Steps are never stored or sent. */
+  event?: "critical" | "miss" | "switch-in" | "binding-damage" | "wake-up";
   actorSide: 0 | 1;
   targetSide: 0 | 1;
   actorSlotIndex: number;

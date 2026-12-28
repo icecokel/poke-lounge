@@ -17,6 +17,7 @@ import type {
   BattlePokemon,
   BattleMessageHpSnapshot,
 } from "../adventure/battle/battle-types";
+import type { WildEncounterMethod } from "../adventure/world/wild-encounters";
 
 export function toGen4Party(p: BattleParticipant): Gen4Party {
   return {
@@ -38,9 +39,13 @@ export function toGen4Party(p: BattleParticipant): Gen4Party {
 export function initializeGen4Adventure(
   state: BattleScreenState,
   random: () => number = Math.random,
+  encounterMethod?: WildEncounterMethod,
 ): BattleScreenState {
+  // The session snapshot carries the origin from here on, so restored battles keep it.
   const f = createGen4Battle([toGen4Party(state.player), toGen4Party(state.opponent)], random, {
     wild: state.battleKind === "wild",
+    terrain:
+      encounterMethod === "grass" ? "Grass" : encounterMethod === "fishing" ? "Water" : undefined,
   });
   const next = applyFrame(state, f);
   const entrance = f.steps.filter(step => step.event !== "switch-in");

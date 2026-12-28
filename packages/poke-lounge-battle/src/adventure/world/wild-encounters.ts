@@ -6,6 +6,9 @@ export const MIN_POKEMON_LEVEL = 1;
 export const MAX_POKEMON_LEVEL = 100;
 export const WILD_ENCOUNTER_LEVEL_OFFSET = 5;
 
+/** How the player meets a wild Pokémon. */
+export type WildEncounterMethod = "grass" | "fishing";
+
 export interface WildEncounterSlot {
   speciesId: number;
   name: string;
@@ -15,6 +18,7 @@ export interface WildEncounterSlot {
 }
 
 export interface WildEncounterCandidate {
+  method: WildEncounterMethod;
   mapKey: string;
   step: CompletedTileStep;
   speciesId: number;
@@ -35,6 +39,7 @@ export interface WildEncounterLevelRange {
 }
 
 export interface RollWildEncounterInput {
+  method: WildEncounterMethod;
   mapKey: string;
   step: CompletedTileStep;
   random: () => number;
@@ -90,6 +95,7 @@ export function createWildEncounterLevelRange(
 export function rollWildEncounter({
   levelRange,
   mapKey,
+  method,
   random,
   rate = WILD_ENCOUNTER_RATE,
   slots = DEFAULT_WILD_ENCOUNTER_SLOTS,
@@ -110,6 +116,7 @@ export function rollWildEncounter({
   const level = effectiveLevelRange.minLevel + Math.floor(random() * levelRangeSize);
 
   return {
+    method,
     mapKey,
     step,
     speciesId: slot.speciesId,

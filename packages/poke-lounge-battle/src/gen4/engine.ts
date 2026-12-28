@@ -3,7 +3,8 @@ import { withObjectParticle, withSubjectParticle, withTopicParticle } from "../b
 import { createDefaultBattleStatStages } from "../battle-stat-stages";
 import { hgssPhazingSucceeds } from "./flow";
 import { isGen4ActionLegal, isGen4MoveUsable, requiresGen4Continue } from "./request";
-import { serializeGen4Battle } from "./serialization";
+import { deserializeGen4Battle, serializeGen4Battle } from "./serialization";
+import { isRecord } from "../shared/is-record";
 import {
   Battle,
   Dex,
@@ -92,6 +93,17 @@ const STATUS_KO: Record<string, string> = {
   flinch: "풀죽음",
   recharge: "반동으로 인한 휴식",
 };
+const STAT_KO = {
+  atk: "공격",
+  def: "방어",
+  spa: "특수공격",
+  spd: "특수방어",
+  spe: "스피드",
+  accuracy: "명중률",
+  evasion: "회피율",
+};
+// HGSS subscripts 148–152 announce a single limit only when both stats are capped.
+const PAIRED_STAT_MOVES = new Set(["tickle", "cosmicpower", "bulkup", "calmmind", "dragondance"]);
 const CONDITION_KO: Record<string, string> = {
   leechseed: "씨뿌리기",
   confusion: "혼란",
@@ -144,8 +156,10 @@ const itemsByNum = new Map(
     .filter(i => i.gen <= 4 && i.num > 0)
     .map(i => [i.num, i]),
 );
-type TaggedSet = PokemonSet & { plMember: Gen4Member; plWild?: boolean };
-type CartridgeBattle = Battle & { plWild?: boolean; plEscapeSide?: 0 | 1 };
+// No terrain on trainer battles or older saved encounters. They retain the simulator default.
+type WildTerrain = "Grass" | "Water";
+type TaggedSet = PokemonSet & { plMember: Gen4Member; plWild?: boolean; plTerrain?: WildTerrain };
+type CartridgeBattle = Battle & { plWild?: boolean; plTerrain?: WildTerrain; plEscapeSide?: 0 | 1 };
 const originalRunAction = Battle.prototype.runAction;
 let registered = false;
 
@@ -167,7 +181,9 @@ function registerFormat(): void {
     if (!template) throw Error(`Missing Gen4 move implementation ${key}`);
     moves[template.id] = {
       inherit: true,
-      basePower: record.power,
+      // HGSS effect 26 uses power 1 as a placeholder. Bide targets the user on
+      // startup, then its Gen4 condition deals twice the damage stored afterward.
+      basePower: template.id === "bide" ? template.basePower : record.power,
       accuracy: record.accuracy || true,
       pp: record.maxPp,
       priority: record.priority,
@@ -189,6 +205,16 @@ function registerFormat(): void {
       finishWildEscape(this, source);
     },
     selfSwitch: false,
+  };
+  moves.camouflage = {
+    ...moves.camouflage,
+    inherit: true,
+    onHit(target) {
+      // HGSS BtlCmd_TryCamouflage fails if either existing type already matches the terrain.
+      const type = (this as CartridgeBattle).plTerrain ?? "Normal";
+      if (target.hasType(type) || !target.setType(type)) return false;
+      this.add("-start", target, "typechange", type);
+    },
   };
   for (const id of ["roar", "whirlwind"] as const)
     moves[id] = {
@@ -242,7 +268,9 @@ function registerFormat(): void {
       ruleset: [],
       debug: true,
       onBegin() {
-        (this as CartridgeBattle).plWild = Boolean((this.p1.pokemon[0]!.set as TaggedSet).plWild);
+        const origin = this.p1.pokemon[0]!.set as TaggedSet;
+        (this as CartridgeBattle).plWild = Boolean(origin.plWild);
+        if (origin.plTerrain) (this as CartridgeBattle).plTerrain = origin.plTerrain;
         for (const side of this.sides) {
           for (const pokemon of side.pokemon) initializePokemon(this, pokemon);
         }
@@ -328,7 +356,7 @@ function initializePokemon(battle: Battle, p: Pokemon): void {
       evasion: member.statStages.evasion,
     };
 }
-function toSet(member: Gen4Member, wild = false): TaggedSet {
+function toSet(member: Gen4Member, wild = false, terrain?: WildTerrain): TaggedSet {
   const species = speciesByNum.get(member.speciesId),
     rom = GEN4_ROM_SPECIES[member.speciesId];
   if (!species || !rom) throw Error("Unsupported ROM species");
@@ -368,9 +396,10 @@ function toSet(member: Gen4Member, wild = false): TaggedSet {
     }),
     plMember: structuredClone(member),
     plWild: wild,
+    ...(wild && terrain ? { plTerrain: terrain } : {}),
   } as TaggedSet;
 }
-function orderedTeam(party: Gen4Party, wild = false): TaggedSet[] {
+function orderedTeam(party: Gen4Party, wild = false, terrain?: WildTerrain): TaggedSet[] {
   if (
     party.members.length < 1 ||
     party.members.length > 6 ||
@@ -382,7 +411,7 @@ function orderedTeam(party: Gen4Party, wild = false): TaggedSet[] {
       m => m.slotIndex === party.activeSlotIndex && m.currentHp !== 0 && m.status !== "fainted",
     ) ?? party.members.find(m => m.currentHp !== 0 && m.status !== "fainted");
   if (!active) throw Error("No battle-ready Pokémon");
-  return [active, ...party.members.filter(m => m !== active)].map(m => toSet(m, wild));
+  return [active, ...party.members.filter(m => m !== active)].map(m => toSet(m, wild, terrain));
 }
 function save(b: Battle): Gen4Session {
   // Showdown includes wall-clock log markers. They are not gameplay and must not change replay hashes.
@@ -393,9 +422,9 @@ function save(b: Battle): Gen4Session {
 function restore(s: Gen4Session): Battle {
   registerFormat();
   if (s.version !== 1 || s.snapshot.length > 8_000_000) throw Error("Invalid Gen4 session");
-  const data = JSON.parse(s.snapshot) as { formatid?: string };
-  if (data.formatid !== FORMAT) throw Error("Unrecognized battle format");
-  const battle: CartridgeBattle = Battle.fromJSON(data);
+  const data: unknown = JSON.parse(s.snapshot);
+  if (!isRecord(data) || data.formatid !== FORMAT) throw Error("Unrecognized battle format");
+  const battle: CartridgeBattle = deserializeGen4Battle(data);
   // A running room can restore an AI encounter saved before the onBattleStart correction.
   if (battle.plWild && !battle.ended) syncRemainingPokemon(battle);
   return battle;
@@ -403,7 +432,7 @@ function restore(s: Gen4Session): Battle {
 export function createGen4Battle(
   parties: [Gen4Party, Gen4Party],
   random: () => number = Math.random,
-  options: { wild?: boolean } = {},
+  options: { wild?: boolean; terrain?: WildTerrain } = {},
 ): Gen4Frame {
   registerFormat();
   const seed = [0, 1, 2, 3]
@@ -416,8 +445,8 @@ export function createGen4Battle(
   const b = new Battle({
     formatid: toID(FORMAT),
     seed,
-    p1: { name: "P1", team: orderedTeam(parties[0], options.wild) },
-    p2: { name: "P2", team: orderedTeam(parties[1], options.wild) },
+    p1: { name: "P1", team: orderedTeam(parties[0], options.wild, options.terrain) },
+    p2: { name: "P2", team: orderedTeam(parties[1], options.wild, options.terrain) },
     strictChoices: true,
   });
   return frame(b, parseLogs(b, b.log, parties));
@@ -729,14 +758,22 @@ function parseLogs(b: Battle, logs: readonly string[], before: [Gen4Party, Gen4P
       move = push(`${mon}의 ${GEN4_ROM_MOVE_NAMES[m.num] ?? "기술"}!`, who, target, "move", m.num);
       continue;
     }
-    if (code === "-damage" || code === "-heal") {
+    if (code === "-damage" || code === "-heal" || code === "-sethp") {
       const match = arg.match(/^(\d+)(?:\/(\d+))?(?:\s+(\w+))?/);
       if (!match) continue;
       const referencedSlot = Number(a.match(/slot(\d+)/)?.[1]);
       if (Number.isFinite(referencedSlot) && referencedSlot !== state[who]!.slot) {
+        if (code === "-sethp") continue;
         updateMove();
         move = undefined;
         push(code === "-heal" ? `${mon}의 HP가 회복되었다!` : `${mon}에게 추가 데미지!`, who, who);
+        continue;
+      }
+      if (code === "-sethp") {
+        // Pain Split emits one absolute HP value per side. Both belong to the
+        // same move snapshot, with no attack damage or separate healing step.
+        state[who]!.hp = Number(match[1]);
+        updateMove();
         continue;
       }
       if (code === "-heal" || line.includes("[from]")) {
@@ -750,19 +787,36 @@ function parseLogs(b: Battle, logs: readonly string[], before: [Gen4Party, Gen4P
       if (code === "-damage" && move && !line.includes("[from]")) {
         move.damage += Math.max(0, old - state[who]!.hp);
         updateMove();
+        // sim reports -ohko after fainting and even for a broken substitute. Announce it
+        // on the actual knockout so it precedes the faint in both the room and local queues.
+        if (
+          old > 0 &&
+          state[who]!.hp === 0 &&
+          move.targetSide === who &&
+          moveByNum.get(move.moveId)?.ohko
+        )
+          push("일격필살!", move.actorSide, who);
       } else {
         updateMove();
         move = undefined;
-        push(
-          code === "-heal"
-            ? `${mon}의 HP가 회복되었다!`
-            : `${mon}에게 ${STATUS_KO[detail.replace("[from] ", "")] ?? CONDITION_KO[toID(detail.replace("[from] ", ""))] ?? "추가"} 데미지!`,
+        const trap =
+          line.endsWith("|[partiallytrapped]") && detail.startsWith("[from] move: ")
+            ? GEN4_ROM_MOVE_NAMES[b.dex.moves.get(detail.slice("[from] move: ".length)).num]
+            : undefined;
+        const cause =
+          trap ??
+          STATUS_KO[detail.replace("[from] ", "")] ??
+          CONDITION_KO[toID(detail.replace("[from] ", ""))] ??
+          "추가";
+        const step = push(
+          code === "-heal" ? `${mon}의 HP가 회복되었다!` : `${mon}에게 ${cause} 데미지!`,
           who,
           who,
           "status",
           0,
           Math.max(0, old - state[who]!.hp),
         );
+        if (trap) step.event = "binding-damage";
       }
       continue;
     }
@@ -809,13 +863,25 @@ function parseLogs(b: Battle, logs: readonly string[], before: [Gen4Party, Gen4P
     }
     if (code === "-curestatus") {
       const n = Number(a.match(/slot(\d+)/)?.[1]);
+      // The log does not say what ended the sleep, so the sentence names no cause.
+      const woke = arg === "slp" && !line.includes("[silent]");
+      const text = woke
+        ? `${withTopicParticle(mon)} 눈을 떴다!`
+        : `${mon}의 상태이상이 회복되었다!`;
       if (Number.isFinite(n) && n !== state[who]!.slot) {
-        push(`${mon}의 상태이상이 회복되었다!`, who, who);
+        push(text, who, who);
         continue;
+      }
+      // Wake-Up Slap cures on hit. Keep that cure and later contact effects on the attack.
+      const separateWake = woke && !(move?.moveId === 358 && move.targetSide === who);
+      if (separateWake) {
+        updateMove();
+        move = undefined;
       }
       state[who]!.status = "normal";
       updateMove();
-      push(`${mon}의 상태이상이 회복되었다!`, who, who);
+      const cure = push(text, who, who);
+      if (separateWake) cure.event = "wake-up";
       continue;
     }
     if (code === "cant") {
@@ -853,26 +919,56 @@ function parseLogs(b: Battle, logs: readonly string[], before: [Gen4Party, Gen4P
       continue;
     }
     if (code === "-boost" || code === "-unboost") {
-      const stat: Record<string, string> = {
-        atk: "공격",
-        def: "방어",
-        spa: "특수공격",
-        spd: "특수방어",
-        spe: "스피드",
-        accuracy: "명중률",
-        evasion: "회피율",
-      };
+      const stages = Number(detail);
+      if (!detail || !Number.isInteger(stages) || stages < 0 || !Object.hasOwn(STAT_KO, arg))
+        continue;
+      const stat = arg as keyof typeof STAT_KO;
+      const rising = code === "-boost";
+      const source = move && !line.includes("[from]") ? moveByNum.get(move.moveId) : undefined;
+      if (stages === 0) {
+        // Gen4 Intimidate can still log a zero drop after its ability announcement.
+        if (!rising && stat === "atk" && logs[i - 1]?.endsWith("|Intimidate|boost")) continue;
+        let name = STAT_KO[stat];
+        if (source && PAIRED_STAT_MOVES.has(source.id)) {
+          const next = logs[i + 1]?.split("|");
+          if (next?.[1] !== code || next[2] !== a || next[4] !== "0") continue;
+          name = "능력";
+          i++;
+        }
+        push(
+          `${mon}의 ${withTopicParticle(name)} 더 ${rising ? "올라가지" : "떨어지지"} 않는다!`,
+          who,
+          who,
+        );
+        continue;
+      }
+      // HGSS chooses the wording before clamping a two-stage move at +6 or -6.
+      const boosts =
+        move?.targetSide === who
+          ? (source?.boosts ?? source?.secondary?.boosts)
+          : source?.self?.boosts;
+      const intended = source?.id === "acupressure" ? 2 : boosts?.[stat];
+      const sharply = stages >= 2 || intended === (rising ? 2 : -2);
       push(
-        `${mon}의 ${withSubjectParticle(stat[arg] ?? "능력치")} ${code === "-boost" ? "올라갔다!" : "떨어졌다!"}`,
+        `${mon}의 ${withSubjectParticle(STAT_KO[stat])} ${sharply ? "크게 " : ""}${rising ? "올라갔다!" : "떨어졌다!"}`,
         who,
         who,
       );
       continue;
     }
+    if (code === "-start" && arg === "typechange" && move?.moveId === 293) {
+      const typeName = detail === "Grass" ? "풀" : detail === "Water" ? "물" : "노말";
+      push(`${withTopicParticle(mon)} ${typeName}타입이 됐다!`, who, who);
+      continue;
+    }
     if (code === "-weather") {
       move = undefined;
+      // The simulator puts [upkeep] immediately after the weather, not after the source.
+      const weather = CONDITION_KO[toID(a)] ?? "날씨";
       push(
-        `${CONDITION_KO[toID(a)] ?? "날씨"}${detail ? "가 계속되고 있다!" : "로 날씨가 바뀌었다!"}`,
+        arg === "[upkeep]"
+          ? `${withSubjectParticle(weather)} 계속되고 있다!`
+          : `${weather}로 날씨가 바뀌었다!`,
         0,
         1,
       );
@@ -896,6 +992,33 @@ function parseLogs(b: Battle, logs: readonly string[], before: [Gen4Party, Gen4P
         who,
         who,
       );
+      continue;
+    }
+    if (code === "-activate" && arg.startsWith("move: ") && detail.startsWith("[of] ")) {
+      // The Gen 4 simulator activates a partial trap once. Residual damage is a separate log.
+      const source = nameOf(detail.slice(5));
+      const target = withTopicParticle(mon);
+      switch (toID(arg.slice(6))) {
+        case "bind":
+          push(`${target} ${source}에게 조이기를 당했다!`, who, who);
+          break;
+        case "wrap":
+          push(`${target} ${source}에게 휘감겼다!`, who, who);
+          break;
+        case "clamp":
+          push(`${target} ${source}의 껍질에 꼈다!`, who, who);
+          break;
+        case "whirlpool":
+        case "firespin":
+          push(`${target} 소용돌이 속에 갇혔다!`, who, who);
+          break;
+        case "sandtomb":
+          push(`${target} 모래지옥에 붙잡혔다!`, who, who);
+          break;
+        case "magmastorm":
+          push(`${target} 마그마의 소용돌이에 갇혔다!`, who, who);
+          break;
+      }
       continue;
     }
     if (code === "-ability") {

@@ -4,6 +4,7 @@ import {
   withSubjectParticle,
   withTopicParticle,
 } from "@poke-lounge/battle/battle-message-text";
+import { STAT_CHANGE_MESSAGE } from "@poke-lounge/battle/battle-presentation";
 import type { PokeLoungeLocale } from "../../../poke-lounge-copy";
 
 /** The Korean names of the Pokémon on the field, as the battle engine writes them. */
@@ -107,7 +108,19 @@ const POISON_DAMAGE: Wording = [
   "{name} is hurt by poison!",
   "{name}はどくのダメージを受けている！",
 ];
+const BINDING_DAMAGE: Wording = [
+  "{name은} {move}의 데미지를 입고 있다",
+  "{name} is hurt by {move}!",
+  "{name}は{move}のダメージを受けている！",
+];
 const DAMAGE_CAUSES: Record<string, Wording> = {
+  조이기: BINDING_DAMAGE,
+  김밥말이: BINDING_DAMAGE,
+  껍질끼우기: BINDING_DAMAGE,
+  회오리불꽃: BINDING_DAMAGE,
+  바다회오리: BINDING_DAMAGE,
+  모래지옥: BINDING_DAMAGE,
+  마그마스톰: BINDING_DAMAGE,
   독: POISON_DAMAGE,
   맹독: POISON_DAMAGE,
   화상: [
@@ -147,10 +160,13 @@ const DAMAGE_CAUSES: Record<string, Wording> = {
   ],
 };
 
-/**
- * The engine writes the same sentence when weather begins and at the end of every turn it lasts,
- * so these describe the weather itself.
- */
+const WEATHER_STARTED: Record<string, Wording> = {
+  비: ["비가 내리기 시작했다!", "It started to rain!", "雨が降り始めた！"],
+  쾌청: ["햇살이 강해졌다!", "The sunlight turned harsh!", "日差しが強くなった！"],
+  모래바람: ["모래바람이 불기 시작했다!", "A sandstorm brewed!", "砂嵐が吹き始めた！"],
+  싸라기눈: ["싸라기눈이 내리기 시작했다!", "It started to hail!", "あられが降り始めた！"],
+};
+
 const WEATHER: Record<string, Wording> = {
   비: ["비가 내리고 있다!", "It is raining!", "雨が降っている！"],
   쾌청: ["햇살이 강하다!", "The sunlight is strong!", "日差しが強い！"],
@@ -500,6 +516,7 @@ const SENT_OUT_BY_SIDE: Record<BattleSide, Wording> = {
 };
 
 const FIXED_SENTENCES: Record<string, Wording> = {
+  "일격필살!": ["일격필살!", "It’s a one-hit KO!", "一撃必殺！"],
   "공격이 빗나갔다!": ["그러나 공격은 빗나갔다!", "The attack missed!", "しかし攻撃は外れた！"],
   "효과가 없다!": ["효과가 없는 것 같다...", "It had no effect!", "効果がないようだ……"],
   "하지만 실패했다!": ["그러나 실패하고 말았다!", "But it failed!", "しかしうまく決まらなかった！"],
@@ -516,6 +533,7 @@ const FIXED_SENTENCES: Record<string, Wording> = {
 };
 
 interface MatchedWording {
+  readonly source?: string;
   readonly wording: Wording;
   /** Replaces `wording` when the name belongs to one side only. */
   readonly wordingBySide?: Record<BattleSide, Wording>;
@@ -540,7 +558,95 @@ const fromTable =
     return wording ? { wording, name, move: detail } : null;
   };
 
+const CAMOUFLAGE_TYPES: Record<string, Wording> = {
+  풀: [
+    "{name은} 풀타입이 됐다!",
+    "{name} transformed into the Grass type!",
+    "{name}はくさタイプになった！",
+  ],
+  물: [
+    "{name은} 물타입이 됐다!",
+    "{name} transformed into the Water type!",
+    "{name}はみずタイプになった！",
+  ],
+  노말: [
+    "{name은} 노말타입이 됐다!",
+    "{name} transformed into the Normal type!",
+    "{name}はノーマルタイプになった！",
+  ],
+};
+
 const ENGINE_SENTENCES: readonly SentenceRule[] = [
+  [/^(.+)[은는] (풀|물|노말)타입이 됐다!$/, fromTable(CAMOUFLAGE_TYPES)],
+  [
+    /^(.+)[은는] (.+)에게 조이기를 당했다!$/,
+    (name, source) => ({
+      name,
+      source,
+      wording: [
+        "{name은} {source}에게 조이기를 당했다!",
+        "{name} was squeezed by {source}!",
+        "{name}は{source}に締め付けられた！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] (.+)에게 휘감겼다!$/,
+    (name, source) => ({
+      name,
+      source,
+      wording: [
+        "{name은} {source}에게 휘감겼다!",
+        "{name} was wrapped by {source}!",
+        "{name}は{source}に巻きつかれた！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] (.+)의 껍질에 꼈다!$/,
+    (name, source) => ({
+      name,
+      source,
+      wording: [
+        "{name은} {source}의 껍질에 꼈다!",
+        "{source} clamped {name}!",
+        "{name}は{source}の殻に挟まれた！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] 소용돌이 속에 갇혔다!$/,
+    name => ({
+      name,
+      wording: [
+        "{name은} 소용돌이 속에 갇혔다!",
+        "{name} was trapped in the vortex!",
+        "{name}は渦の中に閉じ込められた！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] 모래지옥에 붙잡혔다!$/,
+    name => ({
+      name,
+      wording: [
+        "{name은} 모래지옥에 붙잡혔다!",
+        "{name} was trapped by Sand Tomb!",
+        "{name}は砂地獄に捕まった！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] 마그마의 소용돌이에 갇혔다!$/,
+    name => ({
+      name,
+      wording: [
+        "{name은} 마그마의 소용돌이에 갇혔다!",
+        "{name} was trapped in the vortex of magma!",
+        "{name}はマグマの渦に閉じ込められた！",
+      ],
+    }),
+  ],
   [/^(.+)[은는] (.+) 때문에 행동할 수 없다!$/, fromTable(CANNOT_ACT_REASONS, CANNOT_ACT)],
   [
     /^(.+)[은는] 반동으로 움직일 수 없다!$/,
@@ -565,6 +671,13 @@ const ENGINE_SENTENCES: readonly SentenceRule[] = [
       ],
     }),
   ],
+  [
+    /^(.+)[은는] 눈을 떴다!$/,
+    name => ({
+      name,
+      wording: ["{name은} 눈을 떴다!", "{name} woke up!", "{name}は目を覚ました！"],
+    }),
+  ],
   [/^(.+)에게 (.+) 데미지!$/, fromTable(DAMAGE_CAUSES, OTHER_DAMAGE)],
   [
     /^(.+)의 HP가 회복되었다!$/,
@@ -575,10 +688,10 @@ const ENGINE_SENTENCES: readonly SentenceRule[] = [
   ],
   [/^(.+)[은는] (.+)[을를] 준비하고 있다!$/, fromTable(CHARGE_TURN)],
   [
-    // The engine writes 로, 가 and, for items, 를 after every name, even one ending in a consonant.
-    /^()(.+)(?:로 날씨가 바뀌었다|가 계속되고 있다)!$/,
-    (_, weather) => fromTable(WEATHER)("", weather),
+    /^()(.+)로 날씨가 바뀌었다!$/,
+    (_, weather) => fromTable(WEATHER_STARTED)("", weather) ?? fromTable(WEATHER)("", weather),
   ],
+  [/^()(.+)[이가] 계속되고 있다!$/, fromTable(WEATHER)],
   [/^(.+): (.+) 효과가 적용되었다!$/, fromTable(EFFECT_STARTED)],
   [/^(.+): (.+) 효과가 끝났다!$/, fromTable(EFFECT_ENDED)],
   [
@@ -624,11 +737,14 @@ const ENGINE_SENTENCES: readonly SentenceRule[] = [
 ];
 
 /** Engine sentences that already read like the original and keep their existing translation. */
-const UNCHANGED_ENGINE_SENTENCE =
-  /(?:[이가] (?:올라갔다|떨어졌다)|의 특성이 발동했다|번 맞았다|급소에 맞았다)!$/;
+const UNCHANGED_ENGINE_SENTENCE = /(?:의 특성이 발동했다|번 맞았다|급소에 맞았다)!$/;
 
 export function isBattleEngineSentence(sentence: string): boolean {
-  return UNCHANGED_ENGINE_SENTENCE.test(sentence) || matchWording(sentence) !== null;
+  return (
+    STAT_CHANGE_MESSAGE.test(sentence) ||
+    UNCHANGED_ENGINE_SENTENCE.test(sentence) ||
+    matchWording(sentence) !== null
+  );
 }
 
 /**
@@ -647,6 +763,7 @@ export function rewordBattleSentence(
   const { name = "", move = "", item = "" } = matched;
   const side = getSide(name, sides);
   const values = {
+    source: matched.source ? terms.pokemon(matched.source) : "",
     name: terms.pokemon(name),
     side: side ? SIDE_NAMES[locale][side] : SIDE_NAMES[locale].teamOf(terms.pokemon(name)),
     trainer: sides?.opponentTrainer
@@ -658,7 +775,7 @@ export function rewordBattleSentence(
   const wording = (side && matched.wordingBySide?.[side]) || matched.wording;
   const template = wording[locale === "ko-KR" ? 0 : locale === "en-US" ? 1 : 2];
   const text = template.replace(
-    /\{(name|side|trainer|move|item)(은|이|을|으로)?\}/g,
+    /\{(name|source|side|trainer|move|item)(은|이|을|으로)?\}/g,
     (_, key: keyof typeof values, particle?: keyof typeof PARTICLES) =>
       particle ? PARTICLES[particle](values[key]) : values[key],
   );

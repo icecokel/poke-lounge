@@ -229,6 +229,7 @@ export function advanceAiAdventure(
       if (!config) throw new Error("AI encounter table is missing");
       const occupied = state.party.flatMap(slot => (slot.pokemon ? [slot.pokemon] : []));
       const encounter = rollWildEncounter({
+        method: "grass",
         mapKey: FIELD_MAP.key,
         step: completedStep,
         random,

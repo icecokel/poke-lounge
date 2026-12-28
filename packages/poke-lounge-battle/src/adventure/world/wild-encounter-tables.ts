@@ -1,4 +1,9 @@
-import { MAX_POKEMON_LEVEL, MIN_POKEMON_LEVEL, type WildEncounterSlot } from "./wild-encounters";
+import {
+  MAX_POKEMON_LEVEL,
+  MIN_POKEMON_LEVEL,
+  type WildEncounterMethod,
+  type WildEncounterSlot,
+} from "./wild-encounters";
 export const WILD_ENCOUNTER_TABLES_JSON_ASSET = [
   "wildEncounterTables",
   "/game-data/wild-encounter-tables.json",
@@ -10,11 +15,9 @@ export interface WildEncounterTableData {
   tables: WildEncounterTable[];
 }
 
-/** How the player meets the table's Pokémon. A table without a method is for tall grass. */
-export type WildEncounterMethod = "grass" | "fishing";
-
 export interface WildEncounterTable {
   id: string;
+  /** A table without a method is for tall grass. */
   method: WildEncounterMethod;
   mapKeys: string[];
   areaIds?: string[];

@@ -154,32 +154,26 @@ function applyWildVictoryExperience(
     };
   }
 
-  const nextStats = calculateGen4BattleStats(
-    playerPokemon.baseStats,
-    experienceResult.level,
-    playerPokemon.individualValues,
-    playerPokemon.effortValues,
-    playerPokemon.natureId,
-  );
-  const maxHpIncrease = Math.max(0, nextStats.maxHp - playerPokemon.maxHp);
-
   return {
-    pokemon: {
-      ...playerPokemon,
-      level: experienceResult.level,
-      experience,
-      maxHp: nextStats.maxHp,
-      currentHp:
-        playerPokemon.currentHp === 0
-          ? 0
-          : Math.min(nextStats.maxHp, playerPokemon.currentHp + maxHpIncrease),
-      attack: nextStats.attack,
-      defense: nextStats.defense,
-      specialAttack: nextStats.specialAttack,
-      specialDefense: nextStats.specialDefense,
-      speed: nextStats.speed,
-    },
+    pokemon: withRefreshedStats({ ...playerPokemon, level: experienceResult.level, experience }),
     experienceGained,
     levelsGained: experienceResult.levelsGained,
+  };
+}
+
+/** Recompute stats after EV or level changes, preserving damage and fainting. */
+export function withRefreshedStats(pokemon: BattlePokemon): BattlePokemon {
+  const stats = calculateGen4BattleStats(
+    pokemon.baseStats,
+    pokemon.level,
+    pokemon.individualValues,
+    pokemon.effortValues,
+    pokemon.natureId,
+  );
+  const gain = Math.max(0, stats.maxHp - pokemon.maxHp);
+  return {
+    ...pokemon,
+    ...stats,
+    currentHp: pokemon.currentHp === 0 ? 0 : Math.min(stats.maxHp, pokemon.currentHp + gain),
   };
 }

@@ -38,8 +38,11 @@ import {
   TRAINER_BATTLE_RUN_MESSAGE,
 } from "./battle-texts";
 import { resolveGen4CaptureAttempt } from "./capture-logic";
-import { materializeResolvedWildBattleReward, planWildVictoryReward } from "./wild-reward";
-import { calculateGen4BattleStats } from "./gen4-pokemon-stats";
+import {
+  materializeResolvedWildBattleReward,
+  planWildVictoryReward,
+  withRefreshedStats,
+} from "./wild-reward";
 
 export { formatWildVictoryRewardMessage, materializeResolvedWildBattleReward } from "./wild-reward";
 
@@ -455,37 +458,6 @@ export function choosePlayerMove(
 
 function appendBattleEndConfirmMessage(messages: string[]): string[] {
   return [...messages, BATTLE_END_CONFIRM_MESSAGE];
-}
-
-/**
- * Recalculate stored stats after effort values change. The next battle rebuilds stats from
- * them anyway, so without this the field showed a max HP one point below the battle's.
- * Damage taken is kept: current HP rises only by the max HP increase.
- */
-function withRefreshedStats(pokemon: BattlePokemon): BattlePokemon {
-  const stats = calculateGen4BattleStats(
-    pokemon.baseStats,
-    pokemon.level,
-    pokemon.individualValues,
-    pokemon.effortValues,
-    pokemon.natureId,
-  );
-  // Shedinja always has 1 HP (see createBattlePokemon).
-  const maxHp = pokemon.speciesId === 292 ? 1 : stats.maxHp;
-  const currentHp =
-    pokemon.currentHp === 0
-      ? 0
-      : Math.min(maxHp, pokemon.currentHp + Math.max(0, maxHp - pokemon.maxHp));
-  return {
-    ...pokemon,
-    maxHp,
-    currentHp,
-    attack: stats.attack,
-    defense: stats.defense,
-    specialAttack: stats.specialAttack,
-    specialDefense: stats.specialDefense,
-    speed: stats.speed,
-  };
 }
 
 function normalizeRunAttemptCount(runAttemptCount: number): number {
