@@ -5,6 +5,10 @@ import {
 } from "@poke-lounge/battle/competitive-party";
 import { isStarterMode, type StarterMode } from "@poke-lounge/battle/starter-selection";
 import { getBracketMatchGameRound } from "@poke-lounge/battle/tournament-bracket";
+import {
+  isRustRoomStatus,
+  RUST_ROOM_ROUND_PHASES,
+} from "@/features/poke-lounge/contracts/rust-room";
 import type {
   RustPartyAcceptance,
   RustPartySubmissionSnapshot,
@@ -141,7 +145,7 @@ export function parseServerRoomState(value: unknown): ServerRoomState {
     (room.revision as number) < 0 ||
     typeof room.expiresAtMs !== "number" ||
     !Number.isFinite(room.expiresAtMs) ||
-    !isServerRoomStatus(room.status) ||
+    !isRustRoomStatus(room.status) ||
     !Array.isArray(room.participants) ||
     !isRecordOfObjects(room.partySnapshots) ||
     !room.round ||
@@ -237,16 +241,6 @@ function isFinalStandingEntry(value: unknown): boolean {
   );
 }
 
-function isServerRoomStatus(value: unknown): value is ServerRoomState["status"] {
-  return (
-    value === "waiting" ||
-    value === "round-started" ||
-    value === "tournament" ||
-    value === "completed" ||
-    value === "closed"
-  );
-}
-
 function parseServerRoomParticipants(value: unknown[]): ServerParticipant[] {
   const playerIds = new Set<string>();
 
@@ -284,11 +278,7 @@ function parseServerRoomRound(value: unknown): ServerRoomState["round"] {
   }
 
   const round = value as Record<string, unknown>;
-  const validPhase =
-    round.phase === "waiting" ||
-    round.phase === "round-started" ||
-    round.phase === "tournament" ||
-    round.phase === "completed";
+  const validPhase = RUST_ROOM_ROUND_PHASES.some(phase => phase === round.phase);
 
   if (
     !Number.isSafeInteger(round.index) ||

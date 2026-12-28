@@ -1,3 +1,7 @@
+import {
+  isRustRoomStatus,
+  type RustRoomSnapshot,
+} from "@/features/poke-lounge/contracts/rust-room";
 import { isRecord } from "./tournament-room-protocol";
 import { getApiBaseUrl } from "@/lib/constants";
 import { isStarterMode, type StarterMode } from "@poke-lounge/battle/starter-selection";
@@ -14,7 +18,7 @@ import {
   type RoomRoundDurationMs,
 } from "./room-entry";
 
-export type PublicRoomStatus = "waiting" | "round-started" | "tournament" | "completed" | "closed";
+export type PublicRoomStatus = RustRoomSnapshot["status"];
 
 export interface PublicRoomSummary {
   roomCode: string;
@@ -39,14 +43,6 @@ interface PublicRoomListEnvelope {
     rooms: PublicRoomSummary[];
   };
 }
-
-const PUBLIC_ROOM_STATUSES = new Set<PublicRoomStatus>([
-  "waiting",
-  "round-started",
-  "tournament",
-  "completed",
-  "closed",
-]);
 
 export async function fetchPublicRooms(signal?: AbortSignal): Promise<PublicRoomSummary[]> {
   const requestId = createDiagnosticRequestId();
@@ -130,10 +126,7 @@ function parsePublicRoomSummary(value: unknown): PublicRoomSummary {
 
   const roomCode = typeof value.roomCode === "string" ? normalizeRoomCode(value.roomCode) : null;
   const roomInstanceId = normalizeRoomInstanceId(value.roomInstanceId);
-  const status =
-    typeof value.status === "string" && PUBLIC_ROOM_STATUSES.has(value.status as PublicRoomStatus)
-      ? (value.status as PublicRoomStatus)
-      : null;
+  const status = isRustRoomStatus(value.status) ? value.status : null;
   const roundDurationMs = normalizeRoomRoundDurationMs(value.roundDurationMs);
 
   if (
