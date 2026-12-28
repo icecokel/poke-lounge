@@ -21,7 +21,9 @@ export function holdPlayerGrowth(
   next: BattleScreenState,
   before: BattlePokemon,
 ): HeldBattleGrowth {
-  const { activePartySlotIndex: slotIndex, party, pokemon: grown } = next.player;
+  const { activePartySlotIndex: slotIndex, party } = next.player;
+  // Effort values can change HP before the wild reward applies its level gain.
+  const grown = next.pendingExperienceReward?.pokemon ?? next.player.pokemon;
   // Wild rewards report the active Pokémon first, server battles go through the party in order.
   const earlier =
     next.battleKind === "wild" ? [] : party.filter(slot => slot.slotIndex < slotIndex);
@@ -52,7 +54,7 @@ export function holdPlayerGrowth(
 /**
  * The Pokémon as the HP box shows it. The bar fills within the old level with the experience
  * message; the level, HP and the rest of the bar change with the level message. `messages` is the
- * queue from the message on screen, or null when this battler's growth is never reported.
+ * queue from the message on screen, or null while rewards are pending or never reported.
  */
 export function getShownGrowth(
   held: HeldBattleGrowth,
@@ -64,7 +66,10 @@ export function getShownGrowth(
   const experienceReported =
     upcoming !== undefined &&
     countExperienceMessages(upcoming, grown.name) <= laterNamesakes.experience;
-  if (experienceReported && countLevelMessages(upcoming, grown) <= laterNamesakes.level)
+  if (
+    experienceReported &&
+    (grown.level === before.level || countLevelMessages(upcoming, grown) <= laterNamesakes.level)
+  )
     return grown;
   return {
     ...grown,

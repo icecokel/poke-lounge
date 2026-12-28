@@ -1595,7 +1595,9 @@ export class BattleController {
         }
     }
     const previousSlotIndex = this.state.player.activePartySlotIndex;
-    const previousLevel = this.getShownPokemon("player").level;
+    const previousPlayer = this.getShownPokemon("player");
+    const applyingWildReward =
+      Boolean(this.state.pendingExperienceReward) && !nextState.pendingExperienceReward;
     this.holdGrowth(nextState);
     this.state = nextState;
     // Only a settled switch counts; a sent, refused or cancelled one keeps the command. Roar can
@@ -1611,10 +1613,12 @@ export class BattleController {
     )
       this.selectedCommandIndex = 0;
     if (nextState.phase === "move-select") this.selectAvailableMove();
-    // The level message redraws the level and both HP values at once.
-    const leveledUp =
-      nextState.player.activePartySlotIndex === previousSlotIndex &&
-      this.getShownPokemon("player").level > previousLevel;
+    // A wild reward can increase HP without a level gain. Redraw both HP values together.
+    const shownPlayer = this.getShownPokemon("player");
+    const growthRevealed =
+      playerSlotIndex === previousSlotIndex &&
+      (shownPlayer.level > previousPlayer.level ||
+        (applyingWildReward && shownPlayer.maxHp > previousPlayer.maxHp));
     this.settlement.saveResolvedLeagueWildBattle();
     if (shouldPlayCaptureAnimation) {
       this.stage.playCapture(nextCaptureAttempt);
@@ -1636,7 +1640,7 @@ export class BattleController {
       this.effects.playBattleEffects(queuedEffects);
     } else if (!this.effects.getActiveEffect()) {
       this.effects.syncDisplayedHpTargets({
-        animateHpDecrease: options.animateHpDecrease ?? !leveledUp,
+        animateHpDecrease: options.animateHpDecrease ?? !growthRevealed,
       });
     }
 
@@ -1656,7 +1660,12 @@ export class BattleController {
       const { activePartySlotIndex: slotIndex, pokemon } = nextState[side];
       if (this.heldGrowth[side]?.slotIndex === slotIndex) continue;
       const before = getPreviousCombatantPokemon(this.state, nextState, side);
-      if (before && (before.level !== pokemon.level || before.experience !== pokemon.experience))
+      if (!before) continue;
+      if (
+        before.level !== pokemon.level ||
+        before.experience !== pokemon.experience ||
+        (side === "player" && nextState.pendingExperienceReward && before.maxHp !== pokemon.maxHp)
+      )
         this.heldGrowth[side] =
           side === "player"
             ? holdPlayerGrowth(this.state, nextState, before)
@@ -1664,10 +1673,15 @@ export class BattleController {
     }
   }
 
-  private withHeldGrowth(side: "player" | "opponent", pokemon: BattlePokemon): BattlePokemon {
+  private withHeldGrowth(
+    side: "player" | "opponent",
+    pokemon: BattlePokemon,
+    slotIndex = this.state[side].activePartySlotIndex,
+  ): BattlePokemon {
     const held = this.heldGrowth[side];
-    if (!held || held.slotIndex !== this.state[side].activePartySlotIndex) return pokemon;
-    const reported = side === "player" && !this.authoritative.spectating;
+    if (!held || held.slotIndex !== slotIndex) return pokemon;
+    const reported =
+      side === "player" && !this.authoritative.spectating && !this.state.pendingExperienceReward;
     return getShownGrowth(held, pokemon, reported ? this.state.messageQueue : null);
   }
 
@@ -1675,7 +1689,7 @@ export class BattleController {
     // Growth belongs to the Pokémon of the final state, not to the one it is about to replace.
     return (
       this.effects.getHeldCombatant(side)?.pokemon ??
-      this.withHeldGrowth(side, this.getVisibleBattlePokemon(side))
+      this.withHeldGrowth(side, this.getVisibleBattlePokemon(side), this.getVisibleBattleSlot(side))
     );
   }
 
