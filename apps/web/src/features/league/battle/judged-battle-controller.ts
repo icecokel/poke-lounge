@@ -705,6 +705,7 @@ export function createJudgedBattleController({
         return;
       }
     }
+    const previousSlotIndex = progress.frame.parties[0].activeSlotIndex;
     try {
       if (action.type === "select-move" && phase === "move-select" && choices.kind === "move") {
         const move = choices.moves[action.index];
@@ -724,6 +725,13 @@ export function createJudgedBattleController({
         playBattleConfirmSound();
         progress = applyPlayerInput(progress, ["s", action.index]);
       } else return;
+      // A refused input throws above, and the steps are only those of this input. Roar can bring the
+      // first Pokémon back in the same turn, so the slot alone does not tell every switch.
+      if (
+        progress.frame.parties[0].activeSlotIndex !== previousSlotIndex ||
+        progress.steps.some(step => step.event === "switch-in" && step.actorSide === 0)
+      )
+        selectedCommand = 0;
       stepIndex = 0;
       nextMessage();
     } catch (error) {
