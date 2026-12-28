@@ -185,6 +185,10 @@ export const RUST_ROOM_STATUSES = [
   "closed",
 ] as const;
 
+export function isRustRoomStatus(value: unknown): value is RustRoomSnapshot["status"] {
+  return RUST_ROOM_STATUSES.some(status => status === value);
+}
+
 export interface RustRoomSnapshot {
   roomCode: string;
   roomInstanceId: string;
