@@ -371,7 +371,8 @@ export interface BattleControllerOptions {
 export class BattleController {
   private state: BattleScreenState = createSampleBattleState();
   private selectedCommandIndex = 0;
-  private selectedMoveIndex = 0;
+  private readonly selectedMoveBySlot = new Map<number, number>();
+  private selectedReplacementIndex = 0;
   private selectedPartySlotIndex = 0;
   private shortcutGuideOpen = false;
   private returningToWorld = false;
@@ -484,7 +485,7 @@ export class BattleController {
         this.pendingEvolutionTransitions = [];
       },
       getProjectedProgressionEndsAtMs: () => this.authoritative.projection?.progressionEndsAtMs,
-      getSelectedMoveIndex: () => this.selectedMoveIndex,
+      getSelectedMoveIndex: () => this.selectedReplacementIndex,
       getState: () => this.state,
       isReturningToWorld: () => this.returningToWorld,
       isSpectating: () => this.authoritative.spectating,
@@ -494,7 +495,7 @@ export class BattleController {
       render: () => this.render(),
       returnToWorld: () => this.returnToWorld(),
       selectMove: moveIndex => {
-        this.selectedMoveIndex = moveIndex;
+        this.selectedReplacementIndex = moveIndex;
       },
       setBattleState: nextState => this.setBattleState(nextState),
     });
@@ -557,7 +558,8 @@ export class BattleController {
     this.authoritative.reset();
     this.settlement.reset();
     this.selectedCommandIndex = 0;
-    this.selectedMoveIndex = 0;
+    this.selectedMoveBySlot.clear();
+    this.selectedReplacementIndex = 0;
     this.selectedPartySlotIndex = 0;
     this.returningToWorld = false;
     this.stage.reset();
@@ -751,7 +753,7 @@ export class BattleController {
         return;
       }
 
-      this.selectedMoveIndex = action.index;
+      this.selectedMoveBySlot.set(this.state.player.activePartySlotIndex, action.index);
       playBattleConfirmSound();
       this.confirmSelection();
       return;
@@ -764,7 +766,7 @@ export class BattleController {
       Number.isInteger(action.index) &&
       this.getMoveSelectionPokemon().moves[action.index]
     ) {
-      this.selectedMoveIndex = action.index;
+      this.selectedReplacementIndex = action.index;
       playBattleConfirmSound();
       this.confirmSelection();
       return;
@@ -815,6 +817,8 @@ export class BattleController {
     }
 
     const pendingMoveLearning = this.moveLearning.currentPending;
+    const selectedMoveIndex =
+      phase === "move-replace-select" ? this.selectedReplacementIndex : this.selectedMoveIndex;
     const state: MobileBattleUiState = {
       selectionKey: [
         this.sceneGeneration,
@@ -905,7 +909,7 @@ export class BattleController {
                 : move.competitiveEffectSupport === "unsupported-secondary"
                   ? SECONDARY_EFFECT_UNSUPPORTED_LABEL
                   : null,
-            selected: index === this.selectedMoveIndex,
+            selected: index === selectedMoveIndex,
             disabled:
               phase === "move-select"
                 ? this.isMoveUnavailable(move)
@@ -1912,12 +1916,17 @@ export class BattleController {
     });
   }
 
+  private get selectedMoveIndex(): number {
+    return this.selectedMoveBySlot.get(this.state.player.activePartySlotIndex) ?? 0;
+  }
+
   private selectAvailableMove(direction?: InputDirection): void {
-    this.selectedMoveIndex = getBattleMoveSelection(
+    const index = getBattleMoveSelection(
       this.selectedMoveIndex,
       this.state.player.pokemon.moves.map(move => !this.isMoveUnavailable(move)),
       direction,
     );
+    this.selectedMoveBySlot.set(this.state.player.activePartySlotIndex, index);
   }
 
   private updateMoveSelection(): void {
@@ -1927,7 +1936,11 @@ export class BattleController {
       if (this.state.phase === "move-select") this.selectAvailableMove(direction);
       else {
         const maxMoveIndex = Math.max(0, this.getMoveSelectionPokemon().moves.length - 1);
-        this.selectedMoveIndex = moveGridSelection(this.selectedMoveIndex, maxMoveIndex, direction);
+        this.selectedReplacementIndex = moveGridSelection(
+          this.selectedReplacementIndex,
+          maxMoveIndex,
+          direction,
+        );
       }
       this.render();
     });
@@ -2016,7 +2029,7 @@ export class BattleController {
         : "사용할 기술을 선택하세요.";
     } else if (!queuedMessage && this.state.phase === "move-replace-select") {
       const pending = this.moveLearning.currentPending;
-      const move = this.getMoveSelectionPokemon().moves[this.selectedMoveIndex];
+      const move = this.getMoveSelectionPokemon().moves[this.selectedReplacementIndex];
       interactionSummary = pending
         ? `${withObjectParticle(pending.newMove.name)} 배우기 위해 ${withObjectParticle(move?.name ?? "기존 기술")} 잊도록 선택했습니다.`
         : "기술 교체를 확인하는 중입니다.";
