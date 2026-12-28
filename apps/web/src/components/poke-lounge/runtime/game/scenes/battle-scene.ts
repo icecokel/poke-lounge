@@ -476,7 +476,7 @@ export class BattleController {
       },
       getState: () => this.state,
       isAuthoritative: () => Boolean(this.authoritative.projection),
-      isMoveChoiceTimed: () => this.moveLearning.isTimed(),
+      needsWildPartySync: () => this.moveLearning.needsWildPartySync,
       planMoveLearning: state => this.moveLearning.planLevelUpMoveLearning(state),
       savesResolvedWildBattles: () => Boolean(this.options.persistResolvedWildBattles),
     });
@@ -1877,14 +1877,14 @@ export class BattleController {
     }
     const generation = this.sceneGeneration;
     const partySync =
-      !completedCompetitiveBattle && this.moveLearning.remainingSeconds !== null
+      !completedCompetitiveBattle && this.moveLearning.needsWildPartySync
         ? this.settlement.synchronizeParty()
         : null;
     if (partySync) {
       void partySync
         .then(() => {
           if (!this.isSceneLifecycleCurrent(generation)) return;
-          this.moveLearning.finishTimer();
+          this.moveLearning.cleanup();
           finish();
         })
         .catch(() => {
