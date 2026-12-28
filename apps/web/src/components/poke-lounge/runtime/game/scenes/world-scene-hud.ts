@@ -201,13 +201,6 @@ function normalizeOptionalPokemonHp(value: unknown): number | null {
     : null;
 }
 
-export interface PokemonExperienceProgress {
-  current: number;
-  required: number;
-  ratio: number;
-  atMaxLevel: boolean;
-}
-
 export function formatRankScoreHud(
   { rank, score }: PlayerCompetitiveStats,
   mode: "solo" | "competitive" = "competitive",

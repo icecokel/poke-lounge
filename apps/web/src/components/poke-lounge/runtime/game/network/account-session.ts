@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/is-record";
 import { getApiBaseUrl } from "@/lib/constants";
 
 export type AccountProvider = "discord" | "guest" | "agent" | "test";
@@ -82,8 +83,4 @@ function parseAccountSession(value: unknown): AccountSession | null {
             : "discord",
     },
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

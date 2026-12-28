@@ -3,6 +3,7 @@ import {
   recordClientBreadcrumb,
   reportClientDiagnostic,
 } from "@/lib/client-diagnostics";
+import { exponentialBackoffDelayMs } from "./exponential-backoff";
 
 /** Transport for the Rust authority. No gameplay decisions live in this adapter. */
 type Listener = (() => void) | ((payload: unknown) => void);
@@ -49,7 +50,7 @@ export function createRustRoomSocket(baseUrl: string): SocketAdapter {
   };
   const schedule = () => {
     if (disposed || retryTimer !== null) return;
-    const delay = Math.min(8_000, 500 * 2 ** Math.min(attempt++, 4));
+    const delay = exponentialBackoffDelayMs(500, Math.min(attempt++, 4), 8_000);
     retryTimer = setTimeout(() => {
       retryTimer = null;
       connect();

@@ -22,6 +22,7 @@ their surrounding band pixels made transparent. A Bulbapedia capture of the page
 """
 import argparse
 import hashlib
+import runpy
 import struct
 from pathlib import Path
 
@@ -30,7 +31,7 @@ from ndspy.rom import NintendoDSRom
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-ROM_SHA1 = "5834fb3a2d751c48501d47d6a56898d7af6ccf9e"
+ROM_SHA1 = runpy.run_path(str(ROOT / "scripts/poke-lounge/rom_constants.py"))["ROM_SHA1"]
 NARC_PATH = "a/0/4/9"
 CHARACTER, PALETTE, CELLS, ANIMATIONS = 46, 30, 58, 59
 PAGE_CHARACTER, PAGE_SCREEN, PAGE_PALETTE = 43, 52, 28

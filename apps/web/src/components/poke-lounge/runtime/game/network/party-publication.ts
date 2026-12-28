@@ -12,6 +12,13 @@ import {
 } from "./server-room-errors";
 import type { ServerRoomState } from "./server-room-state";
 
+const MAX_PARTY_SUBMISSION_ATTEMPTS = 3;
+
+// Keep the command ID across immediate retries. A conflict may lack a fresh snapshot.
+export function canRetryPartySubmission(error: unknown, attempt: number): boolean {
+  return isRevisionConflict(error) && attempt < MAX_PARTY_SUBMISSION_ATTEMPTS;
+}
+
 interface PendingPartyPublication {
   snapshot: PlayerSnapshot;
   roundIndex: number | null;
@@ -121,7 +128,7 @@ export function createPartyPublication({
     try {
       // Each attempt is still serialized with ready/start/leave mutations. Recheck
       // inside the queue, not just when the UI originally requested a publication.
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 1; ; attempt++) {
         try {
           const nextState = await postPartySnapshot(() => {
             if (!canPublishParty(entry)) throw new DeferredPartySnapshot();
@@ -174,12 +181,7 @@ export function createPartyPublication({
             applySnapshot(recovered);
             return;
           }
-          if (isRevisionConflict(error)) {
-            // mutateRoom already applied the newer server revision. The exact
-            // same body/key can retry, unless a newer local party superseded it.
-            if (attempt < 2) continue;
-          }
-          throw error;
+          if (!canRetryPartySubmission(error, attempt)) throw error;
         }
       }
     } catch (error) {
