@@ -105,7 +105,8 @@ export function createRustRoomSocket(baseUrl: string): SocketAdapter {
           causeType: "json_parse",
         });
         reportClientDiagnostic({ kind: "room", code: "WS_FRAME_PARSE_FAILED", error, snapshot });
-        current.close(1002);
+        // Browsers reject protocol code 1002. Let onclose schedule reconnection.
+        current.close();
         return;
       }
       if (
@@ -120,7 +121,7 @@ export function createRustRoomSocket(baseUrl: string): SocketAdapter {
           causeType: "schema",
         });
         reportClientDiagnostic({ kind: "room", code: "WS_FRAME_SCHEMA_FAILED" });
-        current.close(1002);
+        current.close();
         return;
       }
       if (frame.event === "room.snapshot") attempt = 0;
