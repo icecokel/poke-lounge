@@ -31,6 +31,7 @@ import {
   isMoveReplacementConfirmationCurrent,
   type MoveLearningSummary,
   type MoveReplacementConfirmation,
+  type MoveSkipChoice,
 } from "../ui/move-learning-model";
 import { dispatchPokeLoungeNotice } from "../ui/poke-lounge-ui-events";
 import type { BattleSceneSettlement } from "./battle-scene-settlement";
@@ -62,6 +63,7 @@ export class BattleSceneMoveLearning {
   private moveLearningRemainingSeconds: number | null = null;
   private wildPartySyncPending = false;
   private moveReplacementConfirmation: MoveReplacementConfirmation | null = null;
+  private moveSkipChoice: MoveSkipChoice | null = null;
   private learnedMovesByMessage = new Map<string, MoveLearningSummary>();
   private levelUpMoveLearningApplied = false;
   private tournamentPreviousLevels = new Map<number, number>();
@@ -75,6 +77,14 @@ export class BattleSceneMoveLearning {
 
   get confirmation(): MoveReplacementConfirmation | null {
     return this.moveReplacementConfirmation;
+  }
+
+  get skipChoice(): MoveSkipChoice | null {
+    return this.moveSkipChoice;
+  }
+
+  get isConfirming(): boolean {
+    return this.moveReplacementConfirmation !== null || this.moveSkipChoice !== null;
   }
 
   get remainingSeconds(): number | null {
@@ -92,6 +102,7 @@ export class BattleSceneMoveLearning {
   reset(): void {
     this.pendingMoveLearnings = [];
     this.moveReplacementConfirmation = null;
+    this.moveSkipChoice = null;
     this.learnedMovesByMessage.clear();
     this.levelUpMoveLearningApplied = false;
     this.tournamentPreviousLevels.clear();
@@ -279,10 +290,33 @@ export class BattleSceneMoveLearning {
 
   cancelConfirmation(): void {
     this.moveReplacementConfirmation = null;
+    this.moveSkipChoice = null;
     this.dependencies.render();
   }
 
-  skipMoveReplacement(pending = this.pendingMoveLearnings.shift()): void {
+  /** Asks before the move is given up. The cursor starts on keeping it. */
+  askMoveSkip(): void {
+    if (!this.currentPending) {
+      this.skipMoveReplacement();
+      return;
+    }
+    this.moveSkipChoice = "keep";
+    this.dependencies.keyboard.clearPresses();
+    resetVirtualGamepad();
+    this.dependencies.render();
+  }
+
+  selectSkipChoice(choice: MoveSkipChoice): void {
+    if (this.moveSkipChoice === null) return;
+    this.moveSkipChoice = choice;
+    this.dependencies.render();
+  }
+
+  skipMoveReplacement(): void {
+    // An answer that arrives after the deadline must not give the move up; the timeout decides.
+    if (this.updateDeadline()) return;
+    this.moveSkipChoice = null;
+    const pending = this.pendingMoveLearnings.shift();
     if (!pending) {
       this.dependencies.setBattleState({ ...this.dependencies.getState(), phase: "ended" });
       return;
@@ -312,6 +346,7 @@ export class BattleSceneMoveLearning {
       this.pendingMoveLearnings = [];
       this.dependencies.clearQueuedEvolutions();
       this.moveReplacementConfirmation = null;
+      this.moveSkipChoice = null;
       this.moveLearningEndsAtMs = null;
       this.dependencies.setBattleState({
         ...this.dependencies.getState(),

@@ -146,6 +146,7 @@ export function MoveLearningPanel({
   onConfirm,
   onCancel,
   onSkip,
+  onConfirmSkip,
 }: {
   copy: PokeLoungeCopy;
   pending: MoveLearningSummary;
@@ -154,8 +155,11 @@ export function MoveLearningPanel({
   disabled?: boolean;
   onSelect(index: number): void;
   onConfirm(): void;
+  /** Closes the open confirmation, for a replacement or for giving up. */
   onCancel(): void;
+  /** Asks whether to give up; only onConfirmSkip gives the move up. */
   onSkip(): void;
+  onConfirmSkip(): void;
 }) {
   const text = getMoveLearningCopy(copy.locale);
   const titleId = useId();
@@ -168,6 +172,11 @@ export function MoveLearningPanel({
           return move.index === pending.confirmationIndex;
         });
   const selectedIndex = selected?.index ?? null;
+  const skipChoice = pending.skipChoice ?? null;
+  const askingSkip = skipChoice !== null;
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const giveUpRef = useRef<HTMLButtonElement>(null);
+  const wasAskingSkip = useRef(false);
 
   useEffect(
     function showSelection() {
@@ -179,11 +188,25 @@ export function MoveLearningPanel({
     [selectedIndex],
   );
 
+  useEffect(
+    function focusSkipAnswer() {
+      if (skipChoice !== null) {
+        const answerRef = skipChoice === "keep" ? keepRef : giveUpRef;
+        answerRef.current?.focus({ preventScroll: true });
+      } else if (wasAskingSkip.current) {
+        // Off the buttons, so that Enter does not ask again right after the question was closed.
+        headingRef.current?.focus({ preventScroll: true });
+      }
+      wasAskingSkip.current = skipChoice !== null;
+    },
+    [skipChoice],
+  );
+
   return (
     <section
       className={cn(PANEL_CLASS, "max-h-full min-h-0", className)}
       aria-labelledby={titleId}
-      data-poke-lounge-move-learning={selected ? "confirm" : "select"}
+      data-poke-lounge-move-learning={askingSkip ? "skip" : selected ? "confirm" : "select"}
       onKeyDownCapture={stopButtonKeyPropagation}
       onKeyUpCapture={stopButtonKeyPropagation}
     >
@@ -221,7 +244,7 @@ export function MoveLearningPanel({
                   !selected && move.selected && "pointer-fine:border-[#28583c]",
                   isSelected && "border-[#9c3f26] bg-[#fdeee7] hover:bg-[#fdeee7]",
                 )}
-                disabled={disabled}
+                disabled={disabled || askingSkip}
                 data-selected={isSelected}
                 data-poke-lounge-move-choice={move.index}
                 aria-pressed={isSelected}
@@ -247,35 +270,70 @@ export function MoveLearningPanel({
           {selected ? text.question(pending.pokemonName, selected.name, pending.newMoveName) : ""}
         </p>
       </div>
-      <div className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          className={ACTION_CLASS}
-          disabled={disabled}
-          onClick={function skipMove() {
-            // The first step back only clears the choice.
-            if (selected) onCancel();
-            onSkip();
-          }}
-        >
-          {copy.mobile.doNotLearnMove}
-        </Button>
-        <Button
-          type="button"
-          className={cn(
-            ACTION_CLASS,
-            PRIMARY_ACTION_CLASS,
-            !selected && "border-[#c3ccbb] bg-[#e3e8dc] text-[#56635a] disabled:opacity-100",
-          )}
-          disabled={disabled || !selected}
-          data-primary="true"
-          data-poke-lounge-approve-move
-          onClick={onConfirm}
-        >
-          {selected ? text.confirm(selected.name) : text.chooseFirst}
-        </Button>
-      </div>
+      {askingSkip ? (
+        <div className="grid shrink-0 grid-cols-2 gap-2">
+          <p id={`${titleId}-skip`} className="col-span-2 m-0 font-bold">
+            {text.skipQuestion}
+          </p>
+          {/* Keeping the move takes the place of the button that asked, so a double tap is safe. */}
+          <Button
+            key="keep"
+            ref={keepRef}
+            type="button"
+            variant="outline"
+            className={cn(ACTION_CLASS, skipChoice === "keep" && PRIMARY_ACTION_CLASS)}
+            disabled={disabled}
+            aria-describedby={`${titleId}-skip`}
+            onClick={onCancel}
+          >
+            {text.keepLearning(pending.newMoveName)}
+          </Button>
+          <Button
+            key="give-up"
+            ref={giveUpRef}
+            type="button"
+            variant="outline"
+            className={cn(ACTION_CLASS, skipChoice === "give-up" && PRIMARY_ACTION_CLASS)}
+            disabled={disabled}
+            aria-describedby={`${titleId}-skip`}
+            onClick={onConfirmSkip}
+          >
+            {text.giveUp(pending.newMoveName)}
+          </Button>
+        </div>
+      ) : (
+        <div className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] gap-2">
+          <Button
+            key="skip"
+            type="button"
+            variant="outline"
+            className={ACTION_CLASS}
+            disabled={disabled}
+            onClick={function skipMove() {
+              // The first step back only clears the choice.
+              if (selected) onCancel();
+              onSkip();
+            }}
+          >
+            {copy.mobile.doNotLearnMove}
+          </Button>
+          <Button
+            key="approve"
+            type="button"
+            className={cn(
+              ACTION_CLASS,
+              PRIMARY_ACTION_CLASS,
+              !selected && "border-[#c3ccbb] bg-[#e3e8dc] text-[#56635a] disabled:opacity-100",
+            )}
+            disabled={disabled || !selected}
+            data-primary="true"
+            data-poke-lounge-approve-move
+            onClick={onConfirm}
+          >
+            {selected ? text.confirm(selected.name) : text.chooseFirst}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

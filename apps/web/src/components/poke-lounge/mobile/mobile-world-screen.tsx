@@ -89,6 +89,9 @@ export function MobileDeferredMoveReplacement({
       onSkip={function skipMove() {
         onAction({ type: "skip-deferred-move" });
       }}
+      onConfirmSkip={function giveUpMove() {
+        onAction({ type: "confirm-deferred-move-skip" });
+      }}
     />
   );
 }

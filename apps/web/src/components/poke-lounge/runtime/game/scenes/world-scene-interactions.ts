@@ -221,6 +221,11 @@ class DefaultWorldSceneInteractions implements WorldSceneInteractionsController 
       return;
     }
 
+    if (action.type === "confirm-deferred-move-skip") {
+      this.deferredMove.confirmSkip();
+      return;
+    }
+
     if (action.type === "select-pc-focus") {
       this.pcBox.selectFocus(action.focus);
       return;

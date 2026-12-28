@@ -4,7 +4,12 @@ export interface MoveReplacementConfirmation {
   newMoveId: number;
 }
 
+/** The answer the cursor is on while the game asks whether to give up on a new move. */
+export type MoveSkipChoice = "keep" | "give-up";
+
 export interface MoveLearningSummary {
+  /** Set only while the game asks whether to give up on the new move. */
+  skipChoice?: MoveSkipChoice | null;
   remainingSeconds?: number;
   pokemonName: string;
   newMoveId?: number;

@@ -21,6 +21,7 @@ export function DeferredMoveLearning({
   locale: LeagueLocale;
 }) {
   const [chosen, setChosen] = useState<number | null>(null);
+  const [askingSkip, setAskingSkip] = useState(false);
   const player = session.store.getCurrentLocalPlayer();
   const learning = player.deferredMoveLearnings?.[0];
   if (!learning) return null;
@@ -29,8 +30,12 @@ export function DeferredMoveLearning({
     ...player.pokemonBox,
   ].find(p => getPokemonIdentityKey(p) === learning.pokemonKey);
   const copy = getPokeLoungeCopy(locale);
-  const resolve = (index: number | null) => {
+  const closeConfirmation = () => {
     setChosen(null);
+    setAskingSkip(false);
+  };
+  const resolve = (index: number | null) => {
+    closeConfirmation();
     session.store.resolveDeferredMoveLearning(learning, index);
   };
   return (
@@ -49,6 +54,7 @@ export function DeferredMoveLearning({
           newMoveName: localizeMoveName(learning.move.name, locale),
           newMoveMaxPp: learning.move.maxPp,
           confirmationIndex: chosen,
+          skipChoice: askingSkip ? "keep" : null,
         }}
         moves={(pokemon?.moves ?? []).map((move, index) => ({
           ...move,
@@ -57,8 +63,9 @@ export function DeferredMoveLearning({
         }))}
         onSelect={setChosen}
         onConfirm={() => resolve(chosen)}
-        onCancel={() => setChosen(null)}
-        onSkip={() => resolve(null)}
+        onCancel={closeConfirmation}
+        onSkip={() => setAskingSkip(true)}
+        onConfirmSkip={() => resolve(null)}
       />
     </MobileTaskScreen>
   );
