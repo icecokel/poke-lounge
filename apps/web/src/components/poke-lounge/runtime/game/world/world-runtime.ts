@@ -7,7 +7,7 @@ import {
   shouldSnapRemotePlayer,
   type RemotePlayerMotion,
 } from "../scenes/world-scene-motion";
-import { FIELD_MAP } from "./field-map";
+import { FIELD_MAP, playerFeet } from "./field-map";
 import type { WorldActorFrame, WorldFrameStore } from "./world-frame-store";
 import type { WorldMapModel } from "./world-map-model";
 import { moveWorldPlayer, resolveWorldCamera, type WorldPosition } from "./world-runtime-motion";
@@ -26,6 +26,7 @@ export interface WorldMovementInput {
 }
 
 export interface WorldRuntimeUpdateResult {
+  /** Tiles crossed by the feet, while position remains the sprite center. */
   completedTileSteps: readonly CompletedTileStep[];
   facing: PlayerFacing;
   moved: boolean;
@@ -48,7 +49,7 @@ export class WorldRuntime {
   private localAnimationStartedAtMs = 0;
   private position: WorldPosition = { ...FIELD_MAP.fallbackSpawn };
   private readonly remotePlayers = new Map<string, RuntimeRemotePlayer>();
-  private stepTracker: TileStepTracker = createTileStepTracker(this.position);
+  private stepTracker: TileStepTracker = createTileStepTracker(playerFeet(this.position));
   private walking = false;
 
   constructor(
@@ -72,7 +73,7 @@ export class WorldRuntime {
     this.walking = false;
     this.frameName = FIELD_MAP.player.frameNames[facing];
     this.localAnimationStartedAtMs = nowMs;
-    this.stepTracker = createTileStepTracker(position, this.model.tileWidth);
+    this.stepTracker = createTileStepTracker(playerFeet(position), this.model.tileWidth);
     this.camera = { ...resolveWorldCamera(position, viewport, this.model), ...viewport };
     this.initialized = true;
     this.publish();
@@ -115,7 +116,7 @@ export class WorldRuntime {
       nowMs - this.localAnimationStartedAtMs,
     );
     const completedTileSteps = moved
-      ? consumeCompletedTileSteps(this.stepTracker, nextPosition)
+      ? consumeCompletedTileSteps(this.stepTracker, playerFeet(nextPosition))
       : [];
     const targetCamera = resolveWorldCamera(nextPosition, viewport, this.model);
     this.camera = {
@@ -143,7 +144,7 @@ export class WorldRuntime {
     if (position.facing) this.facing = position.facing;
     this.walking = false;
     this.frameName = FIELD_MAP.player.frameNames[this.facing];
-    this.stepTracker = createTileStepTracker(this.position, this.model.tileWidth);
+    this.stepTracker = createTileStepTracker(playerFeet(this.position), this.model.tileWidth);
     this.camera = { ...resolveWorldCamera(this.position, viewport, this.model), ...viewport };
     this.publish();
   }

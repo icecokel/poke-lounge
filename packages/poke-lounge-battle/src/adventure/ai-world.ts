@@ -35,6 +35,8 @@ import {
   FIELD_MAP,
   NURSE_HEAL_DURATION_MS,
   NURSE_INTERACTION_DISTANCE,
+  PLAYER_FEET_OFFSET,
+  playerFeet,
   resolveFieldEncounterAreaId,
 } from "./world/field-map";
 import { LOCAL_PLAYER_SPEED, AI_REMOTE_PLAYER_INTERPOLATION_MS } from "./world/player-motion";
@@ -180,16 +182,13 @@ export function advanceAiAdventure(
   if (!state.path.length || (needsHeal && state.activity !== "recovering")) {
     const grass = getWalkableTallGrass(context.model);
     if (grass.length === 0) throw new Error("AI world has no tall grass");
-    const coordinate = grass[Math.min(grass.length - 1, Math.floor(random() * grass.length))];
-    const [x, y] = coordinate.split(",").map(Number);
-    const target = needsHeal
-      ? FIELD_MAP.recoverySpawn
-      : { x: (x + 0.5) * context.model.tileWidth, y: (y + 0.5) * context.model.tileHeight };
+    const huntingTarget = grass[Math.min(grass.length - 1, Math.floor(random() * grass.length))]!;
+    const target = needsHeal ? FIELD_MAP.recoverySpawn : huntingTarget;
     state.path = findAiPath(state.position, target, context.model);
   }
   state.activity = needsHeal ? "recovering" : "moving";
   let distance = (LOCAL_PLAYER_SPEED * elapsedMs) / 1000;
-  const tracker = createTileStepTracker(state.position, context.model.tileWidth);
+  const tracker = createTileStepTracker(playerFeet(state.position), context.model.tileWidth);
   while (distance > 0 && state.path.length) {
     const target = state.path[0];
     const dx = target.x - state.position.x,
@@ -214,7 +213,7 @@ export function advanceAiAdventure(
       Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "front" : "back";
     state.position = next;
     distance -= step;
-    for (const completedStep of consumeCompletedTileSteps(tracker, next)) {
+    for (const completedStep of consumeCompletedTileSteps(tracker, playerFeet(next))) {
       if (
         !context.model.tallGrassCoordinates.has(`${completedStep.to.x},${completedStep.to.y}`) ||
         !state.party.some(slot => slot.pokemon && slot.pokemon.currentHp > 0)
@@ -223,7 +222,10 @@ export function advanceAiAdventure(
       const config = selectWildEncounterConfig(
         context.encounterData,
         FIELD_MAP.key,
-        resolveFieldEncounterAreaId(next),
+        resolveFieldEncounterAreaId({
+          x: (completedStep.to.x + 0.5) * context.model.tileWidth,
+          y: (completedStep.to.y + 0.5) * context.model.tileHeight,
+        }),
         context.pokemonData,
       );
       if (!config) throw new Error("AI encounter table is missing");
@@ -398,22 +400,22 @@ function advanceWildBattle(
   state.readyAtMs = nowMs + getMessageQueueDisplayMs(battle) + profile.wildActionDelayMs;
 }
 
-const walkableTallGrassByModel = new WeakMap<WorldMapModel, readonly string[]>();
+const walkableTallGrassByModel = new WeakMap<WorldMapModel, readonly WorldPosition[]>();
 
-/** The map model is immutable, so its collision-free grass tiles are derived once. */
-function getWalkableTallGrass(model: WorldMapModel): readonly string[] {
-  let grass = walkableTallGrassByModel.get(model);
-  if (!grass) {
-    grass = [...model.tallGrassCoordinates].filter(coordinate => {
+/** AI paths use tile centers. Pick a walkable center whose feet land in the desired grass tile. */
+function getWalkableTallGrass(model: WorldMapModel): readonly WorldPosition[] {
+  let targets = walkableTallGrassByModel.get(model);
+  if (!targets) {
+    const { tileWidth, tileHeight } = model;
+    const feetRows = Math.floor((tileHeight / 2 + PLAYER_FEET_OFFSET) / tileHeight);
+    targets = [...model.tallGrassCoordinates].flatMap(coordinate => {
       const [x, y] = coordinate.split(",").map(Number);
-      return !worldPlayerCollides(
-        { x: (x + 0.5) * model.tileWidth, y: (y + 0.5) * model.tileHeight },
-        model,
-      );
+      const target = { x: (x + 0.5) * tileWidth, y: (y - feetRows + 0.5) * tileHeight };
+      return worldPlayerCollides(target, model) ? [] : [target];
     });
-    walkableTallGrassByModel.set(model, grass);
+    walkableTallGrassByModel.set(model, targets);
   }
-  return grass;
+  return targets;
 }
 
 export function aiCompetitiveParty(state: AiAdventureState): NormalizedCompetitiveParty | null {

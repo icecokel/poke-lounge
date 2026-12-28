@@ -128,6 +128,13 @@ export const FIELD_MAP = {
   maxPlayers: 8,
 } as const;
 
+// Movement, collision and saves use the sprite center. Grass uses the point between the feet.
+export const PLAYER_FEET_OFFSET = FIELD_MAP.player.displaySize.height / 2;
+
+export function playerFeet(position: { x: number; y: number }) {
+  return { x: position.x, y: position.y + PLAYER_FEET_OFFSET };
+}
+
 export function resolveFieldEncounterAreaId(
   position: { x: number; y: number },
   areas: ReadonlyArray<{
