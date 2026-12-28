@@ -230,6 +230,7 @@ export function createJudgedBattleController({
       healing: member.currentHp! > displayedHp[side],
       maxHp: member.maxHp!,
       level: member.level,
+      gender: member.gender,
       name: member.name,
       displayName:
         side === 0
@@ -335,6 +336,7 @@ export function createJudgedBattleController({
           : [],
       party: progress.frame.parties[0].members.map(member => ({
         slotIndex: member.slotIndex,
+        gender: member.gender,
         name: member.name,
         level: member.level,
         currentHp: member.currentHp!,

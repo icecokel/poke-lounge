@@ -932,6 +932,7 @@ export class BattleController {
       party: this.getBattlePartySlotViews().map(function mapItem(slot) {
         return {
           slotIndex: slot.slotIndex,
+          gender: slot.pokemon?.gender,
           name: slot.pokemon?.name ?? "-",
           level: slot.pokemon?.level ?? 0,
           currentHp: slot.pokemon?.currentHp ?? 0,
@@ -1045,6 +1046,7 @@ export class BattleController {
         displayedHp: this.effects.getDisplayedHp("opponent"),
         level: visibleOpponent.level,
         maxHp: visibleOpponent.maxHp,
+        gender: visibleOpponent.gender,
         name: visibleOpponent.name,
         sprite: this.createBattleSpritePresentation({
           alpha: entranceAlpha * opponentHit.alpha * captureOpponent.alpha,
@@ -1077,6 +1079,7 @@ export class BattleController {
         displayedHp: this.effects.getDisplayedHp("player"),
         level: visiblePlayer.level,
         maxHp: visiblePlayer.maxHp,
+        gender: visiblePlayer.gender,
         name: visiblePlayer.name,
         sprite: this.createBattleSpritePresentation({
           alpha: entranceAlpha * playerHit.alpha,

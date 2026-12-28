@@ -1,3 +1,4 @@
+import type { PokemonGender } from "@poke-lounge/battle/adventure/battle/pokemon-gender";
 import type { ShortcutGuideInputMode } from "../ui/shortcut-guide";
 import type { MobileBattleUiAction, MobileBattleUiState } from "../ui/mobile-battle-ui";
 import type { BattleKind, BattlePhase, BattlePokemonStatus, BattleSpriteRef } from "./battle-types";
@@ -17,6 +18,7 @@ export interface BattleSpritePresentation {
 }
 
 export interface BattleCombatantPresentation {
+  gender?: PokemonGender;
   experience?: import("./battle-experience").BattleExperienceProgress;
   /** Set once the Pokémon starts to faint; it stays set until another one takes the field. */
   faint?: import("./faint-presentation").BattleFaintFrame | null;

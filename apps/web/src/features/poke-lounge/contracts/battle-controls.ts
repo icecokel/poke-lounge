@@ -1,3 +1,4 @@
+import type { PokemonGender } from "@poke-lounge/battle/adventure/battle/pokemon-gender";
 import type {
   MoveLearningSummary,
   MoveSkipChoice,
@@ -41,6 +42,7 @@ export interface MobileBattleMoveOption {
 }
 
 export interface MobileBattlePartyOption {
+  gender?: PokemonGender;
   slotIndex: number;
   name: string;
   level: number;

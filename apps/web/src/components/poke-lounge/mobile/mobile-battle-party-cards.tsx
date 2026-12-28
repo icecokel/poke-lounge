@@ -1,4 +1,5 @@
 "use client";
+import { PokemonName } from "@/components/poke-lounge/ui/pokemon-name";
 import type { ReactNode } from "react";
 import type { MobileBattlePartyOption } from "@/features/poke-lounge/contracts/battle-controls";
 import type { PokeLoungeCopy } from "../poke-lounge-copy";
@@ -60,7 +61,9 @@ export function MobileBattlePartyCard({
     >
       <MobilePokemonThumbnail sprite={pokemon.sprite} className={styles.thumbnail} />
       <span className={styles.name}>
-        <strong>{pokemon.name}</strong>
+        <strong>
+          <PokemonName pokemon={pokemon} locale={copy.locale} />
+        </strong>
         <small>Lv.{pokemon.level}</small>
       </span>
       {health ? (

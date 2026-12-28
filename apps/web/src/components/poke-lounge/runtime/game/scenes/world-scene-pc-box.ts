@@ -80,6 +80,7 @@ export class WorldScenePcBox {
       currentHp: pokemon.currentHp ?? null,
       level: pokemon.level,
       maxHp: pokemon.maxHp ?? null,
+      gender: pokemon.gender,
       name: pokemon.name,
       selected: this.currentFocus === "box" && this.boxChosen && boxIndex === this.boxIndex,
       status: pokemon.status ?? null,

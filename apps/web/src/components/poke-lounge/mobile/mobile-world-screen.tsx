@@ -1,5 +1,6 @@
 "use client";
 
+import { PokemonName } from "@/components/poke-lounge/ui/pokemon-name";
 import type { ReactNode } from "react";
 import type { PokeLoungeCopy } from "../poke-lounge-copy";
 import type { GameStateStore } from "../runtime/game/state/game-state-store";
@@ -143,7 +144,9 @@ export function MobilePcPanel({
           <>
             <MobilePokemonThumbnail sprite={selected.sprite} />
             <div>
-              <strong>{selected.name}</strong>
+              <strong>
+                <PokemonName pokemon={selected} locale={copy.locale} />
+              </strong>
               <p>
                 Lv.{selected.level} · HP {formatMobileHp(selected.currentHp, selected.maxHp, null)}
               </p>
@@ -189,7 +192,11 @@ export function MobilePcPanel({
                 <MobilePokemonThumbnail sprite={pokemon.sprite} />
               )}
               <strong>
-                {pokemon.isEmpty ? copy.partySlotLabel(pokemon.slotIndex + 1) : pokemon.name}
+                {pokemon.isEmpty ? (
+                  copy.partySlotLabel(pokemon.slotIndex + 1)
+                ) : (
+                  <PokemonName pokemon={pokemon} locale={copy.locale} />
+                )}
               </strong>
               <small>{pokemon.isEmpty ? copy.partySlotEmpty : `Lv.${pokemon.level}`}</small>
             </button>
@@ -213,7 +220,9 @@ export function MobilePcPanel({
                 {String(pokemon.boxIndex + 1).padStart(2, "0")}
               </span>
               <MobilePokemonThumbnail sprite={pokemon.sprite} />
-              <strong>{pokemon.name}</strong>
+              <strong>
+                <PokemonName pokemon={pokemon} locale={copy.locale} />
+              </strong>
               <small>Lv.{pokemon.level}</small>
             </button>
           ))

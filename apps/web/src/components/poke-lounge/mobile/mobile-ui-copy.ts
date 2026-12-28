@@ -2,6 +2,8 @@ import { resolvePokeLoungeLocale } from "../poke-lounge-copy";
 
 const COPY = {
   "ko-KR": {
+    male: "수컷",
+    female: "암컷",
     skipMessage: "메시지 넘기기",
     bagCommand: "몬스터볼",
     pcLabel: "PC",
@@ -33,6 +35,8 @@ const COPY = {
       "파티 카드는 선두 포켓몬을 바꾸는 메뉴입니다. 선두는 이미 선택되어 있습니다. 별도의 상세 화면은 제공하지 않습니다.",
   },
   "en-US": {
+    male: "Male",
+    female: "Female",
     skipMessage: "Skip message",
     bagCommand: "Poké Ball",
     pcLabel: "PC",
@@ -64,6 +68,8 @@ const COPY = {
       "Choose a party card to change the lead Pokémon. The lead is already selected. A separate details screen is not available.",
   },
   "ja-JP": {
+    male: "オス",
+    female: "メス",
     skipMessage: "メッセージを進める",
     bagCommand: "モンスターボール",
     pcLabel: "PC",

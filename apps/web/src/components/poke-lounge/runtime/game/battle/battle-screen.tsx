@@ -1,5 +1,6 @@
 "use client";
 
+import { PokemonName, pokemonNameLabel } from "@/components/poke-lounge/ui/pokemon-name";
 import {
   canChooseBattleCommand,
   isUnavailableInServerBattle,
@@ -478,10 +479,13 @@ export function BattleHpPanel({
           transform: `translateX(${side === "player" ? panelExit * 110 : panelExit * -23}%)`,
         }),
       }}
-      aria-label={`${combatant.name} HP ${Math.round(combatant.displayedHp)}/${combatant.maxHp}`}
+      aria-label={`${pokemonNameLabel(combatant, copy.locale)} HP ${Math.round(combatant.displayedHp)}/${combatant.maxHp}`}
     >
-      <strong className={separateStatus ? "col-[1/-1]" : undefined}>
-        {combatant.name} <small>Lv.{combatant.level}</small>
+      <strong
+        className={`flex min-w-0 items-baseline gap-[0.25em] ${separateStatus ? "col-[1/-1]" : ""}`}
+      >
+        <PokemonName pokemon={combatant} locale={copy.locale} />{" "}
+        <small className="shrink-0">Lv.{combatant.level}</small>
       </strong>
       {status && !separateStatus ? (
         <span style={{ color: status.color }}>{copy.game.statusLabel[combatant.status]}</span>
@@ -490,7 +494,7 @@ export function BattleHpPanel({
         <HealthBar
           className="m-0 h-[max(5px,1cqw)] min-w-0 flex-1"
           value={hpRatio(hp, combatant.maxHp)}
-          aria-label={`${combatant.name} HP`}
+          aria-label={`${pokemonNameLabel(combatant, copy.locale)} HP`}
         />
         <span
           className="shrink-0 text-[0.8em] font-extrabold whitespace-nowrap tabular-nums"
@@ -835,7 +839,13 @@ export function BattlePartyPanel({
                   }}
                 />
               ) : null}
-              <strong>{pokemon.isEmpty ? `- ${copy.game.emptySlot}` : pokemon.name}</strong>
+              <strong>
+                {pokemon.isEmpty ? (
+                  `- ${copy.game.emptySlot}`
+                ) : (
+                  <PokemonName pokemon={pokemon} locale={copy.locale} />
+                )}
+              </strong>
               {!pokemon.isEmpty ? (
                 <small>
                   {pokemon.isFainted ? (
