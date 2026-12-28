@@ -2,7 +2,11 @@ import {
   FIELD_ACTOR_TIE,
   fieldActorDepth,
 } from "@/components/poke-lounge/runtime/game/world/field-layers";
-import { FIELD_MAP } from "@/components/poke-lounge/runtime/game/world/field-map";
+import {
+  FIELD_MAP,
+  PLAYER_FEET_OFFSET,
+  playerFeet,
+} from "@/components/poke-lounge/runtime/game/world/field-map";
 import { pixelToTile } from "@/components/poke-lounge/runtime/game/world/tile-steps";
 import type { WorldFrameStore } from "@/components/poke-lounge/runtime/game/world/world-frame-store";
 import type { WorldMapModel } from "@/components/poke-lounge/runtime/game/world/world-map-model";
@@ -10,7 +14,10 @@ import {
   worldPlayerCollides,
   type WorldPosition,
 } from "@/components/poke-lounge/runtime/game/world/world-runtime-motion";
-import { WORLD_GRASS_STEP_ASSET } from "@/components/poke-lounge/runtime/game/world/world-tile-motion";
+import {
+  getGrassStepClipPath,
+  WORLD_GRASS_STEP_ASSET,
+} from "@/components/poke-lounge/runtime/game/world/world-tile-motion";
 import type { WorldUiStore } from "@/components/poke-lounge/runtime/game/world/world-ui-store";
 import type { GameStateStore } from "@/features/poke-lounge/contracts/game-state";
 import grassEffect from "../../../../public/assets/poke-lounge/world/original-rice/step.json";
@@ -21,7 +28,6 @@ const FIRST_FRAME = { back: 0, front: 2, left: 4, right: 6 };
 // One tile behind the trainer for each facing ("back" faces north, so behind is south).
 const BEHIND_TILE = { back: [0, 1], front: [0, -1], left: [1, 0], right: [-1, 0] } as const;
 const WALK_FRAME_DISTANCE = 12;
-const PLAYER_FEET_OFFSET = FIELD_MAP.player.displaySize.height / 2;
 // The trainer's 32px art is drawn at the field display size; the follower uses the same scale so
 // the two read as one set, as they do in the source game.
 const FOLLOWER_SCALE = FIELD_MAP.player.displaySize.width / 32;
@@ -29,23 +35,15 @@ const [GRASS_WIDTH, GRASS_HEIGHT] = grassEffect.projectSize as [number, number];
 const [GRASS_X, GRASS_Y] = grassEffect.playerOriginOffset as [number, number];
 
 function paintGrass(grass: HTMLElement, position: WorldPosition, model: WorldMapModel) {
-  const tile = pixelToTile(position, model.tileWidth);
-  const { x, y } = tile;
-  const { tallGrassCoordinates: coordinates, tileWidth, tileHeight } = model;
-  grass.hidden = !coordinates.has(`${x},${y}`);
+  const tile = pixelToTile(playerFeet(position), model.tileWidth);
+  grass.hidden = !model.tallGrassCoordinates.has(`${tile.x},${tile.y}`);
   if (grass.hidden) return;
-
-  const left = position.x + GRASS_X;
-  const top = position.y + GRASS_Y;
-  // Use the same exposed-edge inset as the trainer's foreground grass.
-  const clipLeft = coordinates.has(`${x - 1},${y}`) ? 0 : Math.max(0, x * tileWidth + 2 - left);
-  const clipRight = coordinates.has(`${x + 1},${y}`)
-    ? 0
-    : Math.max(0, left + GRASS_WIDTH - (x + 1) * tileWidth + 2);
-  const clipBottom = coordinates.has(`${x},${y + 1}`)
-    ? 0
-    : Math.max(0, top + GRASS_HEIGHT - (y + 1) * tileHeight + 2);
-  grass.style.clipPath = `inset(${grassEffect.foregroundTop}px ${clipRight}px ${clipBottom}px ${clipLeft}px)`;
+  grass.style.clipPath = getGrassStepClipPath(
+    tile,
+    model,
+    position.x + GRASS_X,
+    position.y + GRASS_Y,
+  );
 }
 
 export function mountLeadFollower({

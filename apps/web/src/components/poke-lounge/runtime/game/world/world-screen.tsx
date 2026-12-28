@@ -16,7 +16,7 @@ import {
   fieldActorDepth,
   fieldCanopyDepth,
 } from "./field-layers";
-import { FIELD_MAP } from "./field-map";
+import { FIELD_MAP, PLAYER_FEET_OFFSET, playerFeet } from "./field-map";
 import { pixelToTile } from "./tile-steps";
 import type { PokeLoungeRuntimeAssets } from "../assets/poke-lounge-runtime-assets";
 import {
@@ -39,6 +39,7 @@ import {
 import { WorldUiLayer } from "./world-ui";
 import type { WorldUiStore } from "./world-ui-store";
 import {
+  getGrassStepClipPath,
   getWorldGrassSource,
   WORLD_GRASS_STEP_ASSET,
   WORLD_GRASS_TILES_ASSET,
@@ -454,7 +455,7 @@ function updateGrassStepStyle(
   model: WorldMapModel,
 ) {
   if (!node) return;
-  const tile = pixelToTile(player, model.tileWidth);
+  const tile = pixelToTile(playerFeet(player), model.tileWidth);
   const tileKey = `${tile.x},${tile.y}`;
   const initial = !grassStepStates.has(node);
   const state = grassStepStates.get(node) ?? { tileKey: "", animation: undefined };
@@ -476,18 +477,7 @@ function updateGrassStepStyle(
   // Anchor foreground grass to the feet so tile boundaries never cover the actor's face.
   const left = player.x + grassEffect.playerOriginOffset[0];
   const top = player.y + grassEffect.playerOriginOffset[1];
-  const coordinates = model.tallGrassCoordinates;
-  // Keep footstep foliage inside exposed tile edges so it cannot follow the actor onto the path.
-  const clipLeft = coordinates.has(`${tile.x - 1},${tile.y}`)
-    ? 0
-    : Math.max(0, tile.x * model.tileWidth + 2 - left);
-  const clipRight = coordinates.has(`${tile.x + 1},${tile.y}`)
-    ? 0
-    : Math.max(0, left + grassEffect.projectSize[0] - (tile.x + 1) * model.tileWidth + 2);
-  const clipBottom = coordinates.has(`${tile.x},${tile.y + 1}`)
-    ? 0
-    : Math.max(0, top + grassEffect.projectSize[1] - (tile.y + 1) * model.tileHeight + 2);
-  node.style.clipPath = `inset(${grassEffect.foregroundTop}px ${clipRight}px ${clipBottom}px ${clipLeft}px)`;
+  node.style.clipPath = getGrassStepClipPath(tile, model, left, top);
   node.style.transform = `translate3d(${left}px, ${top}px, 0)`;
 }
 
@@ -630,7 +620,7 @@ function updatePlayerStyle(
   const source =
     atlas.frames.get(frame.frameName) ?? atlas.frames.get(FIELD_MAP.player.frameNames.front);
   if (!source) return;
-  const depth = String(fieldActorDepth(frame.y + FIELD_MAP.player.displaySize.height / 2, tie));
+  const depth = String(fieldActorDepth(frame.y + PLAYER_FEET_OFFSET, tie));
   if (node.style.zIndex !== depth) node.style.zIndex = depth;
   const scaleX = FIELD_MAP.player.displaySize.width / source.width;
   const scaleY = FIELD_MAP.player.displaySize.height / source.height;

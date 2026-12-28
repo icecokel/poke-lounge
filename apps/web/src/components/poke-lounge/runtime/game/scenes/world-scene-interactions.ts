@@ -39,6 +39,7 @@ import { createShortcutGuideTitle, type ShortcutGuideInputMode } from "../ui/sho
 import {
   FIELD_MAP,
   NURSE_INTERACTION_DISTANCE,
+  playerFeet,
   resolveFieldEncounterAreaId,
 } from "../world/field-map";
 import type { WorldUiStore } from "../world/world-ui-store";
@@ -562,7 +563,7 @@ class DefaultWorldSceneInteractions implements WorldSceneInteractionsController 
       this.dependencies.worldUiStore.publishPresentation({ areaAnnouncement: null });
     }
 
-    const areaId = resolveFieldEncounterAreaId(playerPosition);
+    const areaId = resolveFieldEncounterAreaId(playerFeet(playerPosition));
 
     if (areaId !== this.lastEncounterAreaId) {
       this.lastEncounterAreaId = areaId;

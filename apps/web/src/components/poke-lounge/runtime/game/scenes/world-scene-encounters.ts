@@ -7,7 +7,7 @@ import {
   type GameStateStore,
   type LocalPlayerState,
 } from "../state/game-state-store";
-import { FIELD_MAP, resolveFieldEncounterAreaId } from "../world/field-map";
+import { FIELD_MAP, playerFeet, resolveFieldEncounterAreaId } from "../world/field-map";
 import {
   FISHING_BITE_MESSAGE,
   FISHING_BITE_MESSAGE_MS,
@@ -90,7 +90,7 @@ class DefaultWorldSceneEncounters implements WorldSceneEncounterController {
   initialize(position: { x: number; y: number }): void {
     this.stopFishing();
     this.lifecycleGeneration += 1;
-    this.stepTracker = createTileStepTracker(position);
+    this.stepTracker = createTileStepTracker(playerFeet(position));
     this.encounterLocked = false;
     this.battleIntroPlaying = false;
     this.wildEncounterConfigCache.clear();
@@ -103,7 +103,9 @@ class DefaultWorldSceneEncounters implements WorldSceneEncounterController {
       return;
     }
 
-    const steps = completedSteps ?? consumeCompletedTileSteps(this.stepTracker, position);
+    const feet = playerFeet(position);
+    const steps = completedSteps ?? consumeCompletedTileSteps(this.stepTracker, feet);
+    if (completedSteps) this.stepTracker.currentPosition = feet;
 
     if (!hasBattleCapablePartyPokemon(this.dependencies.gameStateStore.getCurrentLocalPlayer())) {
       return;
