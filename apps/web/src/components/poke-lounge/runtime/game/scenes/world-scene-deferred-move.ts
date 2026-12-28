@@ -2,15 +2,17 @@ import type { DeferredMoveLearning } from "@/features/poke-lounge/contracts/game
 import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/player-helpers";
 import { playBattleCancelSound, playBattleConfirmSound } from "../battle/battle-audio";
 import { FIELD_EXPLORATION_STATUS } from "../i18n/scene-texts";
-import { consumeDirectionPress } from "../input/direction-input";
-import { consumeVirtualGamepadPress } from "../input/virtual-gamepad";
+import { consumeDirectionPress, consumeDirectionPresses } from "../input/direction-input";
+import { consumeVirtualGamepadPress, resetVirtualGamepad } from "../input/virtual-gamepad";
 import type { RuntimeKeyboard } from "../runtime-input";
 import type { GameStateStore, PlayerPokemon } from "../state/game-state-store";
 import type { MobileWorldMoveReplacementState } from "../ui/mobile-world-ui";
 import {
   createMoveReplacementConfirmation,
+  getMoveSkipChoice,
   isMoveReplacementConfirmationCurrent,
   type MoveReplacementConfirmation,
+  type MoveSkipChoice,
 } from "../ui/move-learning-model";
 import { dispatchPokeLoungeAccessibleStatus } from "../ui/poke-lounge-ui-events";
 
@@ -33,6 +35,7 @@ export class WorldSceneDeferredMove {
   private slotIndex = 0;
   private replaceIndex = 0;
   private confirmation: MoveReplacementConfirmation | null = null;
+  private skipChoice: MoveSkipChoice | null = null;
 
   constructor(private readonly dependencies: WorldSceneDeferredMoveDependencies) {}
 
@@ -57,6 +60,7 @@ export class WorldSceneDeferredMove {
         selected: index === this.replaceIndex,
       })),
       confirmationIndex: this.confirmation?.index ?? null,
+      skipChoice: this.skipChoice,
       newMovePp: newMove.pp,
       newMoveMaxPp: newMove.maxPp,
       newMoveId: newMove.id,
@@ -100,6 +104,7 @@ export class WorldSceneDeferredMove {
     this.pokemon = slot.pokemon;
     this.replaceIndex = 0;
     this.confirmation = null;
+    this.skipChoice = null;
     this.dependencies.publish();
     return true;
   }
@@ -110,12 +115,13 @@ export class WorldSceneDeferredMove {
     this.pokemon = null;
     this.replaceIndex = 0;
     this.confirmation = null;
+    this.skipChoice = null;
     dispatchPokeLoungeAccessibleStatus(document, FIELD_EXPLORATION_STATUS);
     this.dependencies.publish();
   }
 
   selectMove(index: number): void {
-    if (!this.learning || this.confirmation) return;
+    if (!this.learning || this.confirmation || this.skipChoice) return;
     if (!Number.isInteger(index) || !this.pokemon?.moves?.[index]) return;
     this.replaceIndex = index;
     this.confirmReplacement();
@@ -137,19 +143,40 @@ export class WorldSceneDeferredMove {
     this.skip();
   }
 
-  /** Leaves the open confirmation first; without one the move is given up. */
+  /** Leaves the open confirmation first; without one it asks whether to give the move up. */
   skip(): void {
-    if (this.confirmation) {
+    if (this.confirmation || this.skipChoice) {
       this.confirmation = null;
+      this.skipChoice = null;
       this.dependencies.publish();
       return;
     }
 
+    this.skipChoice = "keep";
+    this.dependencies.keyboard.clearPresses();
+    resetVirtualGamepad();
+    this.dependencies.publish();
+  }
+
+  confirmSkip(): void {
+    if (!this.skipChoice) return;
+    playBattleConfirmSound();
     this.complete(null);
   }
 
   handleKeyboardInput(): void {
     const { keyboard } = this.dependencies;
+    if (this.skipChoice) {
+      const previousChoice = this.skipChoice;
+      consumeDirectionPresses(keyboard, direction => {
+        this.skipChoice = getMoveSkipChoice(direction);
+      });
+      // The new answer is shown for a frame before it can be confirmed.
+      if (this.skipChoice !== previousChoice) {
+        this.dependencies.publish();
+        return;
+      }
+    }
     if (consumeDirectionPress(keyboard, "up")) {
       this.moveSelection(-1);
       return;
@@ -160,7 +187,9 @@ export class WorldSceneDeferredMove {
     }
     if (consumeVirtualGamepadPress("confirm") || this.dependencies.consumeKeyboardConfirm()) {
       playBattleConfirmSound();
-      this.confirmReplacement();
+      if (this.skipChoice === "give-up") this.complete(null);
+      else if (this.skipChoice === "keep") this.skip();
+      else this.confirmReplacement();
       return;
     }
     if (consumeVirtualGamepadPress("back") || keyboard.consume("KeyI", "Escape", "Backspace")) {

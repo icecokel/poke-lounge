@@ -1,4 +1,10 @@
-import type { MoveReplacementConfirmation } from "../../contracts/move-learning";
+import type { MoveReplacementConfirmation, MoveSkipChoice } from "../../contracts/move-learning";
+
+/** The panel shows "keep" on the left and "give-up" on the right. */
+export function getMoveSkipChoice(direction: "left" | "right" | "up" | "down"): MoveSkipChoice {
+  return direction === "left" || direction === "up" ? "keep" : "give-up";
+}
+
 export function createMoveReplacementConfirmation(
   moves: ReadonlyArray<{ id: number }>,
   newMove: { id: number } | null | undefined,

@@ -779,6 +779,9 @@ export function BattleMoveReplacementPanel({
         onSkip={function skipMove() {
           onAction({ type: "go-back" });
         }}
+        onConfirmSkip={function giveUpMove() {
+          onAction({ type: "confirm-move-skip" });
+        }}
       />
     </div>
   );

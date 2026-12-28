@@ -228,6 +228,7 @@ export function MobileBattleDeck({
           onConfirm={() => onAction({ type: "confirm-move-replacement" })}
           onCancel={() => onAction({ type: "go-back" })}
           onSkip={() => onAction({ type: "go-back" })}
+          onConfirmSkip={() => onAction({ type: "confirm-move-skip" })}
         />
       </MobileTaskScreen>
     );

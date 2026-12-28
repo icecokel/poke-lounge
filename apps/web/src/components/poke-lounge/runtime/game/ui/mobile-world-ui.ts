@@ -63,6 +63,7 @@ export type MobileWorldUiAction =
   | { type: "back" }
   | { type: "select-deferred-move"; index: number }
   | { type: "skip-deferred-move" }
+  | { type: "confirm-deferred-move-skip" }
   | { type: "confirm-deferred-move" }
   | { type: "select-pc-focus"; focus: "party" | "box" }
   | { type: "select-pc-party"; slotIndex: number }
