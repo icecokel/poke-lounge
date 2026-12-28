@@ -1,4 +1,7 @@
-import type { MoveLearningSummary } from "@/features/poke-lounge/contracts/move-learning";
+import type {
+  MoveLearningSummary,
+  MoveSkipChoice,
+} from "@/features/poke-lounge/contracts/move-learning";
 import type {
   BattleCommand,
   BattlePhase,
@@ -79,6 +82,7 @@ export interface BattleControls {
   moveReplacement: {
     remainingSeconds?: number;
     confirmationIndex?: number | null;
+    skipChoice?: MoveSkipChoice | null;
     pokemonName: string;
     newMoveId?: number;
     newMoveName: string;
@@ -96,7 +100,8 @@ export type BattleUiAction =
   | { type: "select-move"; index: number }
   | { type: "select-party"; index: number }
   | { type: "select-move-replacement"; index: number }
-  | { type: "confirm-move-replacement" };
+  | { type: "confirm-move-replacement" }
+  | { type: "confirm-move-skip" };
 
 export type {
   BattleDeckPhase as MobileBattleDeckPhase,

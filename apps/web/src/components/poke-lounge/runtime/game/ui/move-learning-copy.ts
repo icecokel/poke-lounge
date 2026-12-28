@@ -1,3 +1,4 @@
+import { withObjectParticle } from "@poke-lounge/battle/battle-message-text";
 import { resolvePokeLoungeLocale } from "../../../poke-lounge-copy";
 const COPY = {
   "ko-KR": {
@@ -8,6 +9,9 @@ const COPY = {
     chooseForget: "어떤 기술을 잊을까요?",
     chooseFirst: "잊을 기술 선택",
     confirm: (oldMove: string) => `${oldMove} 잊고 배우기`,
+    skipQuestion: "새로운 기술을 배우는 것을 포기하겠습니까?",
+    giveUp: (newMove: string) => `${withObjectParticle(newMove)} 포기한다!`,
+    keepLearning: (newMove: string) => `${withObjectParticle(newMove)} 포기하지 않는다`,
     learned: "기술 습득 완료!",
     next: "확인",
     question: function question(pokemon: string, oldMove: string, newMove: string) {
@@ -22,6 +26,9 @@ const COPY = {
     chooseForget: "Which move should be forgotten?",
     chooseFirst: "Choose a move",
     confirm: (oldMove: string) => `Forget ${oldMove} and learn`,
+    skipQuestion: "Should this Pokémon give up on learning this new move?",
+    giveUp: (newMove: string) => `Give up on ${newMove}!`,
+    keepLearning: (newMove: string) => `Don't give up on ${newMove}`,
     learned: "New move learned!",
     next: "Continue",
     question: function question(pokemon: string, oldMove: string, newMove: string) {
@@ -36,6 +43,9 @@ const COPY = {
     chooseForget: "どの技を忘れますか？",
     chooseFirst: "忘れる技を選択",
     confirm: (oldMove: string) => `${oldMove}を忘れて覚える`,
+    skipQuestion: "新しい技を覚えるのをあきらめますか？",
+    giveUp: (newMove: string) => `${newMove}をあきらめる！`,
+    keepLearning: (newMove: string) => `${newMove}をあきらめない`,
     learned: "技を覚えた！",
     next: "確認",
     question: function question(pokemon: string, oldMove: string, newMove: string) {

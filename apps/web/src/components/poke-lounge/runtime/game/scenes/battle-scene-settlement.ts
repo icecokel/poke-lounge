@@ -45,7 +45,7 @@ interface BattleSceneSettlementDependencies {
   assignState(nextState: BattleScreenState): void;
   getState(): BattleScreenState;
   isAuthoritative(): boolean;
-  isMoveChoiceTimed(): boolean;
+  needsWildPartySync(): boolean;
   planMoveLearning(state: BattleScreenState): PostBattleProgression | null;
   /** True when a decided wild battle must be saved before its messages finish. */
   savesResolvedWildBattles(): boolean;
@@ -106,7 +106,7 @@ export class BattleSceneSettlement {
     assignState(this.dependencies.applyMoveLearning(getState()));
     const settlement = this.settleWithoutLeaving(getState(), getState().returnToWorld!);
     assignState(settlement.state);
-    if (this.dependencies.isMoveChoiceTimed()) this.synchronizeWildMoveChoices();
+    if (this.dependencies.needsWildPartySync()) this.publishWildParty();
     // The battle ends before its result can be confirmed, so only the field can still tell.
     // A capture gives no experience, so no move choice keeps this battle open.
     if (settlement.boxedPokemon)
@@ -216,13 +216,19 @@ export class BattleSceneSettlement {
 
   synchronizeWildMoveChoices(): void {
     const state = this.dependencies.getState();
+    if (state.battleKind !== "wild" || !state.returnToWorld || this.savedWildSettlement) return;
+    // Gathering can settle the battle before a move is chosen. In that case the field resumes
+    // without settleOnReturn, even in a room that has no party publication method.
     if (
-      state.battleKind !== "wild" ||
-      !state.returnToWorld ||
+      !this.localResultSettled &&
       !this.dependencies.multiplayerRoom?.synchronizePartyForTournament
     )
       return;
     this.dependencies.assignState(this.settleWithoutLeaving(state, state.returnToWorld).state);
+    this.publishWildParty();
+  }
+
+  private publishWildParty(): void {
     void this.synchronizeParty()?.catch(() => {
       /* The room retains and retries the latest publication. */
     });

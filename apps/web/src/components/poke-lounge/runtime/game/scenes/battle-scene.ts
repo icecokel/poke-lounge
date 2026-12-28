@@ -146,7 +146,7 @@ import {
   hasPokeLoungeMobileFullscreenScene,
   usesPokeLoungeMobileShell,
 } from "../ui/mobile-ui-capability";
-import type { MoveLearningSummary } from "../ui/move-learning-model";
+import { getMoveSkipChoice, type MoveLearningSummary } from "../ui/move-learning-model";
 import { dispatchPokeLoungeAccessibleStatus } from "../ui/poke-lounge-ui-events";
 import type { ShortcutGuideInputMode } from "../ui/shortcut-guide";
 import { getTournamentGatheringContext } from "../world/tournament-gathering";
@@ -476,7 +476,7 @@ export class BattleController {
       },
       getState: () => this.state,
       isAuthoritative: () => Boolean(this.authoritative.projection),
-      isMoveChoiceTimed: () => this.moveLearning.isTimed(),
+      needsWildPartySync: () => this.moveLearning.needsWildPartySync,
       planMoveLearning: state => this.moveLearning.planLevelUpMoveLearning(state),
       savesResolvedWildBattles: () => Boolean(this.options.persistResolvedWildBattles),
     });
@@ -768,7 +768,7 @@ export class BattleController {
     if (
       action.type === "select-move-replacement" &&
       this.state.phase === "move-replace-select" &&
-      !this.moveLearning.confirmation &&
+      !this.moveLearning.isConfirming &&
       Number.isInteger(action.index) &&
       this.getMoveSelectionPokemon().moves[action.index]
     ) {
@@ -785,6 +785,12 @@ export class BattleController {
     ) {
       playBattleConfirmSound();
       this.moveLearning.confirmMoveReplacement();
+      return;
+    }
+
+    if (action.type === "confirm-move-skip" && this.moveLearning.skipChoice) {
+      playBattleConfirmSound();
+      this.moveLearning.skipMoveReplacement();
       return;
     }
     if (action.type === "select-party" && this.state.phase === "party-select") {
@@ -946,6 +952,7 @@ export class BattleController {
             newMoveId: pendingMoveLearning.newMove.id,
             newMoveName: pendingMoveLearning.newMove.name,
             confirmationIndex: this.moveLearning.confirmation?.index ?? null,
+            skipChoice: this.moveLearning.skipChoice,
             newMovePp: pendingMoveLearning.newMove.pp,
             newMoveMaxPp: pendingMoveLearning.newMove.maxPp,
             newMoveType: pendingMoveLearning.newMove.type,
@@ -1290,7 +1297,10 @@ export class BattleController {
     }
 
     if (this.state.phase === "move-replace-select") {
-      this.moveLearning.confirmMoveReplacement();
+      const { skipChoice } = this.moveLearning;
+      if (skipChoice === "give-up") this.moveLearning.skipMoveReplacement();
+      else if (skipChoice === "keep") this.moveLearning.cancelConfirmation();
+      else this.moveLearning.confirmMoveReplacement();
     }
   }
 
@@ -1879,14 +1889,14 @@ export class BattleController {
     }
     const generation = this.sceneGeneration;
     const partySync =
-      !completedCompetitiveBattle && this.moveLearning.remainingSeconds !== null
+      !completedCompetitiveBattle && this.moveLearning.needsWildPartySync
         ? this.settlement.synchronizeParty()
         : null;
     if (partySync) {
       void partySync
         .then(() => {
           if (!this.isSceneLifecycleCurrent(generation)) return;
-          this.moveLearning.finishTimer();
+          this.moveLearning.cleanup();
           finish();
         })
         .catch(() => {
@@ -1918,7 +1928,7 @@ export class BattleController {
   }
   private canGoBack(): boolean {
     // Closing the local confirmation never skips a move or submits an action.
-    if (this.moveLearning.confirmation) return true;
+    if (this.moveLearning.isConfirming) return true;
     const { phase, messageQueue } = this.state;
     return (
       messageQueue.length === 0 &&
@@ -1931,12 +1941,12 @@ export class BattleController {
   private goBack(): void {
     if (!this.canGoBack()) return;
     playBattleCancelSound();
-    if (this.moveLearning.confirmation) {
+    if (this.moveLearning.isConfirming) {
       this.moveLearning.cancelConfirmation();
       return;
     }
     if (this.state.phase === "move-replace-select") {
-      this.moveLearning.skipMoveReplacement();
+      this.moveLearning.askMoveSkip();
       return;
     }
     this.setBattleState({ ...this.state, phase: "command" });
@@ -1971,6 +1981,12 @@ export class BattleController {
 
   private updateMoveSelection(): void {
     if (this.moveLearning.confirmation || this.state.messageQueue.length > 0) return;
+    if (this.moveLearning.skipChoice) {
+      consumeDirectionPresses(this.keyboard, direction =>
+        this.moveLearning.selectSkipChoice(getMoveSkipChoice(direction)),
+      );
+      return;
+    }
 
     consumeDirectionPresses(this.keyboard, direction => {
       if (this.state.phase === "move-select") this.selectAvailableMove(direction);

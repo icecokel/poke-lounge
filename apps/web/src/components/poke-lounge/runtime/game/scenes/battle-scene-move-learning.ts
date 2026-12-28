@@ -31,6 +31,7 @@ import {
   isMoveReplacementConfirmationCurrent,
   type MoveLearningSummary,
   type MoveReplacementConfirmation,
+  type MoveSkipChoice,
 } from "../ui/move-learning-model";
 import { dispatchPokeLoungeNotice } from "../ui/poke-lounge-ui-events";
 import type { BattleSceneSettlement } from "./battle-scene-settlement";
@@ -60,7 +61,9 @@ export class BattleSceneMoveLearning {
   private pendingMoveLearnings: PendingMoveLearning[] = [];
   private moveLearningEndsAtMs: number | null = null;
   private moveLearningRemainingSeconds: number | null = null;
+  private wildPartySyncPending = false;
   private moveReplacementConfirmation: MoveReplacementConfirmation | null = null;
+  private moveSkipChoice: MoveSkipChoice | null = null;
   private learnedMovesByMessage = new Map<string, MoveLearningSummary>();
   private levelUpMoveLearningApplied = false;
   private tournamentPreviousLevels = new Map<number, number>();
@@ -76,8 +79,20 @@ export class BattleSceneMoveLearning {
     return this.moveReplacementConfirmation;
   }
 
+  get skipChoice(): MoveSkipChoice | null {
+    return this.moveSkipChoice;
+  }
+
+  get isConfirming(): boolean {
+    return this.moveReplacementConfirmation !== null || this.moveSkipChoice !== null;
+  }
+
   get remainingSeconds(): number | null {
     return this.moveLearningRemainingSeconds;
+  }
+
+  get needsWildPartySync(): boolean {
+    return this.wildPartySyncPending;
   }
 
   isTimed(): boolean {
@@ -87,6 +102,7 @@ export class BattleSceneMoveLearning {
   reset(): void {
     this.pendingMoveLearnings = [];
     this.moveReplacementConfirmation = null;
+    this.moveSkipChoice = null;
     this.learnedMovesByMessage.clear();
     this.levelUpMoveLearningApplied = false;
     this.tournamentPreviousLevels.clear();
@@ -96,11 +112,7 @@ export class BattleSceneMoveLearning {
   cleanup(): void {
     this.moveLearningEndsAtMs = null;
     this.moveLearningRemainingSeconds = null;
-    this.dependencies.multiplayerRoom?.setMoveLearningPending?.(false);
-  }
-
-  finishTimer(): void {
-    this.moveLearningEndsAtMs = null;
+    this.wildPartySyncPending = false;
     this.dependencies.multiplayerRoom?.setMoveLearningPending?.(false);
   }
 
@@ -180,6 +192,8 @@ export class BattleSceneMoveLearning {
         0,
         Math.ceil((this.moveLearningEndsAtMs - now) / 1000),
       );
+      // A wild party still needs publishing on return or preemption after the choice timer stops.
+      this.wildPartySyncPending = state.battleKind === "wild";
       multiplayerRoom?.setMoveLearningPending?.(true);
     }
     this.dependencies.queueEvolutions(result.evolutionTransitions);
@@ -271,15 +285,38 @@ export class BattleSceneMoveLearning {
         this.pendingMoveLearnings.length > 0 ? [message] : appendBattleEndConfirmMessage([message]),
     });
     settlement.synchronizeWildMoveChoices();
-    this.saveTournamentProgressionAfterChoices();
+    this.finishMoveChoices();
   }
 
   cancelConfirmation(): void {
     this.moveReplacementConfirmation = null;
+    this.moveSkipChoice = null;
     this.dependencies.render();
   }
 
-  skipMoveReplacement(pending = this.pendingMoveLearnings.shift()): void {
+  /** Asks before the move is given up. The cursor starts on keeping it. */
+  askMoveSkip(): void {
+    if (!this.currentPending) {
+      this.skipMoveReplacement();
+      return;
+    }
+    this.moveSkipChoice = "keep";
+    this.dependencies.keyboard.clearPresses();
+    resetVirtualGamepad();
+    this.dependencies.render();
+  }
+
+  selectSkipChoice(choice: MoveSkipChoice): void {
+    if (this.moveSkipChoice === null) return;
+    this.moveSkipChoice = choice;
+    this.dependencies.render();
+  }
+
+  skipMoveReplacement(): void {
+    // An answer that arrives after the deadline must not give the move up; the timeout decides.
+    if (this.updateDeadline()) return;
+    this.moveSkipChoice = null;
+    const pending = this.pendingMoveLearnings.shift();
     if (!pending) {
       this.dependencies.setBattleState({ ...this.dependencies.getState(), phase: "ended" });
       return;
@@ -294,7 +331,7 @@ export class BattleSceneMoveLearning {
       messageQueue:
         this.pendingMoveLearnings.length > 0 ? [message] : appendBattleEndConfirmMessage([message]),
     });
-    this.saveTournamentProgressionAfterChoices();
+    this.finishMoveChoices();
   }
 
   /** Returns true when the time ran out and the battle was left. */
@@ -309,6 +346,7 @@ export class BattleSceneMoveLearning {
       this.pendingMoveLearnings = [];
       this.dependencies.clearQueuedEvolutions();
       this.moveReplacementConfirmation = null;
+      this.moveSkipChoice = null;
       this.moveLearningEndsAtMs = null;
       this.dependencies.setBattleState({
         ...this.dependencies.getState(),
@@ -331,13 +369,15 @@ export class BattleSceneMoveLearning {
     return false;
   }
 
-  private saveTournamentProgressionAfterChoices(): void {
+  private finishMoveChoices(): void {
     const { settlement } = this.dependencies;
     const key = settlement.tournamentReturnKey;
-    if (!key || this.pendingMoveLearnings.length > 0 || this.dependencies.isSpectating()) return;
+    if (this.pendingMoveLearnings.length > 0 || this.dependencies.isSpectating()) return;
+    if (!key && this.dependencies.getState().battleKind !== "wild") return;
     // Every choice is made, so reading the result messages must not run out the selection timer.
     this.moveLearningEndsAtMs = null;
     this.moveLearningRemainingSeconds = null;
+    if (!key) return;
     try {
       settlement.saveTournamentProgression(key);
     } catch {
