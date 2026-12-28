@@ -1598,6 +1598,18 @@ export class BattleController {
     const previousLevel = this.getShownPokemon("player").level;
     this.holdGrowth(nextState);
     this.state = nextState;
+    // Only a settled switch counts; a sent, refused or cancelled one keeps the command. Roar can
+    // bring the first Pokémon back in the same turn, which only the turn's own record shows: the
+    // slots of its messages in a local battle, the send-outs in a server battle.
+    const playerSlotIndex = nextState.player.activePartySlotIndex;
+    if (
+      playerSlotIndex !== previousSlotIndex ||
+      queuedEffects.some(step => "sendOut" in step && step.sendOut.side === "player") ||
+      nextState.messageHpSnapshots?.some(
+        snapshot => (snapshot.playerPartySlotIndex ?? playerSlotIndex) !== playerSlotIndex,
+      )
+    )
+      this.selectedCommandIndex = 0;
     if (nextState.phase === "move-select") this.selectAvailableMove();
     // The level message redraws the level and both HP values at once.
     const leveledUp =
