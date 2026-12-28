@@ -25,6 +25,22 @@ local value = redis.call('GET', KEYS[2])
 if not value then return {'missing', tostring(now), ''} end
 return {'ok', tostring(now), value}
 ";
+// One Redis round trip on hits and misses. Older rooms may have no metadata.
+// A cached listing never replaces authorization, the Redis clock or the existence check.
+const READ_LISTING: &str = r"
+if redis.call('GET', KEYS[1]) ~= ARGV[1] then return {'fenced', '0', ''} end
+local t = redis.call('TIME')
+local now = t[1] * 1000 + math.floor(t[2] / 1000)
+if ARGV[2] ~= '' and redis.call('EXISTS', KEYS[2]) == 1 then
+  local meta = redis.pcall('HMGET', KEYS[3], 'roomInstanceId', 'storageVersion')
+  if meta[1] == ARGV[3] and meta[2] == ARGV[2] then
+    return {'unchanged', tostring(now), ''}
+  end
+end
+local value = redis.call('GET', KEYS[2])
+if not value then return {'missing', tostring(now), ''} end
+return {'ok', tostring(now), value}
+";
 const READ_VERSION: &str = r"
 if redis.call('GET', KEYS[1]) ~= ARGV[1] then return {'fenced', '0', ''} end
 local t = redis.call('TIME')
@@ -152,8 +168,43 @@ impl Repository {
 
     pub async fn read(&self, id: Uuid) -> AppResult<(u64, Room)> {
         let (now, value) = self.read_value(self.room_key(id)).await?;
-        let room: Room = serde_json::from_str(&value.ok_or(AppError::NotFound)?)?;
+        Ok((
+            now,
+            Self::decode_room(id, &value.ok_or(AppError::NotFound)?)?,
+        ))
+    }
+
+    fn decode_room(id: Uuid, value: &str) -> AppResult<Room> {
+        let room: Room = serde_json::from_str(value)?;
         room.validate(id)?;
+        Ok(room)
+    }
+
+    /// None means exactly the requested stored version. A missing document is NotFound.
+    pub async fn read_for_listing(
+        &self,
+        id: Uuid,
+        known_version: Option<u64>,
+    ) -> AppResult<(u64, Option<Room>)> {
+        let (status, now, raw): (String, String, String) = Script::new(READ_LISTING)
+            .key(self.owner_key())
+            .key(self.room_key(id))
+            .key(self.room_meta_key(id))
+            .arg(self.owner.as_ref())
+            .arg(known_version.map(|v| v.to_string()).unwrap_or_default())
+            .arg(id.to_string())
+            .invoke_async(&mut self.connection.clone())
+            .await?;
+        let room = match status.as_str() {
+            "fenced" => return Err(AppError::Unavailable),
+            "missing" => return Err(AppError::NotFound),
+            "unchanged" if known_version.is_some() => None,
+            "ok" => Some(Self::decode_room(id, &raw)?),
+            _ => return Err(AppError::Configuration("invalid listing response")),
+        };
+        let now = now
+            .parse()
+            .map_err(|_| AppError::Configuration("invalid Redis clock"))?;
         Ok((now, room))
     }
 
