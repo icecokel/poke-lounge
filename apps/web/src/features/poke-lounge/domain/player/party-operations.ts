@@ -1,4 +1,9 @@
+import { healPokemon } from "@poke-lounge/battle/adventure/player/heal-pokemon";
 import { PLAYER_PARTY_SLOT_COUNT } from "@poke-lounge/battle/adventure/player/player-types";
+import {
+  findBattleReadyPartySlot,
+  isPartyPokemonBattleReady,
+} from "@poke-lounge/battle/adventure/player/battle-ready-party";
 import type {
   AddPokemonToPartyResult,
   DeferredMoveLearning,
@@ -85,7 +90,8 @@ export function addPokemonToParty(
     return {
       player: {
         ...localPlayer,
-        pokemonBox: [...localPlayer.pokemonBox, pokemon],
+        // As in the original, the box restores HP, PP and status, even right after a catch.
+        pokemonBox: [...localPlayer.pokemonBox, healPokemon(pokemon)],
       },
       changed: true,
       result: { ok: true, destination: "box", boxIndex },
@@ -129,10 +135,15 @@ export function movePartyPokemonToBox(
       result: { ok: false, reason: "empty-slot" },
     };
   }
-  const occupiedSlots = localPlayer.party.filter(function filterItem(slot) {
-    return slot.pokemon;
-  });
-  if (occupiedSlots.length <= 1) {
+  const nextParty = compactPartySlots(
+    localPlayer.party.filter(slot => slot.slotIndex !== slotIndex),
+  );
+  const activePokemon = getPartySlot(localPlayer, localPlayer.activePartySlotIndex)?.pokemon;
+  const retainedSlot = nextParty.find(slot => slot.pokemon === activePokemon);
+  const nextLead = findBattleReadyPartySlot(nextParty, retainedSlot?.slotIndex);
+  // compactPartySlots removes empty slots, so length counts only Pokémon.
+  // An already fainted party can still store a member, but never its last one.
+  if (nextParty.length === 0 || (isPartyPokemonBattleReady(pokemon) && !nextLead)) {
     return {
       player: localPlayer,
       changed: false,
@@ -140,24 +151,12 @@ export function movePartyPokemonToBox(
     };
   }
   const nextBoxIndex = localPlayer.pokemonBox.length;
-  const activePokemon = getPartySlot(localPlayer, localPlayer.activePartySlotIndex)?.pokemon;
-  const nextParty = compactPartySlots(
-    localPlayer.party.filter(function filterItem(slot) {
-      return slot.slotIndex !== slotIndex;
-    }),
-  );
-  const nextActiveSlotIndex =
-    nextParty.find(function findItem(slot) {
-      return slot.pokemon === activePokemon;
-    })?.slotIndex ??
-    nextParty[0]?.slotIndex ??
-    0;
   return {
     player: {
       ...localPlayer,
-      activePartySlotIndex: nextActiveSlotIndex,
+      activePartySlotIndex: nextLead?.slotIndex ?? retainedSlot?.slotIndex ?? 0,
       party: nextParty,
-      pokemonBox: [...localPlayer.pokemonBox, pokemon],
+      pokemonBox: [...localPlayer.pokemonBox, healPokemon(pokemon)],
     },
     changed: true,
     result: { ok: true, destination: "box", boxIndex: nextBoxIndex },
@@ -238,25 +237,29 @@ export function swapPartyPokemonWithBox(
       result: { ok: false, reason: "invalid-box-index" },
     };
   }
-  if (
-    slotIndex === localPlayer.activePartySlotIndex &&
-    (boxPokemon.status === "fainted" ||
-      (typeof boxPokemon.currentHp === "number" && boxPokemon.currentHp <= 0))
-  ) {
+  if (slotIndex === localPlayer.activePartySlotIndex && !isPartyPokemonBattleReady(boxPokemon)) {
     return {
       player: localPlayer,
       changed: false,
       result: { ok: false, reason: "fainted-active-replacement" },
     };
   }
+  const nextParty = localPlayer.party.map(slot =>
+    slot.slotIndex === slotIndex ? { ...slot, pokemon: boxPokemon } : slot,
+  );
+  if (isPartyPokemonBattleReady(partyPokemon) && !findBattleReadyPartySlot(nextParty)) {
+    return {
+      player: localPlayer,
+      changed: false,
+      result: { ok: false, reason: "last-pokemon" },
+    };
+  }
   return {
     player: {
       ...localPlayer,
-      party: localPlayer.party.map(function mapItem(slot) {
-        return slot.slotIndex === slotIndex ? { ...slot, pokemon: boxPokemon } : slot;
-      }),
+      party: nextParty,
       pokemonBox: localPlayer.pokemonBox.map(function mapItem(pokemon, index) {
-        return index === normalizedBoxIndex ? partyPokemon : pokemon;
+        return index === normalizedBoxIndex ? healPokemon(partyPokemon) : pokemon;
       }),
     },
     changed: true,

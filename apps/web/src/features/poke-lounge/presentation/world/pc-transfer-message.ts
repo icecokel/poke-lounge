@@ -15,7 +15,7 @@ export function formatPcTransferResult(result: PcTransferResult): string {
       return `파티가 가득 찼다. ${withConjunctionParticle(result.name)} 바꿀 파티 포켓몬을 골라라.`;
     case "rejected":
       return {
-        "last-pokemon": "마지막 포켓몬은 보관할 수 없다.",
+        "last-pokemon": "싸울 포켓몬이 없어집니다!",
         "empty-party": "선택한 파티 슬롯이 비어 있다.",
         "empty-box": "박스가 비어 있다.",
         "invalid-box": "선택한 박스 슬롯이 비어 있다.",
