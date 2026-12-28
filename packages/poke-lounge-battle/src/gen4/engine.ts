@@ -150,12 +150,14 @@ const abilitiesByNum = new Map(
     .filter(a => a.num > 0 && a.num <= 123)
     .map(a => [a.num, a]),
 );
-const itemsByNum = new Map(
-  baseDex.items
-    .all()
-    .filter(i => i.gen <= 4 && i.num > 0)
-    .map(i => [i.num, i]),
-);
+// The simulator also lists retired Gen 2 items under reused numbers. For example,
+// 155 is Oran Berry (on hit) in HGSS, not Berry (end of turn).
+const itemsByNum = new Map<number, ReturnType<typeof baseDex.items.get>>();
+for (const item of baseDex.items.all()) {
+  if (item.gen > 4 || item.num <= 0) continue;
+  const current = itemsByNum.get(item.num);
+  if (!current || current.isNonstandard === "Past") itemsByNum.set(item.num, item);
+}
 // No terrain on trainer battles or older saved encounters. They retain the simulator default.
 type WildTerrain = "Grass" | "Water";
 type TaggedSet = PokemonSet & { plMember: Gen4Member; plWild?: boolean; plTerrain?: WildTerrain };

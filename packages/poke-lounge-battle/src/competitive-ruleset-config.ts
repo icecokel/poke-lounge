@@ -76,7 +76,7 @@ export function isLegacyCompetitiveMoveEffectSelectable(
 
 // 경쟁 엔진 리비전의 SHA-256 라벨. 실제 실행 입력은 engine-version.lock.json으로 잠근다.
 export const COMPETITIVE_RULESET_HASH =
-  "861413d274bf06b0045a8302782083b5029f8ac47ef010e54fc0f55ea8c89a7f";
+  "b80fe090e6acfb29f4dbf485bde9844841fbae7290bac689214237458e8bbf5c";
 export const LEGACY_COMPETITIVE_RULESET_HASH =
   "caa92057632c9a8d0767cf517d250181ab97b57cad4227cfe73e67966277f065";
 
