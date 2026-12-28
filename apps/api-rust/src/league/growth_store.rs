@@ -64,8 +64,8 @@ pub(in crate::league) async fn mons<C: GenericClient + Sync>(
     id: Uuid,
     ids: Option<&[Uuid]>,
 ) -> Result<Vec<Value>> {
-    // lessonMoveIds is a set to the judge: the only reader adds it to the moves a Pokémon may know
-    // (league/growth/plausibility.ts, checkLeagueMonClaim). Order and repeats carry no meaning, so
+    // lessonMoveIds is a set to the judge: it adds to the moves a Pokémon may know and allows an
+    // evolution that needs one (league/growth/plausibility.ts). Order and repeats carry no meaning, so
     // each move is sent once, which also keeps the list within the judge's bound however many
     // lessons a long run collects.
     let rows = c.query(

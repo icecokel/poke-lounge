@@ -204,6 +204,11 @@ function drawWinner(state: CanonicalBattleState, frame: Gen4Frame): 0 | 1 {
   // Old room snapshots have no bracket seed; their canonical participant order breaks the tie.
   return (first ?? Number.MAX_SAFE_INTEGER) <= (second ?? Number.MAX_SAFE_INTEGER) ? 0 : 1;
 }
+// A wake-up can precede the first move. Give it a status cue instead of folding it into an attack.
+function hasOwnCue(step: Gen4Step): boolean {
+  return step.kind !== "message" || step.event === "wake-up";
+}
+
 /** Clients reject the whole turn when a text is longer. */
 const EFFECT_MESSAGE_MAX_LENGTH = 160;
 
@@ -212,11 +217,14 @@ const EFFECT_MESSAGE_MAX_LENGTH = 160;
  * for display only: hashCanonicalState() leaves lastTurnPresentation out, so another text neither
  * changes a battle nor needs a new engine version.
  */
-function getMoveMessage(steps: readonly Gen4Step[], moveIndex: number): string {
-  const rest = steps.slice(moveIndex + 1);
-  const end = rest.findIndex(step => step.kind !== "message");
+function getCueMessage(steps: readonly Gen4Step[], index: number): string {
+  const cue = steps[index]!;
+  if (cue.kind === "status")
+    return cue.event === "binding-damage" ? cue.text.slice(0, EFFECT_MESSAGE_MAX_LENGTH) : "";
+  const rest = steps.slice(index + 1);
+  const end = rest.findIndex(hasOwnCue);
   const messages = end < 0 ? rest : rest.slice(0, end);
-  if (COMPETITIVE_MOVE_CATALOG[steps[moveIndex]!.moveId]?.category === "status")
+  if (COMPETITIVE_MOVE_CATALOG[cue.moveId]?.category === "status")
     return messages
       .slice(0, 2)
       .map(step => step.text)
@@ -234,6 +242,7 @@ function getMoveMessage(steps: readonly Gen4Step[], moveIndex: number): string {
   // Every hit of a multi-hit attack repeats both, but its damage is shown once.
   const critical = own.find(step => step.event === "critical");
   const sentences = new Set<string>();
+  if (cue.event === "wake-up") sentences.add(cue.text);
   for (const { text } of own) {
     if (critical && text.startsWith("효과가 ")) sentences.add(critical.text);
     sentences.add(text);
@@ -296,12 +305,12 @@ function applyFrame(
   }
   const events: ResolvedAnimationEvent[] = frame.steps
     .map((step, index) => ({ step, index }))
-    .filter(({ step }) => step.kind !== "message")
+    .filter(({ step }) => hasOwnCue(step))
     .slice(0, 64)
     .map(({ step: s, index }) => {
-      const effectMessage = s.kind === "move" ? getMoveMessage(frame.steps, index) : "";
+      const effectMessage = getCueMessage(frame.steps, index);
       return {
-        kind: s.kind as "move" | "status",
+        kind: s.kind === "move" ? "move" : "status",
         actorPlayerId: ids[s.actorSide],
         targetPlayerId: ids[s.targetSide],
         actorSlotIndex: s.actorSlotIndex,

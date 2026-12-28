@@ -519,6 +519,11 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
     (_, name) => `${name}の状態異常が治った！`,
   ),
   pattern(
+    /^(.+)(?:은\(는\)|[은는]) 눈을 떴다!$/,
+    (_, name) => `${name} woke up!`,
+    (_, name) => `${name}は目を覚ました！`,
+  ),
+  pattern(
     /^(.+)에게 (.+) 데미지!$/,
     (_, name, effect) => `${name} took damage from ${translateBattleEffect(effect, "en-US")}!`,
     (_, name, effect) => `${name}は${translateBattleEffect(effect, "ja-JP")}でダメージを受けた！`,
@@ -729,16 +734,18 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
     (_, trainer, name) => `${localizeTrainerName(trainer, "ja-JP")}は${name}を繰り出した！`,
   ),
   pattern(
-    /^(.+)의 (공격|방어|특수공격|특수방어|스피드|명중률|회피율|능력치)(?:이\(가\)|은\(는\)|[은는이가]) 더 이상 (오르지|떨어지지) 않는다!$/,
+    /^(.+)의 (공격|방어|특수공격|특수방어|스피드|명중률|회피율|능력치?)(?:이\(가\)|은\(는\)|[은는이가]) 더(?: 이상)? (올라가지|오르지|떨어지지) 않는다!$/,
     (_, name, stat, direction) =>
-      `${name}'s ${translateStat(stat, "en-US")} won't go ${direction === "오르지" ? "any higher" : "any lower"}!`,
+      `${name}'s ${translateStat(stat, "en-US")} won't go ${stat === "능력" ? "any " : ""}${direction === "떨어지지" ? "lower" : "higher"}!`,
     (_, name, stat, direction) =>
-      `${name}の${translateStat(stat, "ja-JP")}はこれ以上${direction === "오르지" ? "上がらない" : "下がらない"}！`,
+      `${name}の${translateStat(stat, "ja-JP")}はこれ以上${direction === "떨어지지" ? "下がらない" : "上がらない"}！`,
   ),
   pattern(
-    /^(.+)의 (공격|방어|특수공격|특수방어|스피드|명중률|회피율|능력치)(?:이\(가\)|[이가]) (?:올랐다|올라갔다)!$/,
-    (_, name, stat) => `${name}'s ${translateStat(stat, "en-US")} rose!`,
-    (_, name, stat) => `${name}の${translateStat(stat, "ja-JP")}が上がった！`,
+    /^(.+)의 (공격|방어|특수공격|특수방어|스피드|명중률|회피율|능력치)(?:이\(가\)|[이가]) (크게 )?(?:올랐다|올라갔다)!$/,
+    (_, name, stat, sharply) =>
+      `${name}'s ${translateStat(stat, "en-US")} ${sharply ? "sharply " : ""}rose!`,
+    (_, name, stat, sharply) =>
+      `${name}の${translateStat(stat, "ja-JP")}が${sharply ? "ぐーんと" : ""}上がった！`,
   ),
   pattern(
     /^(.+)의 (공격|방어|특수공격|특수방어|스피드|명중률|회피율|능력치)(?:이\(가\)|[이가]) (크게 )?떨어졌다!$/,
@@ -1325,6 +1332,7 @@ function translateStat(stat: string, locale: RuntimeTranslationLocale): string {
       스피드: "Speed",
       명중률: "accuracy",
       회피율: "evasion",
+      능력: "stats",
       능력치: "stat",
     },
     "ja-JP": {
@@ -1335,6 +1343,7 @@ function translateStat(stat: string, locale: RuntimeTranslationLocale): string {
       스피드: "素早さ",
       명중률: "命中率",
       회피율: "回避率",
+      능력: "能力",
       능력치: "能力",
     },
   };

@@ -19,7 +19,13 @@ export function checkLeagueMonClaim(
   mon: LeagueLessonMonRecord,
   data: LeagueGrowthData,
 ) {
-  const chain = levelUpEvolutionChain(data, mon.speciesId, member.speciesId, member.level);
+  const chain = levelUpEvolutionChain(
+    data,
+    mon,
+    member.speciesId,
+    member.level,
+    mon.lessonMoveIds ?? [],
+  );
   const allowed = new Set([
     ...(chain ?? []).flatMap(id => [
       ...(data.levelUpMoves[id] ?? []).filter(m => m.level <= member.level).map(m => m.moveId),
@@ -125,7 +131,13 @@ export function checkLeagueParty(
         Object.entries(previous.effortValues).some(
           ([key, value]) => member.effortValues[key as keyof typeof member.effortValues] < value,
         ) ||
-        !levelUpEvolutionChain(data, previous.speciesId, member.speciesId, member.level))
+        !levelUpEvolutionChain(
+          data,
+          previous,
+          member.speciesId,
+          member.level,
+          mon.lessonMoveIds ?? [],
+        ))
     )
       reasons.push(`R8_REGRESSION:${member.slotIndex}`);
     const base = previous ?? { level: mon.level, atMs: mon.mintedAtMs };

@@ -171,7 +171,6 @@ export function normalizeCompetitiveParty(
       traits.effortValues,
       traits.natureId,
     );
-    if (member.speciesId === 292) stats.maxHp = 1;
     if (
       !Number.isSafeInteger(member.currentHp) ||
       member.currentHp < 0 ||

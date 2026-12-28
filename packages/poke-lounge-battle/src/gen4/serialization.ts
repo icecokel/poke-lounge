@@ -32,3 +32,25 @@ export function serializeGen4Battle(battle: Battle): ReturnType<typeof State.ser
   };
   return serializer.serializeBattle(battle);
 }
+
+export function deserializeGen4Battle(data: Record<string, unknown>): Battle {
+  const deserializer: typeof State = Object.create(State);
+  deserializer.deserializePokemon = (state, pokemon) => {
+    const { transformed, moveSlots, baseMoveSlots } = state;
+    if (
+      transformed !== true ||
+      !Array.isArray(moveSlots) ||
+      !Array.isArray(baseMoveSlots) ||
+      moveSlots.length >= baseMoveSlots.length
+    ) {
+      return State.deserializePokemon(state, pokemon);
+    }
+    // sim 0.10.11 reads moveSlots[i].id for every base slot, even after Transform
+    // copied fewer moves. Supply the missing tail only during identity restoration,
+    // then remove it before deserializeBattle builds the next action requests.
+    const padded = [...moveSlots, ...baseMoveSlots.slice(moveSlots.length)];
+    State.deserializePokemon({ ...state, moveSlots: padded }, pokemon);
+    pokemon.moveSlots.length = moveSlots.length;
+  };
+  return deserializer.deserializeBattle(data);
+}

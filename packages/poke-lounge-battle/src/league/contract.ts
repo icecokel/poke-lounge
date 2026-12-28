@@ -1,5 +1,3 @@
-export const LEAGUE_CONTRACT_VERSION = 1;
-export const LEAGUE_RULES_VERSION = 1;
 export const LEAGUE_LEVEL_CAP = 50;
 export const LEAGUE_PARTY_SIZE = 6;
 export const LEAGUE_MATCH_COUNT = 5;

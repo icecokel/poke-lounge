@@ -14,12 +14,34 @@ export const LEVEL_UP_EVOLUTION_METHOD = 4;
 export const ITEM_EVOLUTION_METHOD = 7;
 export const MALE_ITEM_EVOLUTION_METHOD = 16;
 export const FEMALE_ITEM_EVOLUTION_METHOD = 17;
+/** Evolves on a level gained while knowing the move in `parameter`. */
+export const KNOWN_MOVE_EVOLUTION_METHOD = 20;
+
+const PILOSWINE_SPECIES_ID = 221;
+const MAMOSWINE_SPECIES_ID = 473;
+const ANCIENT_POWER_MOVE_ID = 246;
 
 export interface PokemonEvolutionRule {
   method: number;
   parameter: number;
   targetSpeciesId: number;
   targetSpeciesName?: string;
+}
+
+/**
+ * Only Piloswine's known-move evolution is supported. The other species the ROM gives this method
+ * stay as they are, both here and in the league's species check (league/growth/chain.ts).
+ */
+export function isSupportedKnownMoveEvolution(
+  speciesId: number,
+  rule: Pick<PokemonEvolutionRule, "method" | "parameter" | "targetSpeciesId">,
+): boolean {
+  return (
+    speciesId === PILOSWINE_SPECIES_ID &&
+    rule.method === KNOWN_MOVE_EVOLUTION_METHOD &&
+    rule.parameter === ANCIENT_POWER_MOVE_ID &&
+    rule.targetSpeciesId === MAMOSWINE_SPECIES_ID
+  );
 }
 
 export type PokemonEvolutionTable = Record<number, PokemonEvolutionRule[]>;
@@ -111,6 +133,7 @@ export function applyLevelUpEvolution({
   previousLevel,
 }: ApplyLevelUpEvolutionInput): ApplyLevelUpEvolutionResult {
   const rule = findLevelUpEvolutionRule(
+    pokemon,
     evolutionTable[pokemon.speciesId] ?? [],
     previousLevel,
     currentLevel ?? pokemon.level,
@@ -230,6 +253,7 @@ export function applyPlayerLevelUpEvolution<TPokemon extends PlayerPokemon>({
 }: ApplyPlayerLevelUpEvolutionInput<TPokemon>): ApplyEvolutionStoneResult<TPokemon> {
   const evolutionTable = normalizePokemonEvolutionTable(pokemonData);
   const rule = findLevelUpEvolutionRule(
+    pokemon,
     evolutionTable[pokemon.speciesId] ?? [],
     previousLevel,
     currentLevel ?? pokemon.level,
@@ -394,18 +418,25 @@ function normalizePokemonEvolutionRule(
 }
 
 function findLevelUpEvolutionRule(
+  pokemon: { speciesId: number; moves?: ReadonlyArray<{ id: number }> },
   rules: PokemonEvolutionRule[],
   previousLevel: number,
   currentLevel: number,
 ): PokemonEvolutionRule | null {
+  if (previousLevel >= currentLevel) {
+    return null;
+  }
+
   return (
     rules
       .filter(function filterItem(rule) {
-        return (
-          rule.method === LEVEL_UP_EVOLUTION_METHOD &&
-          previousLevel < currentLevel &&
-          currentLevel >= rule.parameter
-        );
+        if (isSupportedKnownMoveEvolution(pokemon.speciesId, rule)) {
+          return (pokemon.moves ?? []).some(function testItem(move) {
+            return move.id === rule.parameter;
+          });
+        }
+
+        return rule.method === LEVEL_UP_EVOLUTION_METHOD && currentLevel >= rule.parameter;
       })
       .sort(function compareItems(left, right) {
         return left.parameter - right.parameter;

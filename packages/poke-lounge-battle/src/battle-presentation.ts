@@ -60,8 +60,10 @@ const STATUS_MESSAGE_NAMES: Partial<Record<Gen4Status, string>> = {
   frozen: "얼음",
 };
 const STATUS_CURE_ENDING = "의 상태이상이 회복되었다!";
+/** Follows the name and its particle; the engine writes it instead of the cure sentence for sleep. */
+const WAKE_UP_ENDING = " 눈을 떴다!";
 const STATUS_MESSAGE = new RegExp(
-  `(?:${Object.values(STATUS_MESSAGE_NAMES).join("|")}) 상태가 되었다!|${STATUS_CURE_ENDING}`,
+  `(?:${Object.values(STATUS_MESSAGE_NAMES).join("|")}) 상태가 되었다!|${STATUS_CURE_ENDING}|${WAKE_UP_ENDING}`,
 );
 
 /**
@@ -80,7 +82,11 @@ export function formatStatusStartMessage(pokemonName: string, status: Gen4Status
  * battle (with the hit instead of the sentence).
  */
 export function getAnnouncedStatus(message: string, pokemonName: string): Gen4Status | null {
-  if (message === `${pokemonName}${STATUS_CURE_ENDING}`) return "normal";
+  if (
+    message === `${pokemonName}${STATUS_CURE_ENDING}` ||
+    message === `${withTopicParticle(pokemonName)}${WAKE_UP_ENDING}`
+  )
+    return "normal";
   return (
     GEN4_STATUSES.find(status => formatStatusStartMessage(pokemonName, status) === message) ?? null
   );
@@ -136,6 +142,9 @@ const REFUSAL_MESSAGES = [
   ACTION_FAILURE_MESSAGE,
 ];
 
+export const STAT_CHANGE_MESSAGE =
+  /(?:[이가] (?:크게 )?(?:올라갔다|떨어졌다)|[은는] 더 (?:올라가지|떨어지지) 않는다)!$/;
+
 /**
  * The message queue holds plain sentences and the engine that writes most of them is locked, so
  * the kind is read from the text. That is safe in every language: battles always store the
@@ -163,9 +172,10 @@ const BATTLE_MESSAGE_KINDS: readonly (readonly [BattleMessageKind, RegExp])[] = 
   ["escape", /^무사히 도망쳤다!$/],
   ["blackout", new RegExp(`(?:${BLACKOUT_MESSAGE_ENDINGS.join("|")})$`)],
   ["refusal", new RegExp(`^(?:${REFUSAL_MESSAGES.join("|")})$`)],
+  ["condition", STAT_CHANGE_MESSAGE],
   [
     "condition",
-    /(?:상태가 되었다|상태이상이 회복되었다|: 혼란 효과가 (?:적용되었다|끝났다)|[이가] (?:올라갔다|떨어졌다)|날씨가 바뀌었다|계속되고 있다|데미지|(?:움직일|행동할) 수 없다)!$/,
+    /(?:상태가 되었다|상태이상이 회복되었다|[은는] 눈을 떴다|: 혼란 효과가 (?:적용되었다|끝났다)|날씨가 바뀌었다|계속되고 있다|데미지|(?:움직일|행동할) 수 없다)!$/,
   ],
 ];
 

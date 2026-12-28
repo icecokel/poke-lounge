@@ -29,13 +29,13 @@ import {
 import {
   selectWildEncounterConfig,
   type WildEncounterConfig,
-  type WildEncounterMethod,
 } from "../world/wild-encounter-tables";
 import {
   createWildEncounterLevelRange,
   rollWildEncounter,
   type WildBattleStartInput,
   type WildEncounterLevelRange,
+  type WildEncounterMethod,
   type WildEncounterSlot,
 } from "../world/wild-encounters";
 
@@ -121,6 +121,7 @@ class DefaultWorldSceneEncounters implements WorldSceneEncounterController {
           x: (step.to.x + 0.5) * tileSize,
           y: (step.to.y + 0.5) * tileSize,
         }),
+        method: "grass",
         mapKey: FIELD_MAP.key,
         step,
         random: () => Math.random(),
@@ -181,6 +182,7 @@ class DefaultWorldSceneEncounters implements WorldSceneEncounterController {
               ...this.getWildEncounterLevelRangeInput(),
               slots,
               rate: 1,
+              method: "fishing",
               mapKey: FIELD_MAP.key,
               step: { from: shore, to: water },
               random: () => Math.random(),

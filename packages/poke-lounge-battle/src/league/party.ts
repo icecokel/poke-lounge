@@ -95,7 +95,6 @@ export function materializeLeagueParty(
         member.effortValues,
         member.natureId,
       );
-      if (member.speciesId === 292) stats.maxHp = 1;
       return {
         ...member,
         individualValues: { ...member.individualValues },

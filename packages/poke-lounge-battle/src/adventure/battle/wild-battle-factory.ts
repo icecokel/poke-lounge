@@ -140,6 +140,7 @@ export function createWildBattleState({
       ...(returnToWorld ? { returnToWorld } : {}),
     },
     random,
+    encounter.method,
   );
 }
 
@@ -341,7 +342,6 @@ function createBattlePokemon({
     traits.effortValues,
     traits.natureId,
   );
-  if (speciesId === 292) stats.maxHp = 1;
   const assets = getBattlePokemonAssets(speciesId);
   const growthRate = personalRecord.growth_rate;
   const resolvedCurrentHp = clampHp(currentHp ?? stats.maxHp, stats.maxHp);
