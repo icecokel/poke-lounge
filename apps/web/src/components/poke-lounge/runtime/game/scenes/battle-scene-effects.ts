@@ -594,6 +594,18 @@ export class BattleSceneEffects {
     return formatBattleFaintMessage(this.dependencies.getVisiblePokemon(side).name);
   }
 
+  /** Server damage events omit the cause. Confusion can end a hidden move; poison need not.
+   * Reveal only when the same Pokémon can choose again and has no attack left to show. */
+  private hasReleasedHiddenMove(side: BattleHpSide): boolean {
+    const request = this.dependencies.getState().gen4Requests?.[side === "player" ? 0 : 1];
+    if (request?.kind !== "move" || isHiddenAfterTurn(request, true)) return false;
+    return !this.pendingBattleEffects.some(step =>
+      "sendOut" in step
+        ? step.sendOut.side === side
+        : step.cue.source === side && step.cue.kind === "move",
+    );
+  }
+
   private playNextBattleEffect(): void {
     const next = this.pendingBattleEffects[0];
     const isSameAttack = next !== undefined && "cue" in next && next.beforeFaint;
@@ -655,17 +667,23 @@ export class BattleSceneEffects {
       : lostTurn
         ? { ...entry.cue, effectMessage: formatCannotActMessage(name, entry.cue.status) }
         : entry.cue;
-    const hiddenTurn = getHiddenTurnChange(
-      cue,
-      this.hiddenSides[source],
-      // The queue of a server battle only holds notices; what the engine said is in the effect. An
-      // attack, as all hidden moves are, has no effectMessage: createAuthoritativeEffectSequence()
-      // puts all that follows "X's move!" in resultMessages. So the first place is empty for it, and
-      // both lists have the same order.
-      this.isAuthoritative()
-        ? [cue.effectMessage ?? "", ...(entry.resultMessages ?? [])]
-        : this.dependencies.getState().messageQueue,
-    );
+    const interrupted =
+      this.hiddenSides[source] &&
+      this.isAuthoritative() &&
+      (lostTurn || (isStatusEvent && cue.damage > 0 && this.hasReleasedHiddenMove(source)));
+    const hiddenTurn = interrupted
+      ? "return"
+      : getHiddenTurnChange(
+          cue,
+          this.hiddenSides[source],
+          // The queue of a server battle only holds notices; what the engine said is in the effect. An
+          // attack, as all hidden moves are, has no effectMessage: createAuthoritativeEffectSequence()
+          // puts all that follows "X's move!" in resultMessages. So the first place is empty for it, and
+          // both lists have the same order.
+          this.isAuthoritative()
+            ? [cue.effectMessage ?? "", ...(entry.resultMessages ?? [])]
+            : this.dependencies.getState().messageQueue,
+        );
     if (hiddenTurn) this.hiddenSides[source] = hiddenTurn === "leave";
     const effect: ActiveBattleEffect = {
       key: ++this.battleEffectSequence,

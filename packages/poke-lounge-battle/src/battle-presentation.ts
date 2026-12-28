@@ -238,8 +238,8 @@ export function removeUnshownBattleMessages(effectMessage: string | undefined): 
   );
 }
 
-/** Fly, Dig, Dive and Shadow Force: their user is off the field until it attacks. */
-const HIDDEN_TURN_MOVE_IDS: ReadonlySet<number> = new Set([19, 91, 291, 467]);
+/** Fly, Dig, Dive, Bounce and Shadow Force hide the user until the attack. */
+const HIDDEN_TURN_MOVE_IDS: ReadonlySet<number> = new Set([19, 91, 291, 340, 467]);
 
 /**
  * How gen4/engine.ts words the moments that decide this. It writes the first one right after the
