@@ -5,8 +5,8 @@ import type { BattleAnimationCue, HiddenTurnChange } from "@poke-lounge/battle/b
  * points at which getEffectActorMotion() in move-animation-model.ts has faded it out and starts to
  * fade it in again; both turns of the move play that same animation.
  */
-const LEFT_AT = 0.23;
-const RETURNS_AT = 0.39;
+export const HIDDEN_TURN_LEAVE_AT = 0.23;
+export const HIDDEN_TURN_RETURN_AT = 0.39;
 
 /**
  * `hidden` is the state after the running effect. Only a move has a moment to leave or return at; a
@@ -23,7 +23,7 @@ export function getHiddenTurnAlpha(
 ): number {
   if (effect?.hiddenTurn && effect.cue.kind === "move" && effect.cue.source === side)
     return effect.hiddenTurn === "leave"
-      ? Number(effect.progress < LEFT_AT)
-      : Number(effect.progress >= RETURNS_AT);
+      ? Number(effect.progress < HIDDEN_TURN_LEAVE_AT)
+      : Number(effect.progress >= HIDDEN_TURN_RETURN_AT);
   return hidden ? 0 : 1;
 }

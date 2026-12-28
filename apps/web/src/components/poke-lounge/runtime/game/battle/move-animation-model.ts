@@ -1,4 +1,5 @@
 import generated from "./move-animations.generated.json";
+import { HIDDEN_TURN_LEAVE_AT, HIDDEN_TURN_RETURN_AT } from "./hidden-turn-presentation";
 import {
   getBattleMessageDisplayMs,
   type BattleAnimationCue,
@@ -334,16 +335,16 @@ export function getEffectActorMotion(
     const kind = profile.windup;
     if (["air", "ground", "water", "shadow"].includes(kind)) {
       const displacement = kind === "air" ? -90 : kind === "shadow" ? 0 : 25;
-      if (p < 0.23)
+      if (p < HIDDEN_TURN_LEAVE_AT)
         return {
           ...neutral,
-          y: displacement * unit(p / 0.23),
-          alpha: 1 - unit((p - 0.14) / 0.09),
-          scale: kind === "air" ? 1 : 1 - 0.55 * unit(p / 0.23),
+          y: displacement * unit(p / HIDDEN_TURN_LEAVE_AT),
+          alpha: 1 - unit((p - 0.14) / (HIDDEN_TURN_LEAVE_AT - 0.14)),
+          scale: kind === "air" ? 1 : 1 - 0.55 * unit(p / HIDDEN_TURN_LEAVE_AT),
         };
-      if (p < 0.39) return { ...neutral, y: displacement, alpha: 0, scale: 0.45 };
+      if (p < HIDDEN_TURN_RETURN_AT) return { ...neutral, y: displacement, alpha: 0, scale: 0.45 };
       if (p < timing.impact) {
-        const q = unit((p - 0.39) / (timing.impact - 0.39));
+        const q = unit((p - HIDDEN_TURN_RETURN_AT) / (timing.impact - HIDDEN_TURN_RETURN_AT));
         return {
           ...neutral,
           x: (target.x - origin.x) * q * 0.82,
