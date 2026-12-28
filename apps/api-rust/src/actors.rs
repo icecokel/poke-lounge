@@ -140,8 +140,72 @@ impl Handle {
             .map_err(|_| AppError::Unavailable)?
     }
 }
+// Only the two discovery reads share these summaries. Joining still goes through the actor.
+#[derive(Clone)]
+struct CachedListing {
+    storage_version: u64,
+    loaded_at: std::time::Instant,
+    // Cache the exclusion too, so a private battle never needs to be decoded on every poll.
+    public: Option<Arc<RoomListing>>,
+}
+
+struct RoomListing {
+    room_instance_id: Uuid,
+    room_code: String,
+    created_at_ms: u64,
+    deadline: u64,
+    quick_play: bool,
+    body: Value,
+}
+
+impl RoomListing {
+    fn from_room(room: &Room) -> Self {
+        let participant_count = room
+            .participants
+            .iter()
+            .filter(|participant| participant.left_at_ms.is_none())
+            .count();
+        let human_participant_count = room
+            .participants
+            .iter()
+            .filter(|participant| !participant.ai && participant.left_at_ms.is_none())
+            .count();
+        let joinable = room.status == Status::Waiting
+            && room.round.phase == ROUND_PHASE_WAITING
+            && participant_count < MAX_PARTICIPANTS;
+
+        Self {
+            room_instance_id: room.room_instance_id,
+            room_code: room.room_code.clone(),
+            created_at_ms: room.created_at_ms,
+            deadline: room.active_deadline(),
+            // Quick play counts all slots, whereas the lobby lists only current participants.
+            quick_play: room.status == Status::Waiting
+                && room.participants.len() < MAX_PARTICIPANTS,
+            body: json!({
+                "roomCode": room.room_code,
+                "roomInstanceId": room.room_instance_id,
+                "visibility": "public",
+                "status": room.status,
+                "revision": room.revision,
+                "participantCount": participant_count,
+                "humanParticipantCount": human_participant_count,
+                "maxParticipants": MAX_PARTICIPANTS,
+                "roundDurationMs": room.round.duration_ms,
+                "starterMode": room.starter_mode,
+                "aiFillEnabled": room.ai_fill_enabled,
+                "createdAtMs": room.created_at_ms,
+                "updatedAtMs": room.updated_at_ms,
+                "expiresAtMs": room.active_deadline(),
+                "joinable": joinable,
+            }),
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct Rooms {
+    listings: Arc<std::sync::Mutex<HashMap<Uuid, CachedListing>>>,
     repository: Repository,
     compute: Compute,
     actors: Arc<Mutex<HashMap<Uuid, Handle>>>,
@@ -162,6 +226,7 @@ impl Rooms {
             repository,
             compute,
             actors: Arc::new(Mutex::new(HashMap::new())),
+            listings: Arc::default(),
             shutdown,
             tasks: TaskTracker::new(),
             creation: Arc::new(Semaphore::new(1)),
@@ -259,12 +324,44 @@ impl Rooms {
         }
         Ok(())
     }
+    async fn listing(&self, id: Uuid) -> AppResult<Option<Arc<RoomListing>>> {
+        let listings = || self.listings.lock().unwrap_or_else(|e| e.into_inner());
+        // Even without a storage version change, periodically revalidate the entire document.
+        let cached = listings()
+            .get(&id)
+            .filter(|entry| {
+                entry.loaded_at.elapsed() < Duration::from_millis(FULL_RELOAD_INTERVAL_MS)
+            })
+            .cloned();
+        let (now, room) = self
+            .repository
+            .read_for_listing(id, cached.as_ref().map(|entry| entry.storage_version))
+            .await?;
+        if let Some(room) = room {
+            let public = (room.public && !room.terminal() && room.active_deadline() > now)
+                .then(|| Arc::new(RoomListing::from_room(&room)));
+            let entry = CachedListing {
+                storage_version: room.storage_version,
+                loaded_at: std::time::Instant::now(),
+                public: public.clone(),
+            };
+            let mut cache = listings();
+            if cache.len() >= MAX_ACTORS && !cache.contains_key(&id) {
+                cache.clear();
+            }
+            cache.insert(id, entry);
+            return Ok(public);
+        }
+        Ok(cached
+            .and_then(|entry| entry.public)
+            .filter(|listing| listing.deadline > now))
+    }
     pub async fn public_rooms(&self) -> AppResult<Value> {
         let mut rooms = Vec::new();
         for room_id in self.repository.active_ids().await? {
-            let (now, room) = match self.repository.read(room_id).await {
-                Ok(value) => value,
-                Err(AppError::NotFound) => continue,
+            let listing = match self.listing(room_id).await {
+                Ok(Some(value)) => value,
+                Ok(None) | Err(AppError::NotFound) => continue,
                 Err(error @ (AppError::Corrupt(_) | AppError::InvalidStoredRoom(_))) => {
                     tracing::warn!(
                         event = "room.public_list_skipped",
@@ -275,47 +372,10 @@ impl Rooms {
                 }
                 Err(error) => return Err(error),
             };
-            if !room.public
-                || matches!(room.status, Status::Completed | Status::Closed)
-                || room.active_deadline() <= now
-            {
-                continue;
-            }
-
-            let participant_count = room
-                .participants
-                .iter()
-                .filter(|participant| participant.left_at_ms.is_none())
-                .count();
-            let human_participant_count = room
-                .participants
-                .iter()
-                .filter(|participant| !participant.ai && participant.left_at_ms.is_none())
-                .count();
-            let joinable = room.status == Status::Waiting
-                && room.round.phase == ROUND_PHASE_WAITING
-                && participant_count < MAX_PARTICIPANTS;
-
             rooms.push((
-                room.created_at_ms,
-                room.room_code.clone(),
-                json!({
-                    "roomCode": room.room_code,
-                    "roomInstanceId": room.room_instance_id,
-                    "visibility": "public",
-                    "status": room.status,
-                    "revision": room.revision,
-                    "participantCount": participant_count,
-                    "humanParticipantCount": human_participant_count,
-                    "maxParticipants": MAX_PARTICIPANTS,
-                    "roundDurationMs": room.round.duration_ms,
-                    "starterMode": room.starter_mode,
-                    "aiFillEnabled": room.ai_fill_enabled,
-                    "createdAtMs": room.created_at_ms,
-                    "updatedAtMs": room.updated_at_ms,
-                    "expiresAtMs": room.active_deadline(),
-                    "joinable": joinable,
-                }),
+                listing.created_at_ms,
+                listing.room_code.clone(),
+                listing.body.clone(),
             ));
         }
         rooms.sort_by(|left, right| left.0.cmp(&right.0).then_with(|| left.1.cmp(&right.1)));
@@ -411,11 +471,8 @@ impl Rooms {
                 if public && match_existing_public {
                     let mut candidates = Vec::new();
                     for room_id in self.repository.active_ids().await? {
-                        if let Ok((now, room)) = self.repository.read(room_id).await
-                            && room.public
-                            && room.status == Status::Waiting
-                            && room.participants.len() < MAX_PARTICIPANTS
-                            && room.active_deadline() > now
+                        if let Ok(Some(room)) = self.listing(room_id).await
+                            && room.quick_play
                         {
                             candidates.push(room);
                         }
