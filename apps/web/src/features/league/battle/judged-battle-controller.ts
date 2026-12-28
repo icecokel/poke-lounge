@@ -20,7 +20,9 @@ import {
   BATTLE_MESSAGE_ANIMATION_POLL_MS,
   getAnnouncedStatus,
   getBattleMessageDisplayMs,
+  getHiddenTurnChange,
   isBattleFaintMessage,
+  isHiddenAfterTurn,
   isSilentBattleMessage,
 } from "@poke-lounge/battle/battle-presentation";
 import { getRuntimePokemonMoveDetails } from "@/components/poke-lounge/runtime/game/data/game-data-json";
@@ -43,10 +45,6 @@ import {
   BATTLE_LEFT_FIELD_FRAME,
   getBattleFaintFrame,
 } from "@/components/poke-lounge/runtime/game/battle/faint-presentation";
-import {
-  getHiddenTurnChange,
-  isHiddenAfterTurn,
-} from "@/components/poke-lounge/runtime/game/battle/hidden-turn-presentation";
 import { waitsForStatusMessage } from "@/components/poke-lounge/runtime/game/battle/status-presentation";
 import {
   animateBattleBlackout,

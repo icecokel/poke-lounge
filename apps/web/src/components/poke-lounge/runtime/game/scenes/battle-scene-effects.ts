@@ -4,7 +4,9 @@ import {
   getAnnouncedStatus,
   getBattleCueDisplayMs,
   getBattleMessageDisplayMs,
+  getHiddenTurnChange,
   hasStatusMessage,
+  isHiddenAfterTurn,
 } from "@poke-lounge/battle/battle-presentation";
 import { BATTLE_HIT_TWEEN_MS, BATTLE_HP_DECREASE_TWEEN_MS } from "@poke-lounge/battle/timing";
 import { playBattleHitSound } from "../battle/battle-audio";
@@ -22,7 +24,6 @@ import {
   getBattleFaintFrame,
   type BattleFaintFrame,
 } from "../battle/faint-presentation";
-import { getHiddenTurnChange, isHiddenAfterTurn } from "../battle/hidden-turn-presentation";
 import {
   getBattleEffectTiming,
   isEffectMessageDue,
@@ -657,7 +658,10 @@ export class BattleSceneEffects {
     const hiddenTurn = getHiddenTurnChange(
       cue,
       this.hiddenSides[source],
-      // The queue of a server battle only holds notices; what the engine said is in the effect.
+      // The queue of a server battle only holds notices; what the engine said is in the effect. An
+      // attack, as all hidden moves are, has no effectMessage: createAuthoritativeEffectSequence()
+      // puts all that follows "X's move!" in resultMessages. So the first place is empty for it, and
+      // both lists have the same order.
       this.isAuthoritative()
         ? [cue.effectMessage ?? "", ...(entry.resultMessages ?? [])]
         : this.dependencies.getState().messageQueue,

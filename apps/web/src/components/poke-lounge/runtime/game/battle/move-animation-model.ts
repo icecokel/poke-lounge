@@ -2,8 +2,8 @@ import generated from "./move-animations.generated.json";
 import {
   getBattleMessageDisplayMs,
   type BattleAnimationCue,
+  type HiddenTurnChange,
 } from "@poke-lounge/battle/battle-presentation";
-import type { HiddenTurnChange } from "./hidden-turn-presentation";
 export type { BattleAnimationCue } from "@poke-lounge/battle/battle-presentation";
 export type EffectSide = "player" | "opponent";
 export interface EffectPoint {
