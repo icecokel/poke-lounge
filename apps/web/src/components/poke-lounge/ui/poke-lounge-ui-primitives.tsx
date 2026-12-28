@@ -35,7 +35,9 @@ export function HealthBar({
   ...props
 }: Omit<HTMLAttributes<HTMLSpanElement>, "children"> & { value: number }) {
   const normalizedValue = Math.min(1, Math.max(0, value));
-  const tone = normalizedValue < 0.25 ? "danger" : normalizedValue < 0.5 ? "warning" : "healthy";
+  // 하트골드는 48픽셀로 환산한 길이가 20%를 넘으면 노랑, 절반을 넘으면 초록이다.
+  const hpPixels = Math.floor(normalizedValue * 48);
+  const tone = hpPixels < 10 ? "danger" : hpPixels <= 24 ? "warning" : "healthy";
   const valueClass =
     tone === "danger"
       ? "bg-[var(--pl-color-danger)]"
