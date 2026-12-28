@@ -10,7 +10,7 @@ from ndspy.rom import NintendoDSRom
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-ROM_SHA1 = "5834fb3a2d751c48501d47d6a56898d7af6ccf9e"
+ROM_SHA1 = runpy.run_path(str(ROOT / "scripts/poke-lounge/rom_constants.py"))["ROM_SHA1"]
 # pret: sprites.h SPRITE_GSLEADER1..8 -> mmodel.h MMODEL_GSLEADER1..8.
 # ROM a/0/8/1 members 146..153 contain gsleader1..8 textures.
 def extract(path, preview):

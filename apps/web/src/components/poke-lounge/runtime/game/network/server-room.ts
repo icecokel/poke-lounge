@@ -59,7 +59,7 @@ import {
   mapServerTournamentPlayerIds,
   type TournamentCompetitionKind,
 } from "./tournament-projection";
-import { createPartyPublication } from "./party-publication";
+import { canRetryPartySubmission, createPartyPublication } from "./party-publication";
 import { createRoomClockRefresh } from "./server-room-clock-refresh";
 import type { PokeLoungeServerRoomErrorDetail } from "./server-room-error-detail";
 import {
@@ -1789,7 +1789,7 @@ export function createServerRoom(options: ServerRoomOptions): MultiplayerRoom {
         return current.progressionParty;
       }
       const commandId = crypto.randomUUID();
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 1; ; attempt++) {
         try {
           const next = await mutateRoom(
             `/poke-lounge/rooms/${activeRoomId}/party-snapshot`,
@@ -1808,11 +1808,9 @@ export function createServerRoom(options: ServerRoomOptions): MultiplayerRoom {
           partyPublication.dropPendingUnlessPublishing();
           return value;
         } catch (error) {
-          if (isRevisionConflict(error) && attempt < 2) continue;
-          throw error;
+          if (!canRetryPartySubmission(error, attempt)) throw error;
         }
       }
-      throw new Error("Tournament progression could not be saved");
     },
     connect(initialSnapshot) {
       if (disposed) {

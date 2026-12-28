@@ -9,7 +9,7 @@ from ndspy.narc import NARC
 from ndspy.rom import NintendoDSRom
 
 ROOT = Path(__file__).resolve().parents[2]
-ROM_SHA1 = "5834fb3a2d751c48501d47d6a56898d7af6ccf9e"
+ROM_SHA1 = runpy.run_path(str(ROOT / "scripts/poke-lounge/rom_constants.py"))["ROM_SHA1"]
 # ROM a/0/8/1 member 37 holds the policeman's 16 walking frames; frame 5 faces the viewer.
 MEMBER, NAME, FRAME = 37, "policeman", 5
 
