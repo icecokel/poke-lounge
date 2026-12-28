@@ -369,9 +369,9 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
     "en-US": "You can choose the moves you didn't get to select during the tournament.",
     "ja-JP": "トーナメントで選べなかったわざを選び直せます。",
   },
-  "마지막 포켓몬은 보관할 수 없다.": {
-    "en-US": "You can't store your last Pokémon.",
-    "ja-JP": "最後のポケモンは預けられません。",
+  "싸울 포켓몬이 없어집니다!": {
+    "en-US": "That’s your last Pokémon!",
+    "ja-JP": "戦えるポケモンがいなくなります！",
   },
   "선택한 파티 슬롯이 비어 있다.": {
     "en-US": "The selected party slot is empty.",
