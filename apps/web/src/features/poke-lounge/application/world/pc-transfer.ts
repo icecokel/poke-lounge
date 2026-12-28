@@ -85,8 +85,8 @@ function swap(
     reason:
       swapped.reason === "empty-slot"
         ? "select-party"
-        : swapped.reason === "fainted-active-replacement"
-          ? "fainted-active-replacement"
+        : swapped.reason === "fainted-active-replacement" || swapped.reason === "last-pokemon"
+          ? swapped.reason
           : "invalid-box",
   };
 }

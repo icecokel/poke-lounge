@@ -128,7 +128,12 @@ export type SwapPartyPokemonWithBoxResult =
   | { ok: true }
   | {
       ok: false;
-      reason: "invalid-slot" | "empty-slot" | "invalid-box-index" | "fainted-active-replacement";
+      reason:
+        | "invalid-slot"
+        | "empty-slot"
+        | "invalid-box-index"
+        | "fainted-active-replacement"
+        | "last-pokemon";
     };
 
 export type SetActivePartySlotResult =
