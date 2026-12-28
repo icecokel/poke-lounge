@@ -10,6 +10,7 @@ export type MobileWorldUiScreen = "explore" | "help" | "inventory-move-replace" 
 
 export interface PokeLoungePartySlotSummary {
   sprite?: BattleSpriteRef | null;
+  gender?: PlayerPokemon["gender"];
   canSetAsLead: boolean;
   currentHp: number | null;
   isActive: boolean;
@@ -33,6 +34,7 @@ export interface MobileWorldMoveReplacementState extends MoveLearningSummary {
 
 export interface MobileWorldBoxOption {
   sprite?: BattleSpriteRef | null;
+  gender?: PlayerPokemon["gender"];
   boxIndex: number;
   currentHp: number | null;
   level: number;
@@ -93,6 +95,7 @@ export function createPokeLoungePartySlotSummaries({
       isEmpty: pokemon === null,
       level: pokemon?.level ?? 0,
       maxHp: pokemon?.maxHp ?? null,
+      gender: pokemon?.gender,
       name: pokemon?.name ?? "-",
       slotIndex,
       status: pokemon?.status ?? null,

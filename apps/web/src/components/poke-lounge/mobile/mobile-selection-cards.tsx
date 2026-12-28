@@ -1,4 +1,5 @@
 "use client";
+import { PokemonName, type NamedPokemon } from "@/components/poke-lounge/ui/pokemon-name";
 import type { ReactNode } from "react";
 import { CircleHelp } from "lucide-react";
 import { spriteSheetStyle } from "../ui/sprite-sheet-style";
@@ -24,8 +25,7 @@ export function MobilePartyCardGrid({ children }: { children: ReactNode }) {
 
 interface PokemonCardProps {
   copy: PokeLoungeCopy;
-  pokemon: {
-    name: string;
+  pokemon: NamedPokemon & {
     level: number;
     currentHp: number | null;
     maxHp: number | null;
@@ -70,7 +70,9 @@ export function MobilePokemonCard({
       <MobilePokemonThumbnail sprite={pokemon.sprite} />
       <span className="grid min-w-0 flex-1 gap-[5px]">
         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 [&_strong]:text-base [&_strong]:[overflow-wrap:anywhere] [&_small]:text-sm [&_small]:leading-[1.4]">
-          <strong>{pokemon.name}</strong>
+          <strong>
+            <PokemonName pokemon={pokemon} locale={copy.locale} />
+          </strong>
           <small>Lv.{pokemon.level}</small>
         </span>
         {health ? (

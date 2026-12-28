@@ -1,4 +1,5 @@
 "use client";
+import { PokemonName, pokemonNameLabel } from "../ui/pokemon-name";
 import { POKE_LOUNGE_CLOCK_REFRESH_INTERVAL_MS } from "@poke-lounge/battle/timing";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
@@ -329,7 +330,7 @@ function BattlePartyBalls({
           role="img"
           aria-label={`${slotIndex + 1}. ${
             pokemon
-              ? `${pokemon.name} · ${
+              ? `${pokemonNameLabel(pokemon, copy.locale)} · ${
                   status === "fainted"
                     ? copy.game.statusLabel.fainted
                     : `HP ${pokemon.currentHp}/${pokemon.maxHp}`
@@ -616,7 +617,11 @@ export function MobileBattlePartyDeck(props: DeckProps) {
         <>
           {!useDockForTasks && !notice ? (
             <p className="order-first basis-full border-l-4 border-[var(--hg-accent)] pl-2.5 text-sm text-[var(--hg-ink)] [overflow-wrap:anywhere]">
-              {selected?.name ?? text.selectPokemon}
+              {selected ? (
+                <PokemonName pokemon={selected} locale={copy.locale} />
+              ) : (
+                text.selectPokemon
+              )}
             </p>
           ) : null}
           {notice ? (
