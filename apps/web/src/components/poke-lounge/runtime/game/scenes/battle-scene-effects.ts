@@ -22,6 +22,7 @@ import {
   getBattleFaintFrame,
   type BattleFaintFrame,
 } from "../battle/faint-presentation";
+import { getHiddenTurnChange, isHiddenAfterTurn } from "../battle/hidden-turn-presentation";
 import {
   getBattleEffectTiming,
   isEffectMessageDue,
@@ -105,6 +106,8 @@ export class BattleSceneEffects {
   private hpAnimationTargets: Partial<Record<BattleHpSide, number>> = {};
   private faint: BattleFaintState | null = null;
   private readonly leftField: Record<BattleHpSide, boolean> = { player: false, opponent: false };
+  /** Off the field between the two turns of Dig and the like. */
+  private hiddenSides: Record<BattleHpSide, boolean> = { player: false, opponent: false };
 
   constructor(private readonly dependencies: BattleSceneEffectsDependencies) {}
 
@@ -137,6 +140,8 @@ export class BattleSceneEffects {
       // and either side may have been sent out in that turn. So neither is said to have lost this one.
       const skippedTurn = projection.currentTurn > this.seenAnimationTurn + 1;
       this.sentOutSides = new Set(skippedTurn ? BATTLE_HP_SIDES : []);
+      // Nor is it known who was hidden when this turn began; its end tells again.
+      if (skippedTurn) this.hiddenSides = { player: false, opponent: false };
       this.seenAnimationTurn = projection.currentTurn;
     }
     if (
@@ -169,6 +174,27 @@ export class BattleSceneEffects {
     this.displayedHp[side] = hp;
     this.displayedStatus[side] = status;
     this.leftField[side] = hp <= 0;
+    this.hiddenSides[side] = false;
+  }
+
+  getHiddenSides(): Readonly<Record<BattleHpSide, boolean>> {
+    return this.hiddenSides;
+  }
+
+  /**
+   * Takes over who is hidden after the turn. A local battle's state holds the end of the turn from
+   * its first message on, so this waits until the last one is gone. A server battle's state does so
+   * while its effects still play; playNextBattleEffect() asks again after the last one.
+   */
+  syncHiddenSides(): void {
+    if (this.activeBattleEffect || this.pendingBattleEffects.length || this.hasUnshownSendOut())
+      return;
+    const { gen4Requests, messageHpSnapshots } = this.dependencies.getState();
+    if (messageHpSnapshots?.length) return;
+    this.hiddenSides = {
+      player: isHiddenAfterTurn(gen4Requests?.[0], this.hiddenSides.player),
+      opponent: isHiddenAfterTurn(gen4Requests?.[1], this.hiddenSides.opponent),
+    };
   }
 
   playBattleEffects(queuedEffects: QueuedBattleStep[]): void {
@@ -295,6 +321,8 @@ export class BattleSceneEffects {
     this.syncDisplayedHpToState();
     this.syncDisplayedStatusToState();
     for (const side of BATTLE_HP_SIDES) this.leftField[side] = this.displayedHp[side] <= 0;
+    this.hiddenSides = { player: false, opponent: false };
+    this.syncHiddenSides();
   }
 
   syncDisplayedHpTargets({ animateHpDecrease }: { animateHpDecrease: boolean }): void {
@@ -594,6 +622,7 @@ export class BattleSceneEffects {
         return;
       }
       this.activeBattleEffect = null;
+      this.syncHiddenSides();
       this.dependencies.render();
       this.dependencies.scheduleMessageAutoAdvance();
       if (!this.faint) this.dependencies.onEffectsSettled();
@@ -625,10 +654,20 @@ export class BattleSceneEffects {
       : lostTurn
         ? { ...entry.cue, effectMessage: formatCannotActMessage(name, entry.cue.status) }
         : entry.cue;
+    const hiddenTurn = getHiddenTurnChange(
+      cue,
+      this.hiddenSides[source],
+      // The queue of a server battle only holds notices; what the engine said is in the effect.
+      this.isAuthoritative()
+        ? [cue.effectMessage ?? "", ...(entry.resultMessages ?? [])]
+        : this.dependencies.getState().messageQueue,
+    );
+    if (hiddenTurn) this.hiddenSides[source] = hiddenTurn === "leave";
     const effect: ActiveBattleEffect = {
       key: ++this.battleEffectSequence,
       cue,
       progress: 0,
+      hiddenTurn,
     };
     this.activeBattleEffect = effect;
     const timing = getBattleEffectTiming(cue);

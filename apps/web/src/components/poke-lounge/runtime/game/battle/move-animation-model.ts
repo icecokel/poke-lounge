@@ -3,6 +3,7 @@ import {
   getBattleMessageDisplayMs,
   type BattleAnimationCue,
 } from "@poke-lounge/battle/battle-presentation";
+import type { HiddenTurnChange } from "./hidden-turn-presentation";
 export type { BattleAnimationCue } from "@poke-lounge/battle/battle-presentation";
 export type EffectSide = "player" | "opponent";
 export interface EffectPoint {
@@ -79,6 +80,8 @@ export interface ActiveBattleEffect {
   progress: number;
   /** Replaces the text of the cue once the animation is over: how an attack turned out. */
   resultMessage?: string;
+  /** The user of Dig and the like leaves the field with this effect, or is back on it. */
+  hiddenTurn?: HiddenTurnChange | null;
 }
 export function getMoveAnimationProfile(cue: BattleAnimationCue): AnimationProfile {
   return (
