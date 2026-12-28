@@ -141,6 +141,7 @@ export function movePartyPokemonToBox(
   const activePokemon = getPartySlot(localPlayer, localPlayer.activePartySlotIndex)?.pokemon;
   const retainedSlot = nextParty.find(slot => slot.pokemon === activePokemon);
   const nextLead = findBattleReadyPartySlot(nextParty, retainedSlot?.slotIndex);
+  // compactPartySlots removes empty slots, so length counts only Pokémon.
   // An already fainted party can still store a member, but never its last one.
   if (nextParty.length === 0 || (isPartyPokemonBattleReady(pokemon) && !nextLead)) {
     return {
