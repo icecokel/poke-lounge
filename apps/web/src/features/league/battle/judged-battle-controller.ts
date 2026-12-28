@@ -81,6 +81,7 @@ import { moveBattlePartySelection } from "@/components/poke-lounge/runtime/game/
 import {
   getBattleMoveSelection,
   moveGridSelection,
+  type InputDirection,
 } from "@/components/poke-lounge/runtime/game/input/direction-input";
 import { moveBattlePadCommandSelection } from "@/features/poke-lounge/presentation/battle/command-pad-model";
 import type { RuntimeKeyboard } from "@/components/poke-lounge/runtime/game/runtime-input";
@@ -139,7 +140,7 @@ export function createJudgedBattleController({
   let message: string | null = null;
   let helpOpen = false;
   let selectedCommand = 0;
-  let selectedMove = 0;
+  const selectedMoveBySlot = new Map<number, number>();
   let selectedParty = 0;
   let stepIndex = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -173,6 +174,13 @@ export function createJudgedBattleController({
   function activeMember(side: Side) {
     const party = visible[side];
     return party.members.find(m => m.slotIndex === party.activeSlotIndex)!;
+  }
+  function getSelectedMoveIndex() {
+    return selectedMoveBySlot.get(progress.frame.parties[0].activeSlotIndex) ?? 0;
+  }
+  function selectAvailableMove(selectable: readonly boolean[], direction?: InputDirection) {
+    const index = getBattleMoveSelection(getSelectedMoveIndex(), selectable, direction);
+    selectedMoveBySlot.set(progress.frame.parties[0].activeSlotIndex, index);
   }
   function isAnimating() {
     return Boolean(
@@ -310,7 +318,7 @@ export function createJudgedBattleController({
                 effectCode: details?.effectCode ?? 0,
                 effectChance: details?.effectChance ?? 0,
                 effectNotice: null,
-                selected: index === selectedMove,
+                selected: index === getSelectedMoveIndex(),
                 disabled: !isGen4MoveUsable(move),
               };
             })
@@ -674,6 +682,7 @@ export function createJudgedBattleController({
       publish();
       return;
     }
+    let isAutomaticMove = false;
     if (action.type === "select-command" && phase === "command" && choices.kind === "move") {
       if (!COMMANDS[action.index]) return;
       // "Fight" precedes every move; the move step already says so.
@@ -681,7 +690,8 @@ export function createJudgedBattleController({
       selectedCommand = action.index;
       if (action.index === 0) {
         phase = "move-select";
-        selectedMove = getBattleMoveSelection(selectedMove, choices.moves.map(isGen4MoveUsable));
+        isAutomaticMove = getAutomaticFightAction(progress.frame.requests[0])?.kind === "move";
+        if (!isAutomaticMove) selectAvailableMove(choices.moves.map(isGen4MoveUsable));
       } else if (action.index === 1) phase = "party-select";
       else if (COMMANDS[action.index] === "run") {
         // Not a match input: the refusal spends no turn and stays out of the submitted replay.
@@ -693,10 +703,7 @@ export function createJudgedBattleController({
         scheduleNextMessage(getBattleMessageDisplayMs(message));
         return;
       }
-      if (
-        action.index === 0 &&
-        getAutomaticFightAction(progress.frame.requests[0])?.kind === "move"
-      ) {
+      if (isAutomaticMove) {
         // The league replay records the same numeric move input as a manual selection.
         action = { type: "select-move", index: choices.moves.findIndex(isGen4MoveUsable) };
       } else {
@@ -710,7 +717,8 @@ export function createJudgedBattleController({
       if (action.type === "select-move" && phase === "move-select" && choices.kind === "move") {
         const move = choices.moves[action.index];
         if (!move || !isGen4MoveUsable(move)) return;
-        selectedMove = action.index;
+        if (!isAutomaticMove)
+          selectedMoveBySlot.set(progress.frame.parties[0].activeSlotIndex, action.index);
         recordPlayStep("battle.move", move.moveId);
         playBattleConfirmSound();
         progress = applyPlayerInput(progress, ["m", move.moveId]);
@@ -811,18 +819,15 @@ export function createJudgedBattleController({
         } else if (phase === "move-select") {
           const choices = getPlayerChoices(progress);
           if (choices.kind === "move") {
-            selectedMove = getBattleMoveSelection(
-              selectedMove,
-              choices.moves.map(isGen4MoveUsable),
-              direction,
-            );
+            selectAvailableMove(choices.moves.map(isGen4MoveUsable), direction);
           }
         }
         publish();
       }
       if (!confirm()) return;
       if (phase === "command") handle({ type: "select-command", index: selectedCommand });
-      else if (phase === "move-select") handle({ type: "select-move", index: selectedMove });
+      else if (phase === "move-select")
+        handle({ type: "select-move", index: getSelectedMoveIndex() });
       else if (phase === "party-select") handle({ type: "select-party", index: selectedParty });
     },
     dispose() {
