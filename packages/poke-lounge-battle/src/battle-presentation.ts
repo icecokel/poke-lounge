@@ -10,7 +10,7 @@ import {
   TRAINER_BATTLE_RUN_MESSAGE,
 } from "./adventure/battle/battle-texts";
 import { withTopicParticle } from "./battle-message-text";
-import { GEN4_STATUSES, type Gen4Status } from "./gen4/types";
+import { GEN4_STATUSES, type Gen4ActionRequest, type Gen4Status } from "./gen4/types";
 
 /**
  * How long each kind of battle message stays up, counted from the end of its animation.
@@ -236,6 +236,52 @@ export function removeUnshownBattleMessages(effectMessage: string | undefined): 
       .filter(sentence => !isBattleFaintMessage(sentence) && !isSilentBattleMessage(sentence))
       .join(" ") || undefined
   );
+}
+
+/** Fly, Dig, Dive, Bounce and Shadow Force hide the user until the attack. */
+const HIDDEN_TURN_MOVE_IDS: ReadonlySet<number> = new Set([19, 91, 291, 340, 467]);
+
+/**
+ * How gen4/engine.ts words the moments that decide this. It writes the first one right after the
+ * move, and only on the turn that prepares it. A Power Herb then skips that turn. As with the kinds
+ * above, `pnpm check:engine-version-lock` fails when the engine changes.
+ */
+const PREPARES = / 준비하고 있다!$/;
+const SKIPS_PREPARING = /: 파워풀허브를 사용했다!$/;
+/** A lost turn, or hitting itself in confusion, ends the move. Other damage does not. */
+const LOSES_MOVE = /(?: 때문에 행동할 수 없다|에게 혼란 데미지)!$/;
+
+export type HiddenTurnChange = "leave" | "return";
+
+/**
+ * What an effect does to its source's place on the field. `sentences` are the stored ones, before
+ * translation: the effect's own ("X's move!" for a move), then those that follow it.
+ */
+export function getHiddenTurnChange(
+  cue: BattleAnimationCue,
+  hidden: boolean,
+  [own = "", next = "", afterNext = ""]: readonly string[],
+): HiddenTurnChange | null {
+  if (cue.kind === "status") return hidden && LOSES_MOVE.test(own) ? "return" : null;
+  if (
+    HIDDEN_TURN_MOVE_IDS.has(cue.moveId) &&
+    PREPARES.test(next) &&
+    !SKIPS_PREPARING.test(afterNext)
+  )
+    return "leave";
+  return hidden ? "return" : null;
+}
+
+/**
+ * The engine's own answer once a turn has been shown. The request of a waiting side says nothing,
+ * and a server state can come without requests; both leave the side as it was shown.
+ */
+export function isHiddenAfterTurn(
+  request: Gen4ActionRequest | undefined,
+  hidden: boolean,
+): boolean {
+  if (!request || request.kind === "wait") return hidden;
+  return request.forcedMoveId !== null && HIDDEN_TURN_MOVE_IDS.has(request.forcedMoveId);
 }
 
 /** Cosmetic, resolved-action telemetry. Never used to decide damage, PP, turn order or a winner. */

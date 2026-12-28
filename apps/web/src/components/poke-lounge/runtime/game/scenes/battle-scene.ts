@@ -80,6 +80,7 @@ import {
   resolveRomEvolutionAnimationFrame,
 } from "../battle/evolution-presentation";
 import { getBattleBlackoutAlpha } from "../battle/blackout-presentation";
+import { getHiddenTurnAlpha } from "../battle/hidden-turn-presentation";
 import {
   getEffectActorMotion,
   isEffectMessageDue,
@@ -283,11 +284,12 @@ export function getVisibleBoundsContainedBattleSpriteRenderBox(
   };
 }
 
-/** Moves both battlers with the running move or status effect. */
+/** Moves both battlers with the running move or status effect, and leaves out a hidden one. */
 export function applyBattleEffectMotion(
   presentation: Pick<BattlePresentationState, "player" | "opponent">,
   effect: ActiveBattleEffect | null,
   reducedMotion: boolean,
+  hiddenSides: Readonly<Record<"player" | "opponent", boolean>>,
 ): void {
   const neutral = { player: presentation.player.sprite, opponent: presentation.opponent.sprite };
   for (const side of BATTLE_HP_SIDES) {
@@ -299,6 +301,10 @@ export function applyBattleEffectMotion(
       neutral[side === "player" ? "opponent" : "player"],
       reducedMotion,
     );
+    // A Pokémon knocked out while hidden is seen fainting.
+    const hiddenAlpha = presentation[side].faint
+      ? 1
+      : getHiddenTurnAlpha(effect, side, hiddenSides[side]);
     presentation[side].sprite = {
       ...sprite,
       effectOriginX: sprite.x,
@@ -308,7 +314,7 @@ export function applyBattleEffectMotion(
       y: sprite.y + motion.y + (sprite.height * motion.scale * (1 - motion.scaleY)) / 2,
       width: sprite.width * motion.scale * motion.scaleX,
       height: sprite.height * motion.scale * motion.scaleY,
-      alpha: sprite.alpha * motion.alpha,
+      alpha: sprite.alpha * motion.alpha * hiddenAlpha,
       effectRotation: motion.rotation,
       effectTint: motion.tint,
     };
@@ -1078,7 +1084,12 @@ export class BattleController {
         status: this.effects.getDisplayedStatus("player"),
       },
     };
-    applyBattleEffectMotion(presentation, activeEffect, this.prefersReducedMotion());
+    applyBattleEffectMotion(
+      presentation,
+      activeEffect,
+      this.prefersReducedMotion(),
+      this.effects.getHiddenSides(),
+    );
     return presentation;
   }
 
@@ -1644,6 +1655,7 @@ export class BattleController {
       this.effects.syncDisplayedHpTargets({
         animateHpDecrease: options.animateHpDecrease ?? !growthRevealed,
       });
+      this.effects.syncHiddenSides();
     }
 
     if (options.render ?? true) {

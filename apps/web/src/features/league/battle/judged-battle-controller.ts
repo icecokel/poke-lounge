@@ -20,7 +20,9 @@ import {
   BATTLE_MESSAGE_ANIMATION_POLL_MS,
   getAnnouncedStatus,
   getBattleMessageDisplayMs,
+  getHiddenTurnChange,
   isBattleFaintMessage,
+  isHiddenAfterTurn,
   isSilentBattleMessage,
 } from "@poke-lounge/battle/battle-presentation";
 import { getRuntimePokemonMoveDetails } from "@/components/poke-lounge/runtime/game/data/game-data-json";
@@ -171,6 +173,11 @@ export function createJudgedBattleController({
   /** The sleep icon appears once its message has been shown. */
   let fallingAsleep: Side | null = null;
   const leftField = SIDES.map(side => displayedHp[side] <= 0);
+  /**
+   * Off the field between the two turns of Dig and the like. Nobody is at first: startLeagueMatch()
+   * always creates a new battle, also after leaving one, and its first steps are the send-outs.
+   */
+  const hiddenSides: [boolean, boolean] = [false, false];
   const cries = createBattleCryTracker();
   const transforms = new BattleTransformSprites();
   function activeMember(side: Side) {
@@ -265,7 +272,10 @@ export function createJudgedBattleController({
       blackout: getBattleBlackoutAlpha(blackoutProgress, reducedMotion.matches),
       evolution,
     };
-    applyBattleEffectMotion(presentation, effect, reducedMotion.matches);
+    applyBattleEffectMotion(presentation, effect, reducedMotion.matches, {
+      player: hiddenSides[0],
+      opponent: hiddenSides[1],
+    });
     return presentation;
   }
   function publishAnimationFrame() {
@@ -451,11 +461,19 @@ export function createJudgedBattleController({
     const { durationMs, impact } = getBattleEffectTiming(next.cue);
     const key = ++effectCount;
     let impacted = false;
-    effect = { key, cue: next.cue, progress: 0 };
+    const source = next.cue.source === "player" ? 0 : 1;
+    const hiddenTurn = getHiddenTurnChange(
+      next.cue,
+      hiddenSides[source],
+      // nextMessage() has already moved on to the step after the one being shown.
+      progress.steps.slice(stepIndex - 1).map(step => step.text),
+    );
+    if (hiddenTurn) hiddenSides[source] = hiddenTurn === "leave";
+    effect = { key, cue: next.cue, progress: 0, hiddenTurn };
     effectTween = animateRuntimeValue({
       duration: durationMs,
       onUpdate(progress) {
-        effect = { key, cue: next.cue, progress };
+        effect = { key, cue: next.cue, progress, hiddenTurn };
         if (!impacted && progress >= impact) {
           impacted = true;
           onImpact?.();
@@ -516,6 +534,7 @@ export function createJudgedBattleController({
             displayedHp[side] = targetHp;
             displayedStatus[side] = member.status;
             leftField[side] = targetHp <= 0;
+            hiddenSides[side] = false;
           }
           member.currentHp = targetHp;
         }
@@ -564,6 +583,7 @@ export function createJudgedBattleController({
       displayedHp[side] = member.currentHp!;
       displayedStatus[side] = member.status ?? "normal";
       leftField[side] = displayedHp[side] <= 0;
+      hiddenSides[side] = isHiddenAfterTurn(progress.frame.requests[side], hiddenSides[side]);
     }
     message = null;
     if (progress.outcome !== null) {
