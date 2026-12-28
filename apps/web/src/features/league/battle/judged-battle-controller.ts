@@ -44,6 +44,7 @@ import {
   getBattleFaintFrame,
 } from "@/components/poke-lounge/runtime/game/battle/faint-presentation";
 import { waitsForStatusMessage } from "@/components/poke-lounge/runtime/game/battle/status-presentation";
+import { BattleTransformSprites } from "@/components/poke-lounge/runtime/game/battle/transform-presentation";
 import {
   animateBattleBlackout,
   getBattleBlackoutAlpha,
@@ -171,6 +172,7 @@ export function createJudgedBattleController({
   let fallingAsleep: Side | null = null;
   const leftField = SIDES.map(side => displayedHp[side] <= 0);
   const cries = createBattleCryTracker();
+  const transforms = new BattleTransformSprites();
   function activeMember(side: Side) {
     const party = visible[side];
     return party.members.find(m => m.slotIndex === party.activeSlotIndex)!;
@@ -201,7 +203,9 @@ export function createJudgedBattleController({
   function combatant(side: Side): BattleCombatantPresentation {
     const member = activeMember(side);
     const rect = side === 0 ? BATTLE_LAYOUT.playerSprite : BATTLE_LAYOUT.opponentSprite;
-    const sprite = getBattlePokemonAssets(member.speciesId)[side === 0 ? "back" : "front"];
+    const sprite =
+      transforms.get(side === 0 ? "player" : "opponent") ??
+      getBattlePokemonAssets(member.speciesId)[side === 0 ? "back" : "front"];
     const box = getVisibleBoundsAlignedBattleSpriteRenderBox(
       rect,
       getBattlePokemonAlphaBounds(sprite),
@@ -508,6 +512,7 @@ export function createJudgedBattleController({
               changes.push({ side, from: displayedHp[side], to: targetHp });
             else statuses.push(side);
           } else {
+            transforms.clear(side === 0 ? "player" : "opponent");
             displayedHp[side] = targetHp;
             displayedStatus[side] = member.status;
             leftField[side] = targetHp <= 0;
@@ -540,6 +545,8 @@ export function createJudgedBattleController({
           displayedStatus[side] = status;
       };
       const applyResult = () => {
+        if (hp.animation && !leftField[step.targetSide])
+          transforms.onImpact(hp.animation, activeMember(step.targetSide).speciesId);
         for (const side of statuses) showStatus(side);
         animateHp(changes, hp.attackHitTarget, showStatus, () => {
           if (faintSide !== null) playFaint(faintSide, step.text);
@@ -597,6 +604,7 @@ export function createJudgedBattleController({
     const member = activeMember(0);
     const pokemon = ending?.player?.party.find(slot => slot.slotIndex === slotIndex)?.pokemon;
     if (!pokemon || member.slotIndex !== slotIndex || pokemon.speciesId !== speciesId) return;
+    transforms.clear("player");
     member.speciesId = pokemon.speciesId;
     member.name = pokemon.name;
     member.maxHp = pokemon.maxHp ?? member.maxHp;

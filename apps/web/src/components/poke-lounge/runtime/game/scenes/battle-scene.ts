@@ -91,7 +91,7 @@ import {
   type RomPersonalRecordCollection,
   type RomRefinedMoveCollection,
 } from "../battle/wild-battle-factory";
-import { getRuntimeMoveName } from "../data/game-data-json";
+import { getRuntimeMoveName, getRuntimePokemonMoveDetails } from "../data/game-data-json";
 import {
   formatDamageMessage,
   formatOwnSendOutMessage,
@@ -897,7 +897,7 @@ export class BattleController {
             name: move.name,
             pp: move.pp,
             maxPp: move.maxPp,
-            type: move.type,
+            type: move.type || getRuntimePokemonMoveDetails(move.id)?.typeName || "",
             power: move.power,
             accuracy: move.accuracy,
             category: move.category,
@@ -977,6 +977,8 @@ export class BattleController {
   private createBattlePresentationState(): BattlePresentationState {
     const visiblePlayer = this.getPresentedPokemon("player");
     const visibleOpponent = this.getPresentedPokemon("opponent");
+    const playerSprite = this.effects.transforms.get("player") ?? visiblePlayer.backSprite;
+    const opponentSprite = this.effects.transforms.get("opponent") ?? visibleOpponent.frontSprite;
     const entranceProgress = clampUnit(this.stage.entranceProgress);
     const entranceOffset = Math.round((1 - entranceProgress) * 18);
     const entranceAlpha = 0.35 + entranceProgress * 0.65;
@@ -985,11 +987,11 @@ export class BattleController {
     const captureOpponent = this.stage.getCaptureOpponentRenderEffect();
     const playerBox = getVisibleBoundsAlignedBattleSpriteRenderBox(
       BATTLE_LAYOUT.playerSprite,
-      getBattlePokemonAlphaBounds(visiblePlayer.backSprite),
+      getBattlePokemonAlphaBounds(playerSprite),
     );
     const opponentBox = getVisibleBoundsAlignedBattleSpriteRenderBox(
       BATTLE_LAYOUT.opponentSprite,
-      getBattlePokemonAlphaBounds(visibleOpponent.frontSprite),
+      getBattlePokemonAlphaBounds(opponentSprite),
     );
     const evolution = this.createBattleEvolutionPresentation();
     const activeEffect = this.effects.getActiveEffect();
@@ -1036,7 +1038,7 @@ export class BattleController {
         sprite: this.createBattleSpritePresentation({
           alpha: entranceAlpha * opponentHit.alpha * captureOpponent.alpha,
           height: opponentBox.height * captureOpponent.scale,
-          sprite: visibleOpponent.frontSprite,
+          sprite: opponentSprite,
           width: opponentBox.width * captureOpponent.scale,
           x: opponentBox.x + entranceOffset + opponentHit.offsetX,
           y: opponentBox.y,
@@ -1068,7 +1070,7 @@ export class BattleController {
         sprite: this.createBattleSpritePresentation({
           alpha: entranceAlpha * playerHit.alpha,
           height: playerBox.height,
-          sprite: visiblePlayer.backSprite,
+          sprite: playerSprite,
           width: playerBox.width,
           x: playerBox.x - entranceOffset + playerHit.offsetX,
           y: playerBox.y,
