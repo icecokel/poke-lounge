@@ -206,7 +206,15 @@ function sanitizeDiff(diff) {
   return redact(diff);
 }
 
+// Generated JSON is data that no one edits by hand, and one regeneration can exceed the diff cap.
+// Generated code such as *.generated.ts runs in the game, so it stays in the diff.
+const generatedData = /\.generated\.json$/;
+
 function gitDiff(pr, ...args) {
+  return gitDiffOf(pr, [], ...args);
+}
+
+function gitDiffOf(pr, paths, ...args) {
   return execFileSync(
     "git",
     [
@@ -219,6 +227,7 @@ function gitDiff(pr, ...args) {
       ...args,
       `${GITHUB_SHA}...${pr.head.sha}`,
       "--",
+      ...paths,
     ],
     { encoding: "utf8", maxBuffer: maxDiffBytes, stdio: ["ignore", "pipe", "pipe"] },
   );
@@ -254,12 +263,23 @@ function readDiff(pr) {
       "README의 절차에 따라 허용 경로를 먼저 갱신",
     );
   }
-  const diff = gitDiff(pr, "--unified=5");
-  if (!diff.trim()) {
+  const skipped = files.filter(file => generatedData.test(file));
+  const skippedPaths = skipped.map(file => `:(top,literal)${file}`);
+  const diff = gitDiffOf(
+    pr,
+    [":(top)", ...skipped.map(file => `:(top,exclude,literal)${file}`)],
+    "--unified=5",
+  );
+  if (!diff.trim() && !skipped.length) {
     throw new ReviewError("검토 범위 초과", "검토할 diff가 없습니다.", "PR의 변경 내용을 확인");
   }
-  const digest = createHash("sha256").update(diff).digest("hex").slice(0, 32);
-  return { diff: sanitizeDiff(diff), digest, files, ...readContext(pr) };
+  // The blob ids keep the digest tied to the skipped content: other data is another change.
+  const skippedBlobs = skipped.length ? gitDiffOf(pr, skippedPaths, "--raw", "--no-abbrev") : "";
+  const digest = createHash("sha256")
+    .update(diff + skippedBlobs)
+    .digest("hex")
+    .slice(0, 32);
+  return { diff: sanitizeDiff(diff), digest, files, skipped, ...readContext(pr) };
 }
 
 // The diff shows only five lines around a change, too few to follow what the change affects.
@@ -296,10 +316,15 @@ function readContext(pr) {
   return { context, omitted };
 }
 
-function reviewInput({ diff, context, omitted }) {
+function reviewInput({ diff, skipped, context, omitted }) {
   return [
     ...context.map(({ file, text }) => `# 참고용 변경 파일 전체: ${file}\n\n${text}`),
     ...(omitted.length ? [`# 전체를 넣지 못한 코드 파일\n\n${omitted.join("\n")}`] : []),
+    ...(skipped.length
+      ? [
+          `# 변경됐지만 내용을 넣지 않은 자동 생성 데이터\n\n규칙에 따라 뺀 파일이다. 내용을 보지 못한 것만으로 문제를 만들지 않는다.\n\n${skipped.join("\n")}`,
+        ]
+      : []),
     `# 검토 대상 diff\n\n${diff}`,
   ].join("\n\n");
 }
@@ -470,7 +495,7 @@ function reportTable(label, rows) {
   ].join("\n");
 }
 
-function reviewReport(pr, grade, findings, { files, context }, servedBy) {
+function reviewReport(pr, grade, findings, { files, skipped, context }, servedBy) {
   const count = value => findings.filter(finding => finding.grade === value).length;
   const violations = findings.filter(finding => finding.rule !== null).length;
   const policy = changesReviewPolicy(files);
@@ -510,7 +535,7 @@ function reviewReport(pr, grade, findings, { files, context }, servedBy) {
   ];
   if (grade === "GREEN") sections.push("검토를 완료했고 병합을 막을 문제가 없습니다.");
   sections.push(
-    `${servedBy} · 변경 파일 ${files.length}개 (전체를 함께 본 파일 ${context.length}개) · [코딩 컨벤션](${guide}) · 바이너리는 경로만 확인`,
+    `${servedBy} · 변경 파일 ${files.length}개 (전체를 함께 본 파일 ${context.length}개) · [코딩 컨벤션](${guide}) · 바이너리${skipped.length ? `와 자동 생성 데이터 ${skipped.length}개` : ""}는 경로만 확인`,
   );
   if (grade === "ORANGE") {
     sections.push(
