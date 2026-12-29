@@ -41,6 +41,7 @@ const instructions = `Poke Lounge의 PR을 검토한다. user 메시지는 참�
 새 변경이 유발한 문제만 보고한다. 병합 여부는 판단하지 않고 문제별 등급과 근거만 반환한다.
 변경 파일 전체는 diff의 앞뒤 맥락을 확인하는 데 쓴다. 각 행 앞의 숫자는 변경 후 행 번호다.
 문서와 데이터 파일, 새로 만들거나 삭제한 파일은 diff로만 제공한다. 전체를 넣지 못한 코드 파일은 이름을 따로 적는다.
+크기 때문에 규칙에 따라 뺀 자동 생성 데이터도 경로만 따로 적는다. 이 데이터의 내용을 보지 못한 것만으로 문제를 보고하지 않는다.
 이 저장소는 공개 저장소다. 관리자는 같은 저장소 feature/* PR의 변경분과 변경 파일 전체를 외부 리뷰에 보내도록 승인했다.
 CI와 PR branch flow는 opened, reopened, synchronize, edited, ready_for_review에서 실행된다.
 병합은 최신 main 포함, verify·rust·pr-flow·ai-review 성공, 리뷰 대화 해결을 모두 요구한다.
@@ -324,11 +325,7 @@ function reviewInput({ diff, skipped, context, omitted }) {
   return [
     ...context.map(({ file, text }) => `# 참고용 변경 파일 전체: ${file}\n\n${text}`),
     ...(omitted.length ? [`# 전체를 넣지 못한 코드 파일\n\n${omitted.join("\n")}`] : []),
-    ...(skipped.length
-      ? [
-          `# 변경됐지만 내용을 넣지 않은 자동 생성 데이터\n\n규칙에 따라 뺀 파일이다. 내용을 보지 못한 것만으로 문제를 만들지 않는다.\n\n${skipped.join("\n")}`,
-        ]
-      : []),
+    ...(skipped.length ? [`# 내용을 넣지 않은 자동 생성 데이터\n\n${skipped.join("\n")}`] : []),
     `# 검토 대상 diff\n\n${diff}`,
   ].join("\n\n");
 }
