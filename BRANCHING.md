@@ -124,10 +124,10 @@ PR 작성자는 GitHub에서 자기 PR을 승인할 수 없어 댓글 명령을 
 
 - 코드 작성과 AI 리뷰는 [코딩 컨벤션](CODING_CONVENTIONS.md)을 따른다. AI는 검토 시점의 `main` 문서를 읽고 위반 의견에 해당 규칙 ID를 표시한다. 문서 변경은 병합 후 다음 PR부터 적용한다. 규칙은 `## [ID] 제목`과 본문으로 작성하고, ID는 대문자로 시작해 대문자·숫자·하이픈만 사용한다.
 - GitHub의 `ai-review` 환경은 배포 브랜치를 `main`으로 제한하고 Claude API 키를 `ANTHROPIC_API_KEY` 환경 secret으로 등록한다. 지출 한도는 Claude Console에서 해당 키의 워크스페이스에 설정한다. `main`의 [검토 스크립트](.github/scripts/ai-review.mjs)가 파일명과 변경 전후 문맥을 포함한 diff를 Anthropic의 Claude Opus 5.5(`claude-opus-5-5`)에 보낸다. 바이너리는 경로만 검토한다.
-- 수정한 코드 파일은 변경 후 전체 내용도 함께 보낸다. 문서·데이터·생성 파일은 diff만 보낸다. 이름이 `.generated.json`으로 끝나는 자동 생성 데이터는 diff도 보내지 않고 경로만 알리며, 크기 한도에도 넣지 않는다. 생성된 코드(`.generated.ts`)는 diff를 검토한다. 합계가 600,000바이트를 넘으면 큰 파일부터 빼고, 키 형식의 문자열이 있는 파일도 뺀다. 댓글에 전체를 함께 본 파일 수를 표시한다.
+- 수정한 코드 파일은 변경 후 전체 내용도 함께 보낸다. 문서·데이터·생성 파일은 diff만 보낸다. 검토 스크립트의 `generatedData`에 경로를 적은 자동 생성 데이터(현재 기술 효과 좌표 `move-animations.generated.json`)는 diff도 보내지 않고 경로만 알리며, 크기 한도에도 넣지 않는다. 다른 변경 없이 이 데이터만 바꾼 PR은 ERROR로 처리한다. 합계가 600,000바이트를 넘으면 큰 파일부터 빼고, 키 형식의 문자열이 있는 파일도 뺀다. 댓글에 전체를 함께 본 파일 수를 표시한다.
 - 검토 job은 [전용 lockfile](.github/scripts/package-lock.json)에 고정한 공식 SDK `@anthropic-ai/sdk`만 `npm ci --ignore-scripts`로 설치한다. SDK 버전을 올릴 때는 `.github/scripts`에서 `package.json`과 lockfile을 함께 갱신한다. 승인 워크플로는 의존성을 설치하지 않는다.
 - Claude가 안전 정책으로 요청을 거부하면 Anthropic이 권장하는 대체 모델로 같은 요청을 다시 보내고(`fallbacks: "default"`), 댓글에 실제 검토한 모델을 표시한다. 대체 모델도 거부하면 ERROR로 처리한다.
-- 검토 기준을 바꾸는 `CODING_CONVENTIONS.md`, `.github/workflows/`, `.github/scripts/` 변경은 GREEN이어도 담당자가 직접 병합한다.
+- 검토 기준을 바꾸는 `CODING_CONVENTIONS.md`, `.github/workflows/`, `.github/scripts/` 변경과 내용을 검토하지 않은 자동 생성 데이터가 든 변경은 GREEN이어도 담당자가 직접 병합한다.
 - 공개 저장소의 소스·설정·문서 경로만 검토한다. 민감한 파일이나 diff의 키 패턴을 발견하면 전송을 멈추고, 비밀번호·토큰 할당문은 가린다. diff가 120,000바이트를 넘으면 PR을 나눈다.
 - 새 경로가 필요하면 민감 정보 유무를 확인하고 검토 스크립트의 허용 목록을 별도 PR로 먼저 갱신한다. 진행 중에 취소된 검토는 Actions에서 다시 실행할 수 있다.
 - 병합 직전에 PR 상태, 브랜치, 커밋과 필수 검사를 확인한다. GREEN PR에 대화가 남아 있으면 해결 후 실패한 병합 job을 다시 실행한다. 최신 `main`을 포함해야 병합할 수 있다. `main`이 바뀌었으면 최신 `main`을 feature 브랜치에 병합하고 push한다.
