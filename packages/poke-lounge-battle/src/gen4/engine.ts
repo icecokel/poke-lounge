@@ -994,6 +994,13 @@ function parseLogs(b: Battle, logs: readonly string[], before: [Gen4Party, Gen4P
       );
       continue;
     }
+    // Gen 4 writes "Protect" without the "move: " prefix, and Detect logs the same line. The
+    // blocked move did not hit, so it must not play a hit.
+    if (code === "-activate" && arg === "Protect") {
+      if (move) move.hit = false;
+      push(`${withTopicParticle(mon)} 공격으로부터 몸을 지켰다!`, who, other);
+      continue;
+    }
     if (code === "-activate" && arg.startsWith("move: ") && detail.startsWith("[of] ")) {
       // The Gen 4 simulator activates a partial trap once. Residual damage is a separate log.
       const source = nameOf(detail.slice(5));

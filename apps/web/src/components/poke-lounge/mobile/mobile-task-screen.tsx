@@ -33,6 +33,54 @@ function syncSurfaceInput() {
   active.inert = false;
 }
 
+const DIRECTIONS: Record<string, "up" | "down" | "left" | "right"> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+};
+/** The game keyboard is off while a task is open, so arrows walk its choices here instead. */
+function moveTaskFocus(root: HTMLElement, direction: "up" | "down" | "left" | "right"): boolean {
+  const buttons = Array.from(
+    root.querySelectorAll<HTMLButtonElement>(
+      ":is([data-poke-lounge-task-body], [data-poke-lounge-task-footer]) button:not(:disabled)",
+    ),
+  ).filter(button => button.tabIndex >= 0 && button.getClientRects().length > 0);
+  const focused = root.ownerDocument.activeElement;
+  const current = buttons.find(button => button === focused);
+  if (!current) {
+    buttons[0]?.focus();
+    return buttons.length > 0;
+  }
+  const from = current.getBoundingClientRect();
+  const vertical = direction === "up" || direction === "down";
+  let nearest: { button: HTMLButtonElement; cost: number } | null = null;
+  for (const button of buttons) {
+    if (button === current) continue;
+    const to = button.getBoundingClientRect();
+    const ahead = {
+      up: from.top - to.bottom,
+      down: to.top - from.bottom,
+      left: from.left - to.right,
+      right: to.left - from.right,
+    }[direction];
+    // Neighbours may overlap by a border; anything further back is not in this direction.
+    if (ahead < -4) continue;
+    const aside = vertical
+      ? Math.max(0, to.left - from.right, from.left - to.right)
+      : Math.max(0, to.top - from.bottom, from.top - to.bottom);
+    // Left and right stay in the row.
+    if (!vertical && (to.bottom <= from.top || to.top >= from.bottom)) continue;
+    const offCentre = vertical
+      ? Math.abs(to.left + to.width / 2 - from.left - from.width / 2)
+      : Math.abs(to.top + to.height / 2 - from.top - from.height / 2);
+    const cost = Math.max(0, ahead) + aside * 2 + offCentre * 0.1;
+    if (!nearest || cost < nearest.cost) nearest = { button, cost };
+  }
+  nearest?.button.focus();
+  return nearest !== null;
+}
+
 export interface MobileTaskScreenProps {
   title: string;
   name: string;
@@ -117,6 +165,15 @@ export function MobileTaskScreen({
         event.preventDefault();
         const first = node.querySelector<HTMLElement>('button:not(:disabled), [tabindex="0"]');
         (first ?? titleRef.current)?.focus({ preventScroll: true });
+      } else if (
+        // The focused button can go away or be disabled by its own press.
+        DIRECTIONS[event.key] &&
+        owner.activeElement === owner.body &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey
+      ) {
+        if (moveTaskFocus(node, DIRECTIONS[event.key]!)) event.preventDefault();
       }
     };
     owner.defaultView?.addEventListener("keydown", handleGlobalKey, true);
@@ -144,7 +201,21 @@ export function MobileTaskScreen({
     if (event.key === "Escape") {
       event.preventDefault();
       if (!event.repeat) backRef.current?.();
+      return;
     }
+    const direction = DIRECTIONS[event.key];
+    const target = event.target as HTMLElement;
+    if (
+      !direction ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      // Sliders, fields and tab lists use the arrows themselves.
+      target.closest("input, select, textarea, [role='slider'], [role='radio'], [role='tab']")
+    )
+      return;
+    if (moveTaskFocus(event.currentTarget, direction)) event.preventDefault();
   };
   if (!inline && !target) return null;
   const taskTone = name.includes("party")

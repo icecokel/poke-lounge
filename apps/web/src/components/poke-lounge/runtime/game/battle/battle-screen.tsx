@@ -492,7 +492,7 @@ export function BattleHpPanel({
       ) : null}
       <div className="col-[1/-1] flex min-w-0 items-center gap-[0.45em]">
         <HealthBar
-          className="m-0 h-[max(5px,1cqw)] min-w-0 flex-1"
+          className="m-0 h-[max(7px,1cqw)] min-w-0 flex-1"
           value={hpRatio(hp, combatant.maxHp)}
           aria-label={`${pokemonNameLabel(combatant, copy.locale)} HP`}
         />

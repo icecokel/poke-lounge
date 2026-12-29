@@ -78,6 +78,8 @@ export interface BattleControls {
   canGoBack: boolean;
   isForcedPartySwitch: boolean;
   commands: MobileBattleCommandOption[];
+  /** Goes up when a key asks to run; the on-screen deck then asks for confirmation, as on a tap. */
+  runRequestCount?: number;
   moves: MobileBattleMoveOption[];
   party: MobileBattlePartyOption[];
   learnedMove?: MoveLearningSummary | null;

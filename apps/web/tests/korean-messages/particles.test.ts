@@ -117,15 +117,15 @@ for (const [name, object, conjunction] of [
 test("진화 메시지에서 ㄹ 받침과 다른 받침, 무받침을 구분한다", () => {
   assert.equal(
     formatRomEvolutionSuccessMessage("파이리", "리자드"),
-    "축하합니다! 파이리\n리자드로 진화했습니다!",
+    "축하합니다! 파이리는\n리자드로 진화했습니다!",
   );
   assert.equal(
     formatRomEvolutionSuccessMessage("리자드", "리자몽"),
-    "축하합니다! 리자드\n리자몽으로 진화했습니다!",
+    "축하합니다! 리자드는\n리자몽으로 진화했습니다!",
   );
   assert.equal(
     formatRomEvolutionSuccessMessage("아기", "마릴"),
-    "축하합니다! 아기\n마릴로 진화했습니다!",
+    "축하합니다! 아기는\n마릴로 진화했습니다!",
   );
 });
 

@@ -43,7 +43,7 @@
 
 ### 포획 전후의 차이
 
-야생전에서는 브라우저가 개체 정보를 정한다. 포획 뒤 서버가 개체값·성격·특성·성별을 별도로 정하고, 브라우저는 최대 HP 등 능력치를 다시 계산한다. 현재 HP는 기존 비율에 맞추되 기절은 유지한다. 같은 레벨에서도 최대 HP나 성별이 바뀔 수 있다. 이 차이는 [#17](https://github.com/icecokel/poke-lounge/issues/17)에서 추적 중이며 유지하기로 확정한 규칙에 포함하지 않는다.
+야생전에서는 브라우저가 개체 정보를 정한다. 포획 뒤 성별은 야생전에서 본 값을 유지하고 개체값·성격·특성은 서버가 별도로 정하며, 브라우저는 최대 HP 등 능력치를 다시 계산한다. 현재 HP는 기존 비율에 맞추되 기절은 유지한다. 같은 레벨에서도 최대 HP가 바뀔 수 있다. 이 차이는 [#17](https://github.com/icecokel/poke-lounge/issues/17)에서 추적 중이며 유지하기로 확정한 규칙에 포함하지 않는다.
 
 근거는 [성장 배율](packages/poke-lounge-battle/src/league/growth/experience.ts), [개체 발급](packages/poke-lounge-battle/src/league/growth/mint.ts), [발급 결과 반영](apps/web/src/features/league/growth/mint-queue.ts), [기술 후보](packages/poke-lounge-battle/src/league/growth/tutor-moves.ts), [학습 횟수](apps/api-rust/src/league/tutor_store.rs)에서 확인한다.
 

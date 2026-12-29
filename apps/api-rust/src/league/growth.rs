@@ -186,7 +186,16 @@ async fn save(
 struct Mint {
     species_id: i16,
     level: i16,
+    /// What the player saw in the wild battle. Older web versions do not send it.
+    gender: Option<WildGender>,
     request_key: Uuid,
+}
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WildGender {
+    Male,
+    Female,
+    Genderless,
 }
 async fn mint(
     State(state): State<AppState>,
@@ -202,7 +211,8 @@ async fn mint(
         return Err(LeagueError::new(422, "LEAGUE_MINT_REJECTED"));
     }
     Ok(success(
-        db::retry(|| l.growth_mint(user, id, b.species_id, b.level, b.request_key)).await?,
+        db::retry(|| l.growth_mint(user, id, b.species_id, b.level, b.gender, b.request_key))
+            .await?,
     ))
 }
 

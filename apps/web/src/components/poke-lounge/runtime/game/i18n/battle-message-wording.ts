@@ -647,6 +647,17 @@ const ENGINE_SENTENCES: readonly SentenceRule[] = [
       ],
     }),
   ],
+  [
+    /^(.+)[은는] 공격으로부터 몸을 지켰다!$/,
+    name => ({
+      name,
+      wording: [
+        "{name은} 공격으로부터 몸을 지켰다!",
+        "{name} protected itself!",
+        "{name}は攻撃から身を守った！",
+      ],
+    }),
+  ],
   [/^(.+)[은는] (.+) 때문에 행동할 수 없다!$/, fromTable(CANNOT_ACT_REASONS, CANNOT_ACT)],
   [
     /^(.+)[은는] 반동으로 움직일 수 없다!$/,

@@ -4,6 +4,7 @@ import type {
   PlayerPokemon,
 } from "@/features/poke-lounge/contracts/game-state";
 import { sanitizeLocalPlayersSaveState } from "@/components/poke-lounge/runtime/game/state/poke-lounge-save-snapshot";
+import type { PokemonGender } from "@poke-lounge/battle/adventure/battle/pokemon-gender";
 import { normalizeGen4Traits } from "@poke-lounge/battle/gen4/traits";
 import { GEN4_STATUSES } from "@poke-lounge/battle/gen4/types";
 import { isRecord } from "@/lib/is-record";
@@ -28,6 +29,8 @@ export interface LeagueSaveEnvelope {
       localKey: string;
       speciesId: number;
       level: number;
+      /** Seen in the wild battle; captures queued by older versions have none. */
+      gender?: PokemonGender;
       requestKey: string;
       createdAtMs: number;
     }>;

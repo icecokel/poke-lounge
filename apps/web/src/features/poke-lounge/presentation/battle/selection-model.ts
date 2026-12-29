@@ -47,6 +47,12 @@ export function candidateAction(
     : null;
 }
 
+/** HeartGold colours a 48-pixel bar: yellow above 20%, green above half. Every HP bar uses this. */
+export function healthTone(ratio: number): "danger" | "warning" | "healthy" {
+  const hpPixels = Math.floor(ratio * 48);
+  return hpPixels < 10 ? "danger" : hpPixels <= 24 ? "warning" : "healthy";
+}
+
 export function pokemonHealth(current: number | null, max: number | null) {
   if (
     current == null ||
@@ -63,7 +69,7 @@ export function pokemonHealth(current: number | null, max: number | null) {
     current: Math.floor(current),
     max: Math.floor(max),
     ratio,
-    level: ratio < 0.25 ? "danger" : ratio < 0.5 ? "warning" : "healthy",
+    level: healthTone(ratio),
   };
 }
 

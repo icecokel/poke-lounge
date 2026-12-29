@@ -151,7 +151,11 @@ export function LeagueDex({
       if (filter === "caught" && record?.caughtAtMs == null) return false;
       if (filter === "unseen" && record) return false;
       if (!text) return true;
-      if (digits !== null) return String(id).startsWith(digits) || pad(id).startsWith(text);
+      // Three digits are a whole dex number: "025" must not also find 250 to 259.
+      if (digits !== null)
+        return text.length >= 3
+          ? id === Number(text)
+          : String(id).startsWith(digits) || pad(id).startsWith(text);
       // Names of species not met yet stay hidden, so they cannot be searched either.
       return !!record && speciesName(id, locale).toLocaleLowerCase(locale).includes(text);
     });

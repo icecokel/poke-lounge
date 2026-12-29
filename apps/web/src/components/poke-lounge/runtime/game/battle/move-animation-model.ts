@@ -412,7 +412,14 @@ export interface EffectParticle {
   height: number;
   rotation: number;
   alpha: number;
+  /** Covers the whole field, like Surf's wave, and is drawn below the HP panels. */
+  sheet?: boolean;
 }
+
+/** One still picture that the original stretches over the whole screen. */
+const isFieldSheet = (e: AnimationEmitter) => e.count === 1 && e.scale > 4 && e.aspect > 2.5;
+/** Wider and taller than any battle stage, around the point between the two battlers. */
+const FIELD_SHEET_SIZE = { width: 480, height: 400 };
 
 /**
  * Where a binding's emitter sits and where its particles head, from the native emitter callback.
@@ -539,13 +546,26 @@ export function getEffectParticles(
         if (frame === undefined) continue;
         const image = MOVE_ANIMATION_CATALOG.frames[frame];
         if (!image) continue;
-        const scale = Math.max(0.2, Math.min(2.4, e.scale * curve(e.scaleCurve, p)));
-        const width = Math.max(5, Math.min(50, image.width * scale)),
-          height = (width * image.height) / image.width;
-        const alpha =
+        const fade =
           (e.alpha / 31) *
           Math.max(0, Math.min(1, curve(e.alphaCurve, p))) *
           Math.min(1, (1 - p) * 5);
+        if (isFieldSheet(e)) {
+          particles.push({
+            id: `${index}:${age}:${n}`,
+            frame,
+            x: (origin.x + target.x) / 2,
+            y: (origin.y + target.y) / 2,
+            ...FIELD_SHEET_SIZE,
+            alpha: reducedMotion ? fade * 0.5 : fade,
+            rotation: 0,
+            sheet: true,
+          });
+          continue;
+        }
+        const scale = Math.max(0.2, Math.min(2.4, e.scale * curve(e.scaleCurve, p)));
+        const width = Math.max(5, Math.min(50, image.width * scale)),
+          height = (width * image.height) / image.width;
         particles.push({
           id: `${index}:${age}:${n}`,
           frame,
@@ -553,7 +573,7 @@ export function getEffectParticles(
           y,
           width,
           height,
-          alpha: reducedMotion ? 0.55 : alpha,
+          alpha: reducedMotion ? 0.55 : fade,
           rotation: reducedMotion
             ? 0
             : e.rotate

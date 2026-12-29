@@ -19,6 +19,7 @@ import {
   readSpa,
   encodePng,
   rgb555,
+  tileSpaTexture,
   type AnimCommand,
   type SpaEmitter,
 } from "./nds-animation-data";
@@ -41,15 +42,21 @@ if (moves.length !== 501 || common.length !== 50 || resources.length !== 486)
 const pngs: { width: number; height: number; rgba: Buffer }[] = [];
 const textureIds = new Map<string, number>();
 const emitters: Record<string, unknown> = {};
-function texture(resourceId: number, index: number, color: number): number {
-  const source = resources[resourceId]?.textures[index];
-  if (!source) throw new Error(`Missing texture ${resourceId}/${index}`);
+function texture(
+  resourceId: number,
+  index: number,
+  color: number,
+  tiles: SpaEmitter["tiles"],
+): number {
+  const texture = resources[resourceId]?.textures[index];
+  if (!texture) throw new Error(`Missing texture ${resourceId}/${index}`);
+  const source = tileSpaTexture(texture, tiles);
   const rgba = Buffer.from(source.rgba),
     rgb = rgb555(color);
   for (let i = 0; i < rgba.length; i += 4)
     for (let c = 0; c < 3; c++) rgba[i + c] = Math.round((rgba[i + c]! * rgb[c]!) / 255);
   const key = createHash("sha256")
-    .update(Buffer.from([source.width, source.height]))
+    .update(`${source.width}x${source.height}:`)
     .update(rgba)
     .digest("hex");
   const existing = textureIds.get(key);
@@ -64,13 +71,15 @@ function addEmitter(resourceId: number, index: number): string | null {
   if (!e) return null;
   const key = `${resourceId}:${index}`;
   if (emitters[key]) return key;
-  const { flags, texture: tex, color, textureFrames, ...rest } = e;
+  const { flags, texture: tex, tiles, color, textureFrames, ...rest } = e;
   emitters[key] = {
     ...rest,
     emission: flags & 15,
     rotate: Boolean(flags & (1 << 12)),
     gravity: Boolean(flags & (1 << 24)),
-    frames: (textureFrames.length ? textureFrames : [tex]).map(i => texture(resourceId, i, color)),
+    frames: (textureFrames.length ? textureFrames : [tex]).map(i =>
+      texture(resourceId, i, color, tiles),
+    ),
   };
   return key;
 }

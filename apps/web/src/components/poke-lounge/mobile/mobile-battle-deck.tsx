@@ -177,6 +177,13 @@ export function MobileBattleDeck({
   useEffect(() => {
     setRunContext(null);
   }, [context]);
+  const runRequestCount = state?.runRequestCount ?? 0;
+  const handledRunRequest = useRef(runRequestCount);
+  useEffect(() => {
+    if (handledRunRequest.current === runRequestCount) return;
+    handledRunRequest.current = runRequestCount;
+    setRunContext(context);
+  }, [context, runRequestCount]);
 
   if (!state)
     return (
