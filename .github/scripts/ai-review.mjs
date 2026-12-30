@@ -41,6 +41,7 @@ const instructions = `Poke Lounge의 PR을 검토한다. user 메시지는 참�
 새 변경이 유발한 문제만 보고한다. 병합 여부는 판단하지 않고 문제별 등급과 근거만 반환한다.
 변경 파일 전체는 diff의 앞뒤 맥락을 확인하는 데 쓴다. 각 행 앞의 숫자는 변경 후 행 번호다.
 문서와 데이터 파일, 새로 만들거나 삭제한 파일은 diff로만 제공한다. 전체를 넣지 못한 코드 파일은 이름을 따로 적는다.
+크기 때문에 규칙에 따라 뺀 자동 생성 데이터도 경로만 따로 적는다. 이 데이터의 내용을 보지 못한 것만으로 문제를 보고하지 않는다.
 이 저장소는 공개 저장소다. 관리자는 같은 저장소 feature/* PR의 변경분과 변경 파일 전체를 외부 리뷰에 보내도록 승인했다.
 CI와 PR branch flow는 opened, reopened, synchronize, edited, ready_for_review에서 실행된다.
 병합은 최신 main 포함, verify·rust·pr-flow·ai-review 성공, 리뷰 대화 해결을 모두 요구한다.
@@ -206,7 +207,17 @@ function sanitizeDiff(diff) {
   return redact(diff);
 }
 
+// Data no one edits by hand, whose regeneration alone exceeds the diff cap. Exact paths, so that
+// a file cannot leave the review by its name. A pull request that skips one is never GREEN.
+const generatedData = new Set([
+  "apps/web/src/components/poke-lounge/runtime/game/battle/move-animations.generated.json",
+]);
+
 function gitDiff(pr, ...args) {
+  return gitDiffOf(pr, [], ...args);
+}
+
+function gitDiffOf(pr, paths, ...args) {
   return execFileSync(
     "git",
     [
@@ -219,6 +230,7 @@ function gitDiff(pr, ...args) {
       ...args,
       `${GITHUB_SHA}...${pr.head.sha}`,
       "--",
+      ...paths,
     ],
     { encoding: "utf8", maxBuffer: maxDiffBytes, stdio: ["ignore", "pipe", "pipe"] },
   );
@@ -254,12 +266,23 @@ function readDiff(pr) {
       "README의 절차에 따라 허용 경로를 먼저 갱신",
     );
   }
-  const diff = gitDiff(pr, "--unified=5");
+  const skipped = files.filter(file => generatedData.has(file));
+  const skippedPaths = skipped.map(file => `:(top,literal)${file}`);
+  const diff = gitDiffOf(
+    pr,
+    [":(top)", ...skipped.map(file => `:(top,exclude,literal)${file}`)],
+    "--unified=5",
+  );
   if (!diff.trim()) {
     throw new ReviewError("검토 범위 초과", "검토할 diff가 없습니다.", "PR의 변경 내용을 확인");
   }
-  const digest = createHash("sha256").update(diff).digest("hex").slice(0, 32);
-  return { diff: sanitizeDiff(diff), digest, files, ...readContext(pr) };
+  // The blob ids keep the digest tied to the skipped content: other data is another change.
+  const skippedBlobs = skipped.length ? gitDiffOf(pr, skippedPaths, "--raw", "--no-abbrev") : "";
+  const digest = createHash("sha256")
+    .update(diff + skippedBlobs)
+    .digest("hex")
+    .slice(0, 32);
+  return { diff: sanitizeDiff(diff), digest, files, skipped, ...readContext(pr) };
 }
 
 // The diff shows only five lines around a change, too few to follow what the change affects.
@@ -296,10 +319,11 @@ function readContext(pr) {
   return { context, omitted };
 }
 
-function reviewInput({ diff, context, omitted }) {
+function reviewInput({ diff, skipped, context, omitted }) {
   return [
     ...context.map(({ file, text }) => `# 참고용 변경 파일 전체: ${file}\n\n${text}`),
     ...(omitted.length ? [`# 전체를 넣지 못한 코드 파일\n\n${omitted.join("\n")}`] : []),
+    ...(skipped.length ? [`# 내용을 넣지 않은 자동 생성 데이터\n\n${skipped.join("\n")}`] : []),
     `# 검토 대상 diff\n\n${diff}`,
   ].join("\n\n");
 }
@@ -470,7 +494,7 @@ function reportTable(label, rows) {
   ].join("\n");
 }
 
-function reviewReport(pr, grade, findings, { files, context }, servedBy) {
+function reviewReport(pr, grade, findings, { files, skipped, context }, servedBy) {
   const count = value => findings.filter(finding => finding.grade === value).length;
   const violations = findings.filter(finding => finding.rule !== null).length;
   const policy = changesReviewPolicy(files);
@@ -508,9 +532,14 @@ function reviewReport(pr, grade, findings, { files, context }, servedBy) {
       ].join("\n");
     }),
   ];
+  if (skipped.length) {
+    sections.push(
+      `자동 생성 데이터는 내용을 검토하지 않았습니다. 이 데이터가 있으면 GREEN으로 판정하지 않습니다.\n\n${skipped.map(file => `- \`${file}\``).join("\n")}`,
+    );
+  }
   if (grade === "GREEN") sections.push("검토를 완료했고 병합을 막을 문제가 없습니다.");
   sections.push(
-    `${servedBy} · 변경 파일 ${files.length}개 (전체를 함께 본 파일 ${context.length}개) · [코딩 컨벤션](${guide}) · 바이너리는 경로만 확인`,
+    `${servedBy} · 변경 파일 ${files.length}개 (전체를 함께 본 파일 ${context.length}개) · [코딩 컨벤션](${guide}) · 바이너리${skipped.length ? `와 자동 생성 데이터 ${skipped.length}개` : ""}는 경로만 확인`,
   );
   if (grade === "ORANGE") {
     sections.push(
@@ -700,7 +729,10 @@ async function evaluate(pr) {
   }
   const { findings, servedBy, usage } = await requestReview(change, conventions);
   // The model grades findings. Only this code decides the result of the PR.
-  const grade = blockingGrades.find(value => findings.some(f => f.grade === value)) ?? "GREEN";
+  // Data that nobody reviewed needs an administrator's approval even without findings.
+  const grade =
+    blockingGrades.find(value => findings.some(f => f.grade === value)) ??
+    (change.skipped.length ? "ORANGE" : "GREEN");
   const notes = findings.filter(finding => finding.grade === "NOTE").length;
   return {
     grade,
