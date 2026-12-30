@@ -16,7 +16,7 @@ try {
   const { COMPETITIVE_TERMINAL_REASONS } = apiRequire("@poke-lounge/battle/competitive-contract");
   const leagueGrowth = apiRequire("@poke-lounge/battle/league/growth/contract");
   const { FIELD_MAP } = apiRequire("@poke-lounge/battle/adventure/world/field-map");
-  const evolution = apiRequire("@poke-lounge/battle/adventure/battle/pokemon-evolution");
+  const { levelUpEvolutionChain } = apiRequire("@poke-lounge/battle/league/growth/chain");
   const { STARTER_SPECIES_IDS } = apiRequire("@poke-lounge/battle/party-acceptance");
   const tsValues = {
     ...timing,
@@ -162,15 +162,19 @@ try {
   );
   const leagueDex = readFileSync(resolve(root, "apps/api-rust/src/league/dex.rs"), "utf8");
   const rustEvolvesFrom = readRustConstant(leagueDex, "EVOLVES_FROM");
-  // The same evolutions as league/growth/chain.ts.
+  // Every single step the league's own species check accepts at the highest level.
   const evolvesFrom = rustEvolvesFrom.map(() => 0);
   for (const [id, { evolutions }] of Object.entries(pokemonSpecies)) {
-    for (const rule of evolutions) {
-      if (
-        rule.method === evolution.LEVEL_UP_EVOLUTION_METHOD ||
-        evolution.isSupportedKnownMoveEvolution(Number(id), rule)
-      )
-        evolvesFrom[rule.targetSpeciesId - 1] = Number(id);
+    const speciesId = Number(id);
+    for (const { targetSpeciesId, parameter } of evolutions) {
+      const path = levelUpEvolutionChain(
+        { species: pokemonSpecies },
+        { speciesId, level: 1 },
+        targetSpeciesId,
+        100,
+        [parameter],
+      );
+      if (path) evolvesFrom[targetSpeciesId - 1] = speciesId;
     }
   }
   compare("EVOLVES_FROM / pokemon-data.json", rustEvolvesFrom, evolvesFrom);
