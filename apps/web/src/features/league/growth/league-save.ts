@@ -8,6 +8,7 @@ import type { PokemonGender } from "@poke-lounge/battle/adventure/battle/pokemon
 import { normalizeGen4Traits } from "@poke-lounge/battle/gen4/traits";
 import { GEN4_STATUSES } from "@poke-lounge/battle/gen4/types";
 import { isRecord } from "@/lib/is-record";
+import { getPokemonIdentityKey } from "@/features/poke-lounge/domain/player/player-helpers";
 import type { LeagueGrowthView } from "../contract";
 import { localStorageUsage, reportLeagueSaveIssue } from "./save-diagnostics";
 
@@ -49,6 +50,13 @@ export interface LeagueSaveEnvelope {
     badges: number;
     growth: LeagueGrowthView;
   };
+}
+/** Species of the party and box Pokémon the server issued for this run. */
+export function ownedLeagueSpecies({ game, league }: LeagueSaveEnvelope): number[] {
+  const owned = Object.values(game.playersById)
+    .flatMap(player => [...player.party.map(slot => slot.pokemon), ...player.pokemonBox])
+    .filter(pokemon => pokemon && league.monIds[getPokemonIdentityKey(pokemon) ?? ""]);
+  return [...new Set(owned.map(pokemon => pokemon!.speciesId))];
 }
 const PREFIX = "poke-lounge-league:v1:run:";
 const WRITER_KEY = "poke-lounge-league:v1:writer";

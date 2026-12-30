@@ -11,6 +11,7 @@ import type { LeagueGrowthScreenProps } from "../contract";
 import {
   createLeagueSaveStorage,
   leagueSaveWriterId,
+  ownedLeagueSpecies,
   readLeagueSave,
   cleanLeagueSaves,
   type LeagueSaveEnvelope,
@@ -517,7 +518,12 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
           className="relative z-50 col-[1/-1] row-[2/-1] min-h-0 overflow-hidden"
           data-league-dex-stage=""
         >
-          <LeagueDex locale={runtime.locale} variant="field" onClose={closeDex} />
+          <LeagueDex
+            locale={runtime.locale}
+            variant="field"
+            owned={ownedLeagueSpecies(session.storage.getEnvelope())}
+            onClose={closeDex}
+          />
         </div>
       ) : stage === "badge" ? (
         <BadgeFlow

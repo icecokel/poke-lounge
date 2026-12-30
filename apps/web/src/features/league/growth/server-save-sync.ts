@@ -11,11 +11,13 @@ import { LeagueApiError, requestTimeoutSignal } from "../api/core";
 import { loadLeagueSave, uploadLeagueSave, type LeagueSaveTrigger } from "../api/growth";
 import {
   readLeagueSave,
+  ownedLeagueSpecies,
   parseLeagueSave,
   type LeagueSaveEnvelope,
   type LeagueSaveStorage,
 } from "./league-save";
 import type { LeagueTutorLesson } from "../api/tutor";
+import { refreshLeagueDexCaught } from "../dex/cache";
 import { localStorageUsage, reportLeagueSaveIssue } from "./save-diagnostics";
 
 function saveContent(save: LeagueSaveEnvelope): string {
@@ -193,6 +195,8 @@ export function startServerSaveSync(
         signal: requestTimeoutSignal(LEAGUE_REQUEST_TIMEOUT_MS),
       });
       recordClientBreadcrumb(`league.save.upload.success.${trigger}`, trace);
+      // The server records evolved Pokémon in the dex from the save.
+      refreshLeagueDexCaught(ownedLeagueSpecies(snapshot));
       backoffMs = LEAGUE_SAVE_UPLOAD_INTERVAL_MS;
       checkpointTrigger = "checkpoint";
       if (
