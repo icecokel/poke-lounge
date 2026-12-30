@@ -534,7 +534,7 @@ function reviewReport(pr, grade, findings, { files, skipped, context }, servedBy
   ];
   if (skipped.length) {
     sections.push(
-      `내용을 검토하지 않은 자동 생성 데이터가 있어 담당자 승인이 필요합니다.\n\n${skipped.map(file => `- \`${file}\``).join("\n")}`,
+      `자동 생성 데이터는 내용을 검토하지 않았습니다. 이 데이터가 있으면 GREEN으로 판정하지 않습니다.\n\n${skipped.map(file => `- \`${file}\``).join("\n")}`,
     );
   }
   if (grade === "GREEN") sections.push("검토를 완료했고 병합을 막을 문제가 없습니다.");
