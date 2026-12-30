@@ -28,6 +28,47 @@ use uuid::Uuid;
 pub const SPECIES_TOTAL: i16 = 493;
 const SEEN_BATCH_MAX: usize = 20;
 
+/// What each species evolves from in the league, indexed by species id - 1; 0 when nothing does.
+/// Must match the game data and league/growth/chain.ts (pnpm check:rust-ts-constants).
+#[rustfmt::skip]
+pub const EVOLVES_FROM: [usize; 493] = [
+    0, 1, 2, 0, 4, 5, 0, 7, 8, 0, 10, 11, 0, 13, 14, 0, 16, 17, 0, 19,
+    0, 21, 0, 23, 0, 0, 0, 27, 0, 29, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0,
+    0, 41, 0, 43, 0, 0, 46, 0, 48, 0, 50, 0, 52, 0, 54, 0, 56, 0, 0, 0,
+    60, 0, 0, 63, 0, 0, 66, 0, 0, 69, 0, 0, 72, 0, 74, 0, 0, 77, 0, 79,
+    0, 81, 0, 0, 84, 0, 86, 0, 88, 0, 0, 0, 92, 0, 0, 0, 96, 0, 98, 0,
+    100, 0, 0, 0, 104, 0, 0, 0, 0, 109, 0, 111, 0, 0, 0, 0, 116, 0, 118, 0,
+    0, 0, 0, 238, 239, 240, 0, 0, 0, 129, 0, 0, 0, 0, 0, 0, 0, 0, 138, 0,
+    140, 0, 0, 0, 0, 0, 0, 147, 148, 0, 0, 0, 152, 153, 0, 155, 156, 0, 158, 159,
+    0, 161, 0, 163, 0, 165, 0, 167, 0, 0, 170, 0, 0, 0, 0, 0, 0, 177, 0, 179,
+    180, 0, 0, 183, 0, 0, 0, 187, 188, 0, 0, 0, 0, 0, 194, 0, 0, 0, 0, 0,
+    0, 360, 0, 0, 204, 0, 0, 0, 0, 209, 0, 0, 0, 0, 0, 0, 216, 0, 218, 0,
+    220, 0, 0, 223, 0, 0, 0, 0, 228, 0, 0, 231, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 246, 247, 0, 0, 0, 0, 252, 253, 0, 255, 256, 0, 258, 259,
+    0, 261, 0, 263, 0, 0, 266, 0, 268, 0, 270, 0, 0, 273, 0, 0, 276, 0, 278, 0,
+    280, 281, 0, 283, 0, 285, 0, 287, 288, 0, 0, 0, 0, 293, 294, 0, 296, 0, 0, 0,
+    0, 0, 0, 0, 304, 305, 0, 307, 0, 309, 0, 0, 0, 0, 0, 0, 316, 0, 318, 0,
+    320, 0, 322, 0, 0, 325, 0, 0, 328, 329, 0, 331, 0, 333, 0, 0, 0, 0, 0, 339,
+    0, 341, 0, 343, 0, 345, 0, 347, 0, 0, 0, 0, 0, 353, 0, 355, 0, 0, 0, 0,
+    0, 361, 0, 363, 364, 0, 0, 0, 0, 0, 0, 371, 372, 0, 374, 375, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 387, 388, 0, 390, 391, 0, 393, 394, 0, 396, 397, 0, 399,
+    0, 401, 0, 403, 404, 0, 0, 0, 408, 0, 410, 0, 0, 0, 0, 0, 0, 0, 418, 0,
+    420, 0, 422, 0, 0, 425, 0, 0, 0, 0, 0, 431, 0, 0, 434, 0, 436, 0, 0, 0,
+    0, 0, 0, 443, 444, 0, 0, 0, 0, 449, 0, 451, 0, 453, 0, 0, 456, 0, 0, 459,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 221, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+];
+fn evolves_into(from: i16, to: i16) -> bool {
+    let previous = |id: i16| {
+        usize::try_from(id)
+            .ok()
+            .and_then(|id| EVOLVES_FROM.get(id.checked_sub(1)?))
+            .and_then(|&id| i16::try_from(id).ok())
+            .filter(|&id| id != 0)
+    };
+    std::iter::successors(previous(to), |&id| previous(id)).any(|id| id == from)
+}
+
 #[derive(Clone, Copy)]
 pub enum Mark {
     Seen,
@@ -102,15 +143,15 @@ fn saved_mons(save: &Value) -> Vec<Value> {
 }
 
 /// Records evolved Pokémon of an accepted save as caught, after its commit and best-effort like
-/// [`note`]. Evolution happens in the browser, so the species is the browser's word; only Pokémon
-/// this run minted count, matched by their individual values, which are unique within a run. Every
-/// save checks again, so a failed record heals with the next one.
+/// [`note`]. Evolution happens in the browser, so when it happened is the browser's word. Only Pokémon
+/// this run minted count, matched by their individual values, which are unique within a run, and only
+/// species they can evolve into. Every save checks again, so a failed record heals with the next one.
 pub async fn note_evolved<C: GenericClient + Sync>(c: &C, user: Uuid, run: Uuid, save: &Value) {
     let mons = Value::Array(saved_mons(save));
     let evolved = async {
         let rows = c
             .query(
-                "SELECT DISTINCT (e->>'speciesId')::smallint AS species_id
+                "SELECT DISTINCT m.species_id AS minted,(e->>'speciesId')::smallint AS species_id
                  FROM jsonb_array_elements($2::jsonb) AS e
                  JOIN poke_lounge_league_mon m
                    ON m.run_id=$1 AND m.individual_values=e->'individualValues'
@@ -121,9 +162,14 @@ pub async fn note_evolved<C: GenericClient + Sync>(c: &C, user: Uuid, run: Uuid,
                 &[&run, &mons, &user],
             )
             .await?;
-        rows.into_iter()
-            .map(|r| r.try_get("species_id").map_err(LeagueError::from))
-            .collect::<Result<Vec<i16>>>()
+        let mut species = Vec::new();
+        for row in rows {
+            let id = row.try_get("species_id")?;
+            if evolves_into(row.try_get("minted")?, id) {
+                species.push(id);
+            }
+        }
+        Ok::<_, LeagueError>(species)
     }
     .await;
     match evolved {

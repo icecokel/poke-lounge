@@ -16,6 +16,7 @@ try {
   const { COMPETITIVE_TERMINAL_REASONS } = apiRequire("@poke-lounge/battle/competitive-contract");
   const leagueGrowth = apiRequire("@poke-lounge/battle/league/growth/contract");
   const { FIELD_MAP } = apiRequire("@poke-lounge/battle/adventure/world/field-map");
+  const evolution = apiRequire("@poke-lounge/battle/adventure/battle/pokemon-evolution");
   const { STARTER_SPECIES_IDS } = apiRequire("@poke-lounge/battle/party-acceptance");
   const tsValues = {
     ...timing,
@@ -156,6 +157,23 @@ try {
     );
     process.exitCode = 1;
   }
+  const { species: pokemonSpecies } = JSON.parse(
+    readFileSync(resolve(root, "apps/web/public/game-data/pokemon-data.json"), "utf8"),
+  );
+  const leagueDex = readFileSync(resolve(root, "apps/api-rust/src/league/dex.rs"), "utf8");
+  const rustEvolvesFrom = readRustConstant(leagueDex, "EVOLVES_FROM");
+  // The same evolutions as league/growth/chain.ts.
+  const evolvesFrom = rustEvolvesFrom.map(() => 0);
+  for (const [id, { evolutions }] of Object.entries(pokemonSpecies)) {
+    for (const rule of evolutions) {
+      if (
+        rule.method === evolution.LEVEL_UP_EVOLUTION_METHOD ||
+        evolution.isSupportedKnownMoveEvolution(Number(id), rule)
+      )
+        evolvesFrom[rule.targetSpeciesId - 1] = Number(id);
+    }
+  }
+  compare("EVOLVES_FROM / pokemon-data.json", rustEvolvesFrom, evolvesFrom);
   if (!process.exitCode) console.log("rust/ts constants ok");
 } catch (error) {
   console.error("Rust/TS constants check failed:", error.message);
