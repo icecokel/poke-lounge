@@ -565,6 +565,9 @@ let page = 0,
   rowHeight = 0;
 const pages: Buffer[] = [Buffer.alloc(ATLAS * ATLAS * 4)];
 const frames = pngs.map(png => {
+  // Wrapping to a new row or page cannot make room for a texture larger than a whole page.
+  if (png.width + 2 > ATLAS || png.height + 2 > ATLAS)
+    throw new Error(`Effect texture ${png.width}x${png.height} does not fit in a ${ATLAS} px page`);
   if (x + png.width + 1 > ATLAS) {
     x = 1;
     y += rowHeight + 2;

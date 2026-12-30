@@ -324,10 +324,10 @@ export function BattlePokemonLayer({
         const sink = combatant.faint?.sink ?? 0;
         // A fainted Pokémon stays off the field, and never plays the entrance again.
         if (sink >= 1) return null;
+        // A doll or a copied form must not be thrown from a ball again.
+        const { path, frame } = combatant.ownSprite ?? combatant.sprite.sprite;
         return (
-          <div
-            key={`${side}:${combatant.activeSlotIndex}:${combatant.sprite.sprite.path}:${combatant.sprite.sprite.frame}`}
-          >
+          <div key={`${side}:${combatant.activeSlotIndex}:${path}:${frame}`}>
             <BattlePokemonSprite
               side={side}
               view={combatant.sprite}

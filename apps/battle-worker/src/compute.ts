@@ -12,6 +12,8 @@ import {
   getGen4CompetitiveActionRequest,
   initializeGen4Canonical,
 } from "@poke-lounge/battle/gen4/canonical";
+import type { ResolvedTurnPresentation } from "@poke-lounge/battle/battle-presentation";
+import { readBattlerForms } from "@poke-lounge/battle/battler-forms";
 import { defaultGen4Action } from "@poke-lounge/battle/gen4/engine";
 import { createSeededRandom } from "@poke-lounge/battle/prng";
 import {
@@ -124,7 +126,21 @@ function project(value: CanonicalBattleState) {
       }),
     ),
     terminal: value.terminal,
-    ...(value.lastTurnPresentation ? { lastTurnPresentation: value.lastTurnPresentation } : {}),
+    ...(value.lastTurnPresentation
+      ? { lastTurnPresentation: { ...value.lastTurnPresentation, ...projectForms(value) } }
+      : {}),
+  };
+}
+/** A room never gets the session, so it is told who has a doll or another form on the field. */
+function projectForms(value: CanonicalBattleState): Pick<ResolvedTurnPresentation, "forms"> {
+  const forms = value.gen4Session ? readBattlerForms(value.gen4Session) : null;
+  if (!forms) return {};
+  const [first, second] = value.participantIds;
+  return {
+    forms: createCanonicalIdRecord([
+      [first, forms[0]],
+      [second, forms[1]],
+    ]),
   };
 }
 function pack(value: CanonicalBattleState) {

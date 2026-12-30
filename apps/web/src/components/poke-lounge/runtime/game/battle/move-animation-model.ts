@@ -1,3 +1,4 @@
+import type { BattlerFormChange } from "./battler-form-presentation";
 import generated from "./move-animations.generated.json";
 import { HIDDEN_TURN_LEAVE_AT, HIDDEN_TURN_RETURN_AT } from "./hidden-turn-presentation";
 import {
@@ -83,6 +84,8 @@ export interface ActiveBattleEffect {
   resultMessage?: string;
   /** The user of Dig and the like leaves the field with this effect, or is back on it. */
   hiddenTurn?: HiddenTurnChange | null;
+  /** Substitute or Transform changes a picture during this effect. */
+  formChange?: BattlerFormChange | null;
 }
 export function getMoveAnimationProfile(cue: BattleAnimationCue): AnimationProfile {
   return (

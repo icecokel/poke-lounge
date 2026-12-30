@@ -7,9 +7,11 @@ import {
   getHiddenTurnChange,
   hasStatusMessage,
   isHiddenAfterTurn,
+  type BattlerForm,
 } from "@poke-lounge/battle/battle-presentation";
 import { BATTLE_HIT_TWEEN_MS, BATTLE_HP_DECREASE_TWEEN_MS } from "@poke-lounge/battle/timing";
 import { playBattleHitSound } from "../battle/battle-audio";
+import { createBattlerFormTracker } from "../battle/battler-form-presentation";
 import {
   createAuthoritativeEffectSequence,
   createLocalEffectSequence,
@@ -109,6 +111,9 @@ export class BattleSceneEffects {
   private readonly leftField: Record<BattleHpSide, boolean> = { player: false, opponent: false };
   /** Off the field between the two turns of Dig and the like. */
   private hiddenSides: Record<BattleHpSide, boolean> = { player: false, opponent: false };
+  private readonly forms = createBattlerFormTracker();
+  /** Who has a doll or another form once the server's turn on screen is over. */
+  private turnEndForms: Record<BattleHpSide, BattlerForm> | null = null;
 
   constructor(private readonly dependencies: BattleSceneEffectsDependencies) {}
 
@@ -124,7 +129,11 @@ export class BattleSceneEffects {
   prepareStateChange(nextState: BattleScreenState): QueuedBattleStep[] {
     const state = this.dependencies.getState();
     const projection = this.dependencies.getAuthoritativeProjection();
-    if (!projection) this.settleMessageStatuses(nextState);
+    if (!projection) {
+      this.settleMessageStatuses(nextState);
+      if (state.messageHpSnapshots?.[0] !== nextState.messageHpSnapshots?.[0])
+        this.announceFormChange(nextState.messageQueue[0]);
+    }
     const hasNewAuthoritativeTurn = projection && projection.currentTurn > this.seenAnimationTurn;
     const queuedEffects = projection
       ? hasNewAuthoritativeTurn
@@ -143,6 +152,10 @@ export class BattleSceneEffects {
       this.sentOutSides = new Set(skippedTurn ? BATTLE_HP_SIDES : []);
       // Nor is it known who was hidden when this turn began; its end tells again.
       if (skippedTurn) this.hiddenSides = { player: false, opponent: false };
+      // This turn can cut off the last one, whose end tells what its unshown part has changed.
+      if (this.turnEndForms) this.forms.settle(this.turnEndForms);
+      this.turnEndForms = readTurnEndForms(projection, nextState);
+      if (skippedTurn && this.turnEndForms) this.forms.settle(this.turnEndForms);
       this.seenAnimationTurn = projection.currentTurn;
     }
     if (
@@ -176,22 +189,42 @@ export class BattleSceneEffects {
     this.displayedStatus[side] = status;
     this.leftField[side] = hp <= 0;
     this.hiddenSides[side] = false;
+    this.forms.switchIn(side);
+  }
+
+  /** The battle is over: a doll or a copied form must not cover the evolved Pokémon. */
+  clearForms(): void {
+    this.forms.settle({
+      player: { substitute: false, speciesId: null },
+      opponent: { substitute: false, speciesId: null },
+    });
   }
 
   getHiddenSides(): Readonly<Record<BattleHpSide, boolean>> {
     return this.hiddenSides;
   }
 
+  /** What to draw for that side; one without HP is seen itself, without its doll, until it falls. */
+  getShownForm(side: BattleHpSide): BattlerForm {
+    const form = this.forms.getShown(side, this.activeBattleEffect);
+    return this.getFaintFrame(side) || this.getDisplayedHpTarget(side) <= 0
+      ? { ...form, substitute: false }
+      : form;
+  }
+
   /**
-   * Takes over who is hidden after the turn. A local battle's state holds the end of the turn from
-   * its first message on, so this waits until the last one is gone. A server battle's state does so
-   * while its effects still play; playNextBattleEffect() asks again after the last one.
+   * Takes over who is hidden after the turn, and who has a doll or another form. A local battle's
+   * state holds the end of the turn from its first message on, so this waits until the last one is
+   * gone. A server battle's state does so while its effects still play; playNextBattleEffect() asks
+   * again after the last one.
    */
-  syncHiddenSides(): void {
+  syncFieldPresence(): void {
     if (this.activeBattleEffect || this.pendingBattleEffects.length || this.hasUnshownSendOut())
       return;
-    const { gen4Requests, messageHpSnapshots } = this.dependencies.getState();
+    const { gen4Requests, gen4Session, messageHpSnapshots } = this.dependencies.getState();
     if (messageHpSnapshots?.length) return;
+    if (this.turnEndForms) this.forms.settle(this.turnEndForms);
+    else this.forms.settleSession(gen4Session);
     this.hiddenSides = {
       player: isHiddenAfterTurn(gen4Requests?.[0], this.hiddenSides.player),
       opponent: isHiddenAfterTurn(gen4Requests?.[1], this.hiddenSides.opponent),
@@ -323,7 +356,12 @@ export class BattleSceneEffects {
     this.syncDisplayedStatusToState();
     for (const side of BATTLE_HP_SIDES) this.leftField[side] = this.displayedHp[side] <= 0;
     this.hiddenSides = { player: false, opponent: false };
-    this.syncHiddenSides();
+    this.forms.reset();
+    const projection = this.dependencies.getAuthoritativeProjection();
+    this.turnEndForms = projection
+      ? readTurnEndForms(projection, this.dependencies.getState())
+      : null;
+    this.syncFieldPresence();
   }
 
   syncDisplayedHpTargets({ animateHpDecrease }: { animateHpDecrease: boolean }): void {
@@ -430,6 +468,20 @@ export class BattleSceneEffects {
       effect.progress * ROM_HIT_DURATION_MS,
       this.dependencies.prefersReducedMotion(),
     );
+  }
+
+  private announceFormChange(message: string | undefined): void {
+    this.forms.announce(message, {
+      player: this.dependencies.getVisiblePokemon("player").name,
+      opponent: this.dependencies.getVisiblePokemon("opponent").name,
+    });
+  }
+
+  private getVisibleSpeciesIds(): Record<BattleHpSide, number> {
+    return {
+      player: this.dependencies.getVisiblePokemon("player").speciesId,
+      opponent: this.dependencies.getVisiblePokemon("opponent").speciesId,
+    };
   }
 
   private isAuthoritative(): boolean {
@@ -635,7 +687,7 @@ export class BattleSceneEffects {
         return;
       }
       this.activeBattleEffect = null;
-      this.syncHiddenSides();
+      this.syncFieldPresence();
       this.dependencies.render();
       this.dependencies.scheduleMessageAutoAdvance();
       if (!this.faint) this.dependencies.onEffectsSettled();
@@ -690,6 +742,7 @@ export class BattleSceneEffects {
       cue,
       progress: 0,
       hiddenTurn,
+      formChange: this.forms.startEffect(cue, this.getVisibleSpeciesIds()),
     };
     this.activeBattleEffect = effect;
     const timing = getBattleEffectTiming(cue);
@@ -784,6 +837,7 @@ export class BattleSceneEffects {
               if (statusWaits) showCueStatus(true);
               // The effect stays active, so a faint or the next state still waits for these.
               effect.resultMessage = resultMessage;
+              this.announceFormChange(resultMessage);
               holdMessage();
               this.dependencies.render();
             },
@@ -959,4 +1013,14 @@ function createBattleHitEffects(): BattleHitEffects {
       tween: null,
     },
   };
+}
+
+function readTurnEndForms(
+  { currentState }: CompetitiveProjection,
+  { player, opponent }: BattleScreenState,
+): Record<BattleHpSide, BattlerForm> | null {
+  const forms = currentState.lastTurnPresentation?.forms;
+  const own = forms?.[player.playerId];
+  const other = forms?.[opponent.playerId];
+  return own && other ? { player: own, opponent: other } : null;
 }

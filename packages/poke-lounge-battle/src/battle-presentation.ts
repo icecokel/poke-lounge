@@ -11,6 +11,7 @@ import {
 } from "./adventure/battle/battle-texts";
 import { withTopicParticle } from "./battle-message-text";
 import { GEN4_STATUSES, type Gen4ActionRequest, type Gen4Status } from "./gen4/types";
+import { isRecord } from "./shared/is-record";
 
 /**
  * How long each kind of battle message stays up, counted from the end of its animation.
@@ -294,6 +295,29 @@ export function isHiddenAfterTurn(
   return request.forcedMoveId !== null && HIDDEN_TURN_MOVE_IDS.has(request.forcedMoveId);
 }
 
+export const TRANSFORM_MOVE_ID = 144;
+export const SUBSTITUTE_MOVE_ID = 164;
+export const BATON_PASS_MOVE_ID = 226;
+/** The simulator lets its damage pass the doll, which stays. */
+export const CHATTER_MOVE_ID = 448;
+const LAST_SPECIES_ID = 493;
+
+/** How gen4/engine.ts words a Substitute that breaks; `pnpm check:engine-version-lock` guards it. */
+const SUBSTITUTE_ENDING = ": 대타출동 효과가 끝났다!";
+
+/** The name of the Pokémon whose Substitute this sentence reports as gone, or null. */
+export function getBrokenSubstituteOwner(message: string): string | null {
+  return message.endsWith(SUBSTITUTE_ENDING) ? message.slice(0, -SUBSTITUTE_ENDING.length) : null;
+}
+
+/** What stands on the field in place of the Pokémon's own picture. Its name and HP stay its own. */
+export interface BattlerForm {
+  /** The doll takes the hits, and the Pokémon only comes out for its own move. */
+  substitute: boolean;
+  /** The species it has transformed into. */
+  speciesId: number | null;
+}
+
 /** Cosmetic, resolved-action telemetry. Never used to decide damage, PP, turn order or a winner. */
 export type PresentationStatus = import("./gen4/types").Gen4Status;
 export interface ResolvedAnimationEvent {
@@ -315,6 +339,8 @@ export interface ResolvedAnimationEvent {
 export interface ResolvedTurnPresentation {
   turn: number;
   events: ResolvedAnimationEvent[];
+  /** At the end of the turn, by player. A turn resolved before the server sent it has none. */
+  forms?: Record<string, BattlerForm>;
 }
 export interface BattleAnimationCue {
   kind: "move" | "status";
@@ -394,5 +420,29 @@ export function parseResolvedTurnPresentation(
       ...(e.effectMessage ? { effectMessage: e.effectMessage as string } : {}),
     });
   }
-  return { turn: v.turn as number, events: result };
+  const forms = parseBattlerForms(v.forms, playerIds);
+  return { turn: v.turn as number, events: result, ...(forms ? { forms } : {}) };
+}
+
+function parseBattlerForms(
+  value: unknown,
+  playerIds: readonly string[],
+): Record<string, BattlerForm> | undefined {
+  if (!isRecord(value)) return undefined;
+  const forms: [string, BattlerForm][] = [];
+  for (const playerId of playerIds) {
+    const form = Object.hasOwn(value, playerId) ? value[playerId] : undefined;
+    if (!isRecord(form) || typeof form.substitute !== "boolean") return undefined;
+    const { substitute, speciesId } = form;
+    if (speciesId === null) forms.push([playerId, { substitute, speciesId }]);
+    else if (
+      typeof speciesId === "number" &&
+      Number.isSafeInteger(speciesId) &&
+      speciesId >= 1 &&
+      speciesId <= LAST_SPECIES_ID
+    )
+      forms.push([playerId, { substitute, speciesId }]);
+    else return undefined;
+  }
+  return Object.fromEntries(forms);
 }

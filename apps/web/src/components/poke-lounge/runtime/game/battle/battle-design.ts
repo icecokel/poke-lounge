@@ -25,6 +25,22 @@ export const ROM_BATTLE_DESIGN_ASSETS = {
       "Korean HeartGold item 2: NCGR 4, NCLR 5; transparent margin trimmed without resampling.",
     ],
   },
+  substituteFront: {
+    key: "rom-substitute-front",
+    path: "/assets/pokemon/battle/substitute/front.png",
+    role: "battle-substitute",
+    sourceArchivePath: "a/1/1/4",
+    candidate: false,
+    notes: ["Korean HeartGold Substitute doll: NCGR 257, NCLR 258."],
+  },
+  substituteBack: {
+    key: "rom-substitute-back",
+    path: "/assets/pokemon/battle/substitute/back.png",
+    role: "battle-substitute",
+    sourceArchivePath: "a/1/1/4",
+    candidate: false,
+    notes: ["Korean HeartGold Substitute doll: NCGR 256, NCLR 258."],
+  },
   background: {
     key: BATTLE_BACKGROUND_ASSET_KEY,
     path: "/assets/poke-lounge/screens/pbr_b_plist_gra.narc/screen_0010_gfx_0022_pal_0023.png",

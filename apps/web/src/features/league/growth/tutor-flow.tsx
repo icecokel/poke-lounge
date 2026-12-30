@@ -47,6 +47,7 @@ type Screen =
   | { kind: "party"; moveId: number }
   | { kind: "loading" }
   | { kind: "forget"; options: Options; moveId: number }
+  | { kind: "confirm-forget"; options: Options; moveId: number; forgotMoveId: number }
   | { kind: "failure"; request: Request; unknown: boolean };
 
 const MOVES = { kind: "moves" } as const;
@@ -369,6 +370,9 @@ export function TutorFlow({
       case "forget":
         setScreen({ kind: "party", moveId: screen.moveId });
         break;
+      case "confirm-forget":
+        setScreen({ kind: "forget", options: screen.options, moveId: screen.moveId });
+        break;
       case "failure":
         if (screen.request.kind === "data") onClose();
         else if (screen.request.kind === "learn" && !screen.unknown)
@@ -425,7 +429,14 @@ export function TutorFlow({
       <PixelButton
         key={move.id}
         className={`${NPC_ACTION_CLASS} justify-start`}
-        onClick={() => learn(screen.options, screen.moveId, move.id)}
+        onClick={() =>
+          setScreen({
+            kind: "confirm-forget",
+            options: screen.options,
+            moveId: screen.moveId,
+            forgotMoveId: move.id,
+          })
+        }
       >
         {localizeMoveName(move.name, locale)} → {newMove}
       </PixelButton>
@@ -434,6 +445,28 @@ export function TutorFlow({
       <PixelButton className={NPC_ACTION_CLASS} onClick={back}>
         {copy.back}
       </PixelButton>
+    );
+  } else if (screen.kind === "confirm-forget") {
+    const { options, moveId, forgotMoveId } = screen;
+    title = copy.confirmForget(moveName(forgotMoveId));
+    body = (
+      <p>
+        {moveName(forgotMoveId)} → {moveName(moveId)}
+      </p>
+    );
+    // "Back" comes first and takes the focus, so a repeated press does not go through with it.
+    actions = (
+      <>
+        <PixelButton className={NPC_ACTION_CLASS} onClick={back}>
+          {copy.back}
+        </PixelButton>
+        <PixelButton
+          className={NPC_ACTION_CLASS}
+          onClick={() => learn(options, moveId, forgotMoveId)}
+        >
+          {copy.forgetIt}
+        </PixelButton>
+      </>
     );
   } else if (screen.kind === "party" && lessons) {
     const { moveId } = screen;
