@@ -78,6 +78,65 @@ pub fn member_species(members: &Value) -> Vec<i16> {
         .unwrap_or_default()
 }
 
+/// `{speciesId, individualValues}` of every Pokémon in the party and box of an uploaded save,
+/// skipping anything malformed.
+fn saved_mons(save: &Value) -> Vec<Value> {
+    let Some(players) = save["game"]["playersById"].as_object() else {
+        return Vec::new();
+    };
+    players
+        .values()
+        .flat_map(|player| {
+            let party = player["party"].as_array().into_iter().flatten();
+            let boxed = player["pokemonBox"].as_array().into_iter().flatten();
+            party.map(|slot| &slot["pokemon"]).chain(boxed)
+        })
+        .filter(|mon| {
+            mon["speciesId"]
+                .as_i64()
+                .is_some_and(|id| (1..=i64::from(SPECIES_TOTAL)).contains(&id))
+                && mon["individualValues"].is_object()
+        })
+        .map(|mon| json!({"speciesId":mon["speciesId"],"individualValues":mon["individualValues"]}))
+        .collect()
+}
+
+/// Records evolved Pokémon of an accepted save as caught, after its commit and best-effort like
+/// [`note`]. Evolution happens in the browser, so the species is the browser's word; only Pokémon
+/// this run minted count, matched by their individual values, which are unique within a run. Every
+/// save checks again, so a failed record heals with the next one.
+pub async fn note_evolved<C: GenericClient + Sync>(c: &C, user: Uuid, run: Uuid, save: &Value) {
+    let mons = Value::Array(saved_mons(save));
+    let evolved = async {
+        let rows = c
+            .query(
+                "SELECT DISTINCT (e->>'speciesId')::smallint AS species_id
+                 FROM jsonb_array_elements($2::jsonb) AS e
+                 JOIN poke_lounge_league_mon m
+                   ON m.run_id=$1 AND m.individual_values=e->'individualValues'
+                 WHERE m.species_id<>(e->>'speciesId')::smallint
+                   AND NOT EXISTS (SELECT 1 FROM poke_lounge_league_dex d
+                     WHERE d.user_id=$3 AND d.species_id=(e->>'speciesId')::smallint
+                       AND d.caught_at IS NOT NULL)",
+                &[&run, &mons, &user],
+            )
+            .await?;
+        rows.into_iter()
+            .map(|r| r.try_get("species_id").map_err(LeagueError::from))
+            .collect::<Result<Vec<i16>>>()
+    }
+    .await;
+    match evolved {
+        Ok(species) => note(c, user, &species, Mark::Caught, Source::Party).await,
+        Err(error) => tracing::warn!(
+            event = "league.dex_record_failed",
+            mark = Mark::Caught.as_str(),
+            source = Source::Party.as_str(),
+            code = error.code
+        ),
+    }
+}
+
 /// One multi-row upsert. Seen never overwrites an existing row; caught only fills a missing
 /// `caught_at`, so nothing is downgraded and the earliest timestamps stay. Returns how many
 /// species became newly seen (for `Seen`) or newly caught (for `Caught`).

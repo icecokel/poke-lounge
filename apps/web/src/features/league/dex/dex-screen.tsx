@@ -52,12 +52,15 @@ function mustLeave(error: unknown): error is LeagueApiError {
 export function LeagueDex({
   locale,
   variant,
+  owned,
   onClose,
   onLeave,
   backRef,
 }: {
   locale: LeagueLocale;
   variant: "page" | "field";
+  /** Species with the trainer now: caught here even before the server lists an evolution. */
+  owned?: readonly number[];
   onClose(): void;
   /** The account is gone (401): the host returns to its login flow. */
   onLeave?(error: unknown): void;
@@ -68,6 +71,7 @@ export function LeagueDex({
   const uid = useId();
   const [dex, setDex] = useState<DexView | null>(peekLeagueDex);
   const [local] = useState(pendingLeagueDexSeen);
+  const [caughtHere] = useState(() => ({ speciesIds: owned ?? [], atMs: Date.now() }));
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(!dex);
   const [dataState, setDataState] = useState<"loading" | "ready" | "failed">(() =>
@@ -128,8 +132,13 @@ export function LeagueDex({
     for (const item of local)
       if (!map.has(item.speciesId))
         map.set(item.speciesId, { seenAtMs: item.atMs, caughtAtMs: null });
+    for (const id of caughtHere.speciesIds) {
+      const record = map.get(id);
+      if (record?.caughtAtMs == null)
+        map.set(id, { seenAtMs: record?.seenAtMs ?? caughtHere.atMs, caughtAtMs: caughtHere.atMs });
+    }
     return map;
-  }, [dex, local]);
+  }, [dex, local, caughtHere]);
   const seenCount = records.size;
   const caughtCount = useMemo(
     () => [...records.values()].filter(record => record.caughtAtMs !== null).length,

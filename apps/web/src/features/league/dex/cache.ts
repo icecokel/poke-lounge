@@ -1,6 +1,6 @@
 import { getLeagueDex, type DexView } from "../api/dex";
 
-// One account's dex for this page; cleared on login changes, captures and seen reports.
+// One account's dex for this page; cleared on login changes, captures, seen reports and saved evolutions.
 let cached: DexView | null = null;
 let inflight: Promise<DexView> | null = null;
 let generation = 0;
@@ -30,4 +30,17 @@ export function invalidateLeagueDex() {
   generation++;
   cached = null;
   inflight = null;
+}
+
+/** The server accepted a save with these species: ask again if one is not listed as caught. */
+export function refreshLeagueDexCaught(speciesIds: readonly number[]) {
+  const listed = cached?.entries;
+  if (
+    listed &&
+    speciesIds.every(id =>
+      listed.some(entry => entry.speciesId === id && entry.caughtAtMs !== null),
+    )
+  )
+    return;
+  invalidateLeagueDex();
 }
