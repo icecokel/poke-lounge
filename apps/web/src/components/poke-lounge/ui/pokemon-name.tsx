@@ -29,11 +29,11 @@ export function PokemonName({
 
   return (
     <>
-      <span className="overflow-hidden text-ellipsis">{pokemon.name}</span>
+      <span className="min-w-0 overflow-hidden text-ellipsis">{pokemon.name}</span>
       {gender ? (
         <>
           {" "}
-          <span role="img" aria-label={getMobileUiCopy(locale)[gender]}>
+          <span className="shrink-0" role="img" aria-label={getMobileUiCopy(locale)[gender]}>
             {gender === "male" ? "♂" : "♀"}
           </span>
         </>

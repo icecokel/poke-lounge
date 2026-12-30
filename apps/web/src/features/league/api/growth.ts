@@ -1,3 +1,4 @@
+import type { PokemonGender } from "@poke-lounge/battle/adventure/battle/pokemon-gender";
 import type {
   LeagueBattleParty,
   LeagueInput,
@@ -87,12 +88,13 @@ export const mintLeagueCapture = (
   runId: string,
   speciesId: number,
   level: number,
+  gender: PokemonGender | undefined,
   requestKey: string,
   signal?: AbortSignal,
 ) =>
   leagueRequest<LeagueMintedMon>(`/runs/${runId}/mints`, {
     method: "POST",
-    body: { speciesId, level, requestKey },
+    body: { speciesId, level, gender, requestKey },
     signal,
   });
 export const startLeagueBadge = (runId: string, party: LeaguePartyClaim, requestKey: string) =>

@@ -355,6 +355,12 @@ export function LearnedMoveNotice({
 }) {
   const text = getMoveLearningCopy(copy.locale);
   const titleId = useId();
+  const continueRef = useRef<HTMLButtonElement>(null);
+  // Enter and Space work at once. A key held since the last message only repeats, and
+  // stopButtonKeyPropagation ignores repeats, so it cannot close the notice.
+  useEffect(() => {
+    if (!disabled) continueRef.current?.focus({ preventScroll: true });
+  }, [disabled]);
 
   return (
     <section
@@ -373,6 +379,7 @@ export function LearnedMoveNotice({
         {message}
       </p>
       <Button
+        ref={continueRef}
         type="button"
         className={cn(ACTION_CLASS, PRIMARY_ACTION_CLASS, "w-full flex-none")}
         data-primary="true"

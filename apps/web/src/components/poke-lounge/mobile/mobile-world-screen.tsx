@@ -167,7 +167,7 @@ export function MobilePcPanel({
             <button
               key={pokemon.slotIndex}
               type="button"
-              className="relative flex min-h-[108px] min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-[7px] border-2 border-[#779a8f] bg-[#f0f7e6] px-1.5 py-2 text-center text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0] focus-visible:outline-3 focus-visible:outline-[#246b85] focus-visible:outline-offset-2 data-[empty=true]:border-dashed data-[empty=true]:bg-[#d5e7d9] data-[fainted=true]:bg-[#ebd7cf] data-[selected=true]:border-[#ab7334] data-[selected=true]:bg-[#fff0ba] data-[selected=true]:shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#8e6a36] [&_strong]:max-w-full [&_strong]:text-sm [&_strong]:leading-[1.3] [&_strong]:[overflow-wrap:anywhere] [&_small]:text-xs"
+              className="relative flex min-h-[108px] min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-[7px] border-2 border-[#779a8f] bg-[#f0f7e6] px-1 py-2 text-center text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0] focus-visible:outline-3 focus-visible:outline-[#246b85] focus-visible:outline-offset-2 data-[empty=true]:border-dashed data-[empty=true]:bg-[#d5e7d9] data-[fainted=true]:bg-[#ebd7cf] data-[selected=true]:border-[#ab7334] data-[selected=true]:bg-[#fff0ba] data-[selected=true]:shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#8e6a36] [&_strong]:flex [&_strong]:max-w-full [&_strong]:gap-0.5 [&_strong]:text-[13px] [&_strong]:leading-[1.3] [&_strong]:whitespace-nowrap [&_strong_span]:text-[13px]! [&_strong_span]:whitespace-nowrap! [&_small]:text-xs!"
               data-poke-lounge-pc-party-slot={pokemon.slotIndex}
               data-selected={pokemon.slotIndex === state.selectedPartySlotIndex}
               data-empty={pokemon.isEmpty || undefined}
@@ -206,7 +206,7 @@ export function MobilePcPanel({
             <button
               key={pokemon.boxIndex}
               type="button"
-              className="relative flex min-h-[108px] min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-[7px] border-2 border-[#779a8f] bg-[#f0f7e6] px-1.5 py-2 text-center text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0] focus-visible:outline-3 focus-visible:outline-[#246b85] focus-visible:outline-offset-2 data-[empty=true]:border-dashed data-[empty=true]:bg-[#d5e7d9] data-[fainted=true]:bg-[#ebd7cf] data-[selected=true]:border-[#ab7334] data-[selected=true]:bg-[#fff0ba] data-[selected=true]:shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#8e6a36] [&_strong]:max-w-full [&_strong]:text-sm [&_strong]:leading-[1.3] [&_strong]:[overflow-wrap:anywhere] [&_small]:text-xs"
+              className="relative flex min-h-[108px] min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-[7px] border-2 border-[#779a8f] bg-[#f0f7e6] px-1 py-2 text-center text-[#304550] shadow-[inset_0_0_0_2px_#fffdf0] focus-visible:outline-3 focus-visible:outline-[#246b85] focus-visible:outline-offset-2 data-[empty=true]:border-dashed data-[empty=true]:bg-[#d5e7d9] data-[fainted=true]:bg-[#ebd7cf] data-[selected=true]:border-[#ab7334] data-[selected=true]:bg-[#fff0ba] data-[selected=true]:shadow-[inset_0_0_0_2px_#fffdf0,0_2px_0_#8e6a36] [&_strong]:flex [&_strong]:max-w-full [&_strong]:gap-0.5 [&_strong]:text-[13px] [&_strong]:leading-[1.3] [&_strong]:whitespace-nowrap [&_strong_span]:text-[13px]! [&_strong_span]:whitespace-nowrap! [&_small]:text-xs!"
               data-poke-lounge-pc-box-slot={pokemon.boxIndex}
               data-selected={pokemon.selected}
               data-fainted={pokemon.currentHp === 0 || undefined}
@@ -331,7 +331,7 @@ function MobileWorldTask({
             {state.screen === "pc" ? <MobileWorldMessage message={state.message} /> : null}
             <button
               type="button"
-              className="min-h-14 w-full touch-manipulation rounded-lg border-2 border-[#304550] bg-[linear-gradient(#5c9268_50%,#3a694c_50%)] px-3 py-2 font-bold text-white shadow-[var(--hg-button)] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 disabled:cursor-default disabled:border-[#8d9c98] disabled:bg-[#d8e0d6] disabled:text-[#536164] disabled:shadow-[inset_0_0_0_2px_#eef0e8]"
+              className="min-h-14 w-full touch-manipulation rounded-lg border-2 border-[#304550] bg-[linear-gradient(#5c9268_50%,#3a694c_50%)] px-3 py-2 font-bold text-white shadow-[var(--hg-button)] focus-visible:outline-3 focus-visible:outline-[#a45a14] focus-visible:outline-offset-3 disabled:cursor-default disabled:border-[#8d9c98] disabled:bg-[#d8e0d6] disabled:bg-none disabled:text-[#536164] disabled:shadow-[inset_0_0_0_2px_#eef0e8]"
               onClick={confirm}
               disabled={disabled}
             >

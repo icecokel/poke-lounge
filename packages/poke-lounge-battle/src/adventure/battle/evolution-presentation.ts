@@ -1,4 +1,4 @@
-import { withDirectionParticle } from "../../battle-message-text";
+import { withDirectionParticle, withTopicParticle } from "../../battle-message-text";
 export { ROM_EVOLUTION_ANIMATION_DURATION_MS } from "../../timing";
 
 const EVOLUTION_INTRO_END = 0.17;
@@ -24,7 +24,7 @@ export function formatRomEvolutionSuccessMessage(
   fromPokemonName: string,
   toPokemonName: string,
 ): string {
-  return `축하합니다! ${fromPokemonName}\n${withDirectionParticle(toPokemonName)} 진화했습니다!`;
+  return `축하합니다! ${withTopicParticle(fromPokemonName)}\n${withDirectionParticle(toPokemonName)} 진화했습니다!`;
 }
 
 export function createRomEvolutionMessages(

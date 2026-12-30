@@ -46,6 +46,7 @@ import { BadgeFlow } from "./badge-flow";
 import { BadgeResultRecovery } from "./badge-result-recovery";
 import { DeferredMoveLearning } from "./deferred-move-learning";
 import type { GrowthSession } from "./growth-session";
+import { useBackEntry } from "@/components/poke-lounge/use-back-entry";
 import { cleanBadgeResults, pendingBadgeResults } from "./badge-result";
 import { nextGym, withGymNpc, gymFrameUrl } from "./gym-npc";
 import { createGymRoam, gymRoamTiming } from "./gym-roam";
@@ -69,6 +70,8 @@ import {
 
 let preloadedGymFrames: HTMLImageElement[] = [];
 const subscribeAbsentStore = () => () => {};
+/** Coming back to the entry with Forward changes nothing: the battle never closed. */
+const ignoreForward = () => {};
 
 /** Until a wild battle is decided, leaving loses it. Its result is then saved at once, with the
  *  moves still to be chosen (`deferredMoveLearnings`), which the field asks about again.
@@ -158,10 +161,15 @@ export function LeagueGrowthScreen(props: LeagueGrowthScreenProps) {
   const [gymFighting, setGymFighting] = useState(false);
   const fighting = wildUndecided || gymFighting;
   const [leavingBattle, setLeavingBattle] = useState(false);
+  const askToLeaveBattle = useCallback(() => {
+    setLeavingBattle(true);
+    return "stay" as const;
+  }, []);
   useEffect(() => {
     // The battle goes on behind the question; once its result is safe there is nothing to lose.
     if (!fighting) setLeavingBattle(false);
   }, [fighting]);
+  useBackEntry("leagueBattle", fighting, ignoreForward, askToLeaveBattle);
   const badges = envelope?.league.badges ?? run?.badges ?? 0;
   const gym = useMemo(() => nextGym(badges), [badges]);
   const timing = gymRoamTiming(status);

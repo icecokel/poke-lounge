@@ -73,6 +73,7 @@ export function startLeagueMintQueue(
             localKey: getPokemonIdentityKey(p)!,
             speciesId: p.speciesId,
             level: p.level,
+            gender: p.gender,
             requestKey: crypto.randomUUID(),
             createdAtMs: Date.now(),
           });
@@ -106,6 +107,7 @@ export function startLeagueMintQueue(
           storage.getEnvelope().runId,
           pending.speciesId,
           pending.level,
+          pending.gender,
           pending.requestKey,
           // A hung request would otherwise keep `busy` set and stop every later mint.
           requestTimeoutSignal(LEAGUE_REQUEST_TIMEOUT_MS),

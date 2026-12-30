@@ -38,7 +38,9 @@ export function mintLeagueMon(
           ? "female"
           : r === 0
             ? "male"
-            : b[9]! < r
+            : // The API sets this byte to 0 or 255 to keep the gender seen in the wild battle
+              // (apps/api-rust/src/league/growth_store.rs, mint_random).
+              b[9]! < r
               ? "female"
               : "male",
   };

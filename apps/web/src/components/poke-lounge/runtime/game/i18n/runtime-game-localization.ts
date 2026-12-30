@@ -382,6 +382,10 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
     "en-US": "Choose a Pokémon to take out.",
     "ja-JP": "連れ出すポケモンを選んでください。",
   },
+  "맡길 포켓몬을 선택해라.": {
+    "en-US": "Choose a Pokémon to deposit.",
+    "ja-JP": "預けるポケモンを選んでください。",
+  },
   "교체할 파티 포켓몬을 선택해라.": {
     "en-US": "Choose a party Pokémon to swap.",
     "ja-JP": "入れ替える手持ちポケモンを選んでください。",
@@ -875,7 +879,7 @@ const RUNTIME_TEXT_PATTERNS: readonly RuntimeTextPattern[] = [
     (_, name) => `${name}の様子が……！`,
   ),
   pattern(
-    /^축하합니다! (.+)$/,
+    /^축하합니다! (.+?)[은는]?$/,
     (_, name) => `Congratulations! ${name}`,
     (_, name) => `おめでとう！ ${name}`,
   ),

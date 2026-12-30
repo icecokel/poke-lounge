@@ -36,6 +36,9 @@ export class WorldScenePcBox {
   private opened = false;
   private currentFocus: PcBoxFocus = "party";
   private partySlotIndex = 0;
+  // Cleared after each deposit, like boxChosen after a withdrawal: the slot fills up with the next
+  // Pokémon, which a second press must not send to the box as well.
+  private partyChosen = true;
   private boxIndex = 0;
   // A box Pokémon counts as selected only after the player picked it (tap or cursor move);
   // the remembered index alone must not enable "withdraw" or carry over to the next one.
@@ -63,9 +66,10 @@ export class WorldScenePcBox {
     return this.swapBoxIndex !== null;
   }
 
-  /** -1 while a swap still needs the player to pick a party slot. */
+  /** -1 while the player still has to pick a party slot. */
   get selectedPartySlotIndex(): number {
-    return this.swapBoxIndex !== null && !this.swapChosen ? -1 : this.partySlotIndex;
+    const chosen = this.swapBoxIndex !== null ? this.swapChosen : this.partyChosen;
+    return chosen ? this.partySlotIndex : -1;
   }
 
   /** Party and box can change while the screen is open, so this runs before every publish. */
@@ -90,6 +94,7 @@ export class WorldScenePcBox {
   open(): void {
     this.opened = true;
     this.currentFocus = "party";
+    this.partyChosen = true;
     this.boxChosen = false;
     this.cancelSwap();
     this.clampIndexes();
@@ -123,6 +128,7 @@ export class WorldScenePcBox {
 
     this.currentFocus = "party";
     this.partySlotIndex = slotIndex;
+    this.partyChosen = true;
     this.swapChosen = true;
     this.currentMessage = "";
     this.dependencies.publish();
@@ -193,8 +199,11 @@ export class WorldScenePcBox {
 
   private moveSelection(delta: number): void {
     if (this.currentFocus === "party") {
-      this.partySlotIndex =
-        (this.partySlotIndex + delta + PLAYER_PARTY_SLOT_COUNT) % PLAYER_PARTY_SLOT_COUNT;
+      // The first cursor press after a deposit selects the slot under the cursor.
+      if (this.selectedPartySlotIndex >= 0 || this.swapPending)
+        this.partySlotIndex =
+          (this.partySlotIndex + delta + PLAYER_PARTY_SLOT_COUNT) % PLAYER_PARTY_SLOT_COUNT;
+      this.partyChosen = true;
       this.swapChosen = true;
     } else {
       const boxItemCount = Math.max(
@@ -225,8 +234,8 @@ export class WorldScenePcBox {
   private confirmSelection(): void {
     const swapping = this.currentFocus === "party" && this.swapBoxIndex !== null;
     const result =
-      swapping && !this.swapChosen
-        ? ({ kind: "rejected", reason: "select-party" } as const)
+      this.currentFocus === "party" && this.selectedPartySlotIndex < 0
+        ? ({ kind: "rejected", reason: swapping ? "select-party" : "select-deposit" } as const)
         : this.currentFocus === "box" && !this.boxChosen
           ? ({ kind: "rejected", reason: "select-box" } as const)
           : transferPcPokemon(this.dependencies.store, {
@@ -245,6 +254,7 @@ export class WorldScenePcBox {
     }
     if (result.kind === "deposited") {
       this.partySlotIndex = clampSelectionIndex(result.slotIndex, PLAYER_PARTY_SLOT_COUNT);
+      this.partyChosen = false;
       this.boxIndex = result.boxIndex;
     } else if (result.kind === "withdrawn") {
       this.partySlotIndex = result.slotIndex;

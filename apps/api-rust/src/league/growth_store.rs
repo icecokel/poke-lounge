@@ -8,6 +8,7 @@ use super::super::{
     rows::{RUN, SEASON, one, season},
     views,
 };
+use super::WildGender;
 use serde_json::{Value, json};
 use tokio_postgres::GenericClient;
 use uuid::Uuid;
@@ -119,8 +120,24 @@ fn badge_start_error(error: LeagueError) -> LeagueError {
     }
 }
 fn judge_random() -> String {
-    let random: [u8; 32] = rand::random();
+    random_hex(rand::random())
+}
+fn random_hex(random: [u8; 32]) -> String {
     random.iter().map(|b| format!("{b:02x}")).collect()
+}
+/// The judge picks the gender from byte 9 of the random value: below the species' gender ratio is
+/// female (`packages/poke-lounge-battle/src/league/growth/mint.ts`). The lowest and highest byte
+/// therefore give the captured gender wherever the species has both, and the judge still overrules
+/// a gender that the species cannot have.
+const GENDER_BYTE: usize = 9;
+fn mint_random(gender: Option<WildGender>) -> String {
+    let mut random: [u8; 32] = rand::random();
+    match gender {
+        Some(WildGender::Female) => random[GENDER_BYTE] = u8::MIN,
+        Some(WildGender::Male) => random[GENDER_BYTE] = u8::MAX,
+        Some(WildGender::Genderless) | None => {}
+    }
+    random_hex(random)
 }
 
 impl League {
@@ -129,11 +146,12 @@ impl League {
         origin: &str,
         species: i16,
         level: i16,
+        gender: Option<WildGender>,
         r: &Value,
         s: &Value,
     ) -> Result<Value> {
         let health = self.judge.health().await?;
-        let random = judge_random();
+        let random = mint_random(gender);
         self.judge.call(&health.engine,json!({"kind":"mint","origin":origin,"speciesId":species,"level":level,"random":random,"run":context(r,s),"checkpoint":r["checkpoint"],"nowMs":r["now_ms"]})).await.map_err(|mut e| { if e.code=="LEAGUE_PARTY_IMPLAUSIBLE" { e.code="LEAGUE_MINT_REJECTED"; tracing::warn!(event="league.mint_rejected",run=?r["id"],reasons=?e.detail); } e })
     }
     pub async fn growth_start(&self, user: Uuid, species: i16, key: Uuid) -> Result<Value> {
@@ -186,6 +204,7 @@ impl League {
                 "starter",
                 species,
                 views::integer(&s["starter_level"])? as i16,
+                None,
                 &r,
                 &s,
             )
@@ -283,6 +302,7 @@ impl League {
         id: Uuid,
         species: i16,
         level: i16,
+        gender: Option<WildGender>,
         key: Uuid,
     ) -> Result<Value> {
         let (r, s) = {
@@ -300,7 +320,9 @@ impl League {
             (r, s)
         };
         for retries in 0..=3 {
-            let mut mon = self.mint_values("capture", species, level, &r, &s).await?;
+            let mut mon = self
+                .mint_values("capture", species, level, gender, &r, &s)
+                .await?;
             mon["monId"] = json!(Uuid::new_v4());
             match db::retry(|| self.growth_mint_insert(user, id, key, &r, &mon)).await {
                 Ok(Some(result)) => {

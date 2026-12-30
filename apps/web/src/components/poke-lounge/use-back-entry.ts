@@ -2,22 +2,26 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-/** 설정 화면이 열려 있는 동안 기록 항목을 하나 두어 뒤로 가기로 설정만 닫히게 한다. */
-export function useSettingsHistory(
-  settingsOpen: boolean,
+/**
+ * 화면이 열려 있는 동안 브라우저 기록 항목을 하나 두어, 뒤로 가기가 페이지 대신 그 화면에 닿게 한다.
+ * `historyKey`는 고정된 문자열이고 `onOpen`·`onBack`은 렌더 사이에 바뀌지 않아야 한다.
+ */
+export function useBackEntry(
+  historyKey: string,
+  open: boolean,
   onOpen: () => void,
-  onClose: () => void,
+  /** `"stay"`를 돌려주면 화면을 닫지 않고 기록 항목을 다시 둔다. */
+  onBack: () => "stay" | void,
 ): void {
-  const settingsOpenRef = useRef(settingsOpen);
-  const syncSettingsHistoryRef = useRef<(() => void) | null>(null);
+  const openRef = useRef(open);
+  const syncHistoryRef = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {
-    settingsOpenRef.current = settingsOpen;
-    syncSettingsHistoryRef.current?.();
-  }, [settingsOpen]);
+    openRef.current = open;
+    syncHistoryRef.current?.();
+  }, [open]);
 
   useEffect(() => {
-    const historyKey = "pokeLoungeSettings";
     const entryId = crypto.randomUUID();
     const pagePath = window.location.pathname;
     let pendingBack = false;
@@ -25,7 +29,7 @@ export function useSettingsHistory(
       window.location.pathname === pagePath && window.history.state?.[historyKey] === entryId;
     const syncHistory = () => {
       if (window.location.pathname !== pagePath || pendingBack) return;
-      if (settingsOpenRef.current) {
+      if (openRef.current) {
         if (!ownsEntry()) {
           // Keep Next's router state so Back restores this game without reloading it.
           window.history.pushState({ ...window.history.state, [historyKey]: entryId }, "");
@@ -44,15 +48,15 @@ export function useSettingsHistory(
         return;
       }
       if (ownsEntry()) onOpen();
-      else onClose();
+      else if (openRef.current && onBack() === "stay") syncHistory();
     };
-    syncSettingsHistoryRef.current = syncHistory;
+    syncHistoryRef.current = syncHistory;
     window.addEventListener("popstate", handlePopState);
     syncHistory();
     return () => {
-      syncSettingsHistoryRef.current = null;
+      syncHistoryRef.current = null;
       window.removeEventListener("popstate", handlePopState);
       if (ownsEntry() && !pendingBack) window.history.back();
     };
-  }, [onClose, onOpen]);
+  }, [historyKey, onBack, onOpen]);
 }

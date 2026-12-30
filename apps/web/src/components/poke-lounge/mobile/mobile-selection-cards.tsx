@@ -69,7 +69,7 @@ export function MobilePokemonCard({
     >
       <MobilePokemonThumbnail sprite={pokemon.sprite} />
       <span className="grid min-w-0 flex-1 gap-[5px]">
-        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 [&_strong]:text-base [&_strong]:[overflow-wrap:anywhere] [&_small]:text-sm [&_small]:leading-[1.4]">
+        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 [&_strong]:flex [&_strong]:max-w-full [&_strong]:gap-1 [&_strong]:text-base [&_strong_span]:whitespace-nowrap! [&_small]:text-sm [&_small]:leading-[1.4] [&_small]:whitespace-nowrap @min-[380px]/party-cards:gap-x-1.5 @min-[380px]/party-cards:[&_strong_span]:text-sm! @min-[380px]/party-cards:[&_small]:text-xs!">
           <strong>
             <PokemonName pokemon={pokemon} locale={copy.locale} />
           </strong>

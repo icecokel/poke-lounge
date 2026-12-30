@@ -422,14 +422,13 @@ export function TutorFlow({
     title = copy.forget;
     const newMove = moveName(screen.moveId);
     body = mon?.moves.map(move => (
-      <button
-        type="button"
+      <PixelButton
         key={move.id}
-        className="min-h-10 rounded border px-4 py-2 text-start focus-visible:outline-2"
+        className={`${NPC_ACTION_CLASS} justify-start`}
         onClick={() => learn(screen.options, screen.moveId, move.id)}
       >
         {localizeMoveName(move.name, locale)} → {newMove}
-      </button>
+      </PixelButton>
     ));
     actions = (
       <PixelButton className={NPC_ACTION_CLASS} onClick={back}>

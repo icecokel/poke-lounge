@@ -3,8 +3,9 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { MessageBox } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
 
+// The focused choice looks picked. While keys are used, the one under the resting pointer does not.
 export const NPC_ACTION_CLASS =
-  "min-h-10 px-3 py-2 text-start whitespace-normal [overflow-wrap:anywhere]";
+  "min-h-10 px-3 py-2 text-start whitespace-normal [overflow-wrap:anywhere] group-data-[input=keys]/npc:bg-[var(--pl-color-surface-raised)]! group-data-[input=keys]/npc:focus:bg-[var(--pl-color-gold-soft)]! group-data-[input=keys]/npc:disabled:bg-[var(--pl-color-surface-muted)]!";
 const CONFIRM_KEYS = ["Enter", "Space", "KeyZ"];
 const BACK_KEYS = ["Escape", "KeyX"];
 
@@ -30,7 +31,11 @@ export function NpcTalkPanel({
       aria-modal="true"
       aria-labelledby={labelId}
       tabIndex={-1}
-      className="absolute inset-0 overflow-y-auto overscroll-contain p-2 outline-none [overflow-wrap:anywhere]"
+      className="group/npc absolute inset-0 overflow-y-auto overscroll-contain p-2 outline-none [overflow-wrap:anywhere]"
+      onPointerMove={event => {
+        // Browsers also report a resting pointer when the content under it changes.
+        if (event.movementX || event.movementY) delete event.currentTarget.dataset.input;
+      }}
       onKeyDown={event => {
         if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
         if (BACK_KEYS.includes(event.code)) {
@@ -59,6 +64,7 @@ export function NpcTalkPanel({
         const next =
           index < 0 ? (backwards ? buttons.length - 1 : 0) : index + (backwards ? -1 : 1);
         event.preventDefault();
+        event.currentTarget.dataset.input = "keys";
         buttons[(next + buttons.length) % buttons.length]?.focus();
       }}
     >

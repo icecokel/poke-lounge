@@ -125,6 +125,9 @@ export interface SpaTexture {
   width: number;
   height: number;
   rgba: Buffer;
+  /** How the texture goes on past its edge, per axis; without repeat its edge pixels go on. */
+  repeat: [s: boolean, t: boolean];
+  flip: [s: boolean, t: boolean];
 }
 export interface SpaEmitter {
   flags: number;
@@ -138,6 +141,8 @@ export interface SpaEmitter {
   interval: number;
   alpha: number;
   texture: number;
+  /** Copies of the texture across one particle, per axis (spl_resource.h textureTileCountS/T). */
+  tiles: [s: number, t: number];
   color: number;
   rotation: number;
   velocity: number;
@@ -180,6 +185,7 @@ export function readSpa(bytes: Buffer): SpaResource {
       interval: bytes[offset + 68]!,
       alpha: bytes[offset + 69]!,
       texture: bytes[offset + 71]!,
+      tiles: [1 << (bytes[offset + 75]! & 3), 1 << ((bytes[offset + 75]! >> 2) & 3)],
       velocity: rounded(bytes.readInt32LE(offset + 36) / 4096),
       scaleCurve: [1, 1, 1],
       alphaCurve: [0, 1, 0],
@@ -250,11 +256,40 @@ export function readSpa(bytes: Buffer): SpaResource {
       color.forEach((c, channel) => (rgba[pixel * 4 + channel] = c));
       rgba[pixel * 4 + 3] = Math.round((alpha * 255) / (format === 1 ? 7 : 31));
     }
-    textures.push({ width, height, rgba });
+    textures.push({
+      width,
+      height,
+      rgba,
+      repeat: [Boolean(param & (1 << 12)), Boolean(param & (1 << 13))],
+      flip: [Boolean(param & (1 << 14)), Boolean(param & (1 << 15))],
+    });
     offset += size;
   }
   if (offset !== bytes.length) throw new Error("Unexpected trailing SPL data");
   return { emitters, textures };
+}
+
+/** The picture one particle shows. Many hold a quarter or half that the DS mirrors into a whole. */
+export function tileSpaTexture(
+  source: SpaTexture,
+  [tilesS, tilesT]: SpaEmitter["tiles"],
+): Pick<SpaTexture, "width" | "height" | "rgba"> {
+  const width = source.width * tilesS,
+    height = source.height * tilesT;
+  const texel = (position: number, size: number, repeat: boolean, flip: boolean) => {
+    if (!repeat) return Math.min(position, size - 1);
+    const within = position % size;
+    return flip && Math.floor(position / size) % 2 === 1 ? size - 1 - within : within;
+  };
+  const rgba = Buffer.alloc(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const row = texel(y, source.height, source.repeat[1], source.flip[1]) * source.width;
+    for (let x = 0; x < width; x++) {
+      const from = (row + texel(x, source.width, source.repeat[0], source.flip[0])) * 4;
+      source.rgba.copy(rgba, (y * width + x) * 4, from, from + 4);
+    }
+  }
+  return { width, height, rgba };
 }
 
 function crc32(bytes: Buffer): number {

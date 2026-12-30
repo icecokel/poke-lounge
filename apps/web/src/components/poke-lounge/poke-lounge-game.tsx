@@ -58,7 +58,7 @@ import { reportRoomConnection } from "./ui/connection-notice-store";
 import { useGameProgressHydration } from "./use-game-progress-hydration";
 import { usePokeLoungeAccessibleStatus } from "./use-poke-lounge-accessible-status";
 import { usePokeLoungeVolume } from "./use-poke-lounge-volume";
-import { useSettingsHistory } from "./use-settings-history";
+import { useBackEntry } from "./use-back-entry";
 
 interface FinalResultState {
   score: number;
@@ -201,7 +201,12 @@ export function PokeLoungeGame() {
     setSettingsOpen(false);
   }, []);
 
-  useSettingsHistory(settingsOpen, handleMobileSettingsOpen, handleMobileSettingsClose);
+  useBackEntry(
+    "pokeLoungeSettings",
+    settingsOpen,
+    handleMobileSettingsOpen,
+    handleMobileSettingsClose,
+  );
 
   const handleGameExitRequest = useCallback(function memoizedCallback() {
     resetVirtualGamepad();

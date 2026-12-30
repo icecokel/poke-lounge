@@ -377,6 +377,7 @@ export interface BattleControllerOptions {
 export class BattleController {
   private state: BattleScreenState = createSampleBattleState();
   private selectedCommandIndex = 0;
+  private runRequestCount = 0;
   private readonly selectedMoveBySlot = new Map<number, number>();
   private selectedReplacementIndex = 0;
   private selectedPartySlotIndex = 0;
@@ -663,6 +664,11 @@ export class BattleController {
 
     if (this.consumeKeyboardConfirm() || consumeVirtualGamepadPress("confirm")) {
       playBattleConfirmSound();
+      if (this.asksBeforeRunning()) {
+        this.runRequestCount += 1;
+        this.render();
+        return;
+      }
       this.confirmSelection();
     }
 
@@ -704,6 +710,19 @@ export class BattleController {
 
   private prefersReducedMotion(): boolean {
     return this.reducedMotionQuery?.matches ?? false;
+  }
+
+  /** A tap on "run" is confirmed by the on-screen deck, so a key must not skip that question. */
+  private asksBeforeRunning(): boolean {
+    if (
+      this.state.phase !== "command" ||
+      this.state.messageQueue.length > 0 ||
+      this.authoritative.projection ||
+      COMMANDS[this.selectedCommandIndex]?.command !== "run"
+    )
+      return false;
+    const deck = this.ownerDocument.querySelector("[data-poke-lounge-battle-dock]");
+    return Boolean(deck?.getClientRects().length);
   }
 
   private usesMobileBattleDeck(): boolean {
@@ -870,6 +889,7 @@ export class BattleController {
         this.isAnimationPlaying() || this.authoritative.inputPending || this.shortcutGuideOpen,
       canGoBack: this.canGoBack(),
       isForcedPartySwitch: isForcedPartySwitch(this.state),
+      runRequestCount: this.runRequestCount,
       commands: COMMANDS.map(
         function mapItem(
           this: BattleController,
