@@ -73,7 +73,7 @@ export interface Gen4Party {
 export interface Gen4Step {
   text: string;
   /** Steps are never stored or sent. */
-  event?: "critical" | "miss" | "switch-in" | "binding-damage" | "wake-up";
+  event?: "critical" | "miss" | "switch-in" | "binding-damage" | "wake-up" | "announcement";
   actorSide: 0 | 1;
   targetSide: 0 | 1;
   actorSlotIndex: number;

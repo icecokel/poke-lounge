@@ -176,7 +176,7 @@ const BATTLE_MESSAGE_KINDS: readonly (readonly [BattleMessageKind, RegExp])[] = 
   ["condition", STAT_CHANGE_MESSAGE],
   [
     "condition",
-    /(?:상태가 되었다|상태이상이 회복되었다|[은는] 눈을 떴다|: 혼란 효과가 (?:적용되었다|끝났다)|날씨가 바뀌었다|계속되고 있다|데미지|(?:움직일|행동할) 수 없다)!$/,
+    /(?:상태가 되었다|상태이상이 회복되었다|[은는] 눈을 떴다|: 혼란 효과가 (?:적용되었다|끝났다)|혼란에 (?:빠졌다|빠져 있다)|날씨가 바뀌었다|계속되고 있다|데미지|(?:움직일|행동할) 수 없다)!$/,
   ],
 ];
 
@@ -351,6 +351,20 @@ export interface BattleAnimationCue {
   hit: boolean;
   damage: number;
   effectMessage?: string;
+}
+
+/** The engine words it like this; a server battle's cue gets the same sentence from its client. */
+const HP_RESTORED_ENDING = "의 HP가 회복되었다!";
+
+/** A cue that only says something, such as being confused: nothing hits or heals the Pokémon. */
+export function isAnnouncementCue(cue: BattleAnimationCue): boolean {
+  return (
+    cue.kind === "status" &&
+    cue.status === "normal" &&
+    cue.damage === 0 &&
+    cue.effectMessage !== undefined &&
+    !cue.effectMessage.endsWith(HP_RESTORED_ENDING)
+  );
 }
 
 /** Optional visual data is bounded and may be discarded without rejecting valid battle state. */

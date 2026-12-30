@@ -20,6 +20,7 @@ export interface BattleTermTranslator {
   move(name: string): string;
   item(name: string): string;
   trainer(name: string): string;
+  type(name: string): string;
 }
 
 type BattleSide = "player" | "opponent";
@@ -227,8 +228,8 @@ const IDENTIFIED: Wording = [
 ];
 
 /**
- * Perish Song counts, Stockpile, type changes, Trick Room and more all reach us as "기술 효과",
- * for the field-wide ones even with the wrong Pokémon's name.
+ * Stockpile, Trick Room and more all reach us as "기술 효과", for the field-wide ones even with the
+ * wrong Pokémon's name.
  */
 const UNKNOWN_EFFECT = "기술 효과";
 
@@ -516,6 +517,16 @@ const SENT_OUT_BY_SIDE: Record<BattleSide, Wording> = {
 };
 
 const FIXED_SENTENCES: Record<string, Wording> = {
+  "모든 상태가 원래대로 되돌아왔다!": [
+    "모든 상태가 원래대로 되돌아왔다!",
+    "All stat changes were eliminated!",
+    "全てのステータスが元に戻った！",
+  ],
+  "멸망의노래를 들은 포켓몬은 3턴 후에 쓰러져 버린다!": [
+    "멸망의노래를 들은 포켓몬은 3턴 후에 쓰러져 버린다!",
+    "All Pokémon hearing the song will faint in three turns!",
+    "ほろびのうたを聞いたポケモンは3ターン後に倒れてしまう！",
+  ],
   "일격필살!": ["일격필살!", "It’s a one-hit KO!", "一撃必殺！"],
   "공격이 빗나갔다!": ["그러나 공격은 빗나갔다!", "The attack missed!", "しかし攻撃は外れた！"],
   "효과가 없다!": ["효과가 없는 것 같다...", "It had no effect!", "効果がないようだ……"],
@@ -534,6 +545,7 @@ const FIXED_SENTENCES: Record<string, Wording> = {
 
 interface MatchedWording {
   readonly source?: string;
+  readonly type?: string;
   readonly wording: Wording;
   /** Replaces `wording` when the name belongs to one side only. */
   readonly wordingBySide?: Record<BattleSide, Wording>;
@@ -558,26 +570,166 @@ const fromTable =
     return wording ? { wording, name, move: detail } : null;
   };
 
-const CAMOUFLAGE_TYPES: Record<string, Wording> = {
-  풀: [
-    "{name은} 풀타입이 됐다!",
-    "{name} transformed into the Grass type!",
-    "{name}はくさタイプになった！",
-  ],
-  물: [
-    "{name은} 물타입이 됐다!",
-    "{name} transformed into the Water type!",
-    "{name}はみずタイプになった！",
-  ],
-  노말: [
-    "{name은} 노말타입이 됐다!",
-    "{name} transformed into the Normal type!",
-    "{name}はノーマルタイプになった！",
-  ],
-};
-
 const ENGINE_SENTENCES: readonly SentenceRule[] = [
-  [/^(.+)[은는] (풀|물|노말)타입이 됐다!$/, fromTable(CAMOUFLAGE_TYPES)],
+  [
+    /^(.+)[은는] 변색 때문에 (\S+)타입이 되었다!$/,
+    (name, type) => ({
+      name,
+      type,
+      wording: [
+        "{name은} 변색 때문에 {type}타입이 되었다!",
+        "{name}'s Color Change made it the {type} type!",
+        "{name}はへんしょくで{type}タイプになった！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] (\S+)타입이 됐다!$/,
+    (name, type) => ({
+      name,
+      type,
+      wording: [
+        "{name은} {type}타입이 됐다!",
+        "{name} transformed into the {type} type!",
+        "{name}は{type}タイプになった！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] 몹시 지쳐서 혼란에 빠졌다!$/,
+    name => ({
+      name,
+      wording: [
+        "{name은} 몹시 지쳐서 혼란에 빠졌다!",
+        "{name} became confused due to fatigue!",
+        "{name}は疲れ果てて混乱した！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] 혼란에 빠져 있다!$/,
+    name => ({
+      name,
+      wording: ["{name은} 혼란에 빠져 있다!", "{name} is confused!", "{name}は混乱している！"],
+    }),
+  ],
+  [
+    /^(.+)[을를] 대신하여 분신이 공격을 받았다!$/,
+    name => ({
+      name,
+      wording: [
+        "{name을} 대신하여 분신이 공격을 받았다!",
+        "The substitute took damage for {name}!",
+        "{name}に代わって分身が攻撃を受けた！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] (.+)의 능력 변화를 복사했다!$/,
+    (name, source) => ({
+      name,
+      source,
+      wording: [
+        "{name은} {source}의 능력 변화를 복사했다!",
+        "{name} copied {source}'s stat changes!",
+        "{name}は{source}の能力変化をコピーした！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] 특성이 없어졌다!$/,
+    name => ({
+      name,
+      wording: [
+        "{name은} 특성이 없어졌다!",
+        "{name}'s Ability was suppressed!",
+        "{name}は特性が消えた！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] 불면이 되었다!$/,
+    name => ({
+      name,
+      wording: ["{name은} 불면이 되었다!", "{name} acquired Insomnia!", "{name}はふみんになった！"],
+    }),
+  ],
+  [
+    /^(.+)[은는] 목표를 (.+?)(?:으로|로) 결정했다!$/,
+    (name, source) => ({
+      name,
+      source,
+      wording: [
+        "{name은} 목표를 {source으로} 결정했다!",
+        "{name} took aim at {source}!",
+        "{name}は{source}に狙いを定めた！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] 상대에게 원념을 걸려 하고 있다!$/,
+    name => ({
+      name,
+      wording: [
+        "{name은} 상대에게 원념을 걸려 하고 있다!",
+        "{name} wants its target to bear a grudge!",
+        "{name}は相手におんねんをかけようとしている！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)[은는] 상대를 길동무로 삼으려 하고 있다!$/,
+    name => ({
+      name,
+      wording: [
+        "{name은} 상대를 길동무로 삼으려 하고 있다",
+        "{name} is trying to take its foe down with it!",
+        "{name}は相手を道連れにしようとしている！",
+      ],
+    }),
+  ],
+  [
+    /^(.+)의 (\S+)[은는] 원념으로 PP가 0이 되었다!$/,
+    (name, move) => ({
+      name,
+      move,
+      wording: [
+        "{name}의 {move은} 원념으로 PP가 0이 되었다!",
+        "{name}'s {move} lost all its PP due to the grudge!",
+        "{name}の{move}はおんねんでPPが0になった！",
+      ],
+    }),
+  ],
+  ...[1, 2, 3, 4].map((count): SentenceRule => [
+    new RegExp(`^(.+)의 (\\S+)[을를] ${count} 깎았다!$`),
+    (name, move) => ({
+      name,
+      move,
+      wording: [
+        `{name}의 {move을} ${count} 깎았다!`,
+        `It reduced the PP of {name}'s {move} by ${count}!`,
+        `{name}の{move}を${count}削った！`,
+      ],
+    }),
+  ]),
+  ...[0, 1, 2, 3].map((count): SentenceRule => [
+    new RegExp(`^(.+)의 멸망의 카운트가 ${count}[이가] 되었다!$`),
+    name => ({
+      name,
+      wording: [
+        `{name}의 멸망의 카운트가 ${withSubjectParticle(count)} 되었다!`,
+        `{name}'s perish count fell to ${count}!`,
+        `{name}のほろびのカウントが${count}になった！`,
+      ],
+    }),
+  ]),
+  [
+    /^(.+)[은는] 날려가 버렸다!$/,
+    name => ({
+      name,
+      wording: ["{name은} 날려가 버렸다!", "{name} was blown away!", "{name}は吹き飛ばされた！"],
+    }),
+  ],
   [
     /^(.+)[은는] (.+)에게 조이기를 당했다!$/,
     (name, source) => ({
@@ -782,11 +934,12 @@ export function rewordBattleSentence(
       : SIDE_NAMES[locale].opponent,
     move: terms.move(move),
     item: terms.item(item),
+    type: matched.type ? terms.type(matched.type) : "",
   };
   const wording = (side && matched.wordingBySide?.[side]) || matched.wording;
   const template = wording[locale === "ko-KR" ? 0 : locale === "en-US" ? 1 : 2];
   const text = template.replace(
-    /\{(name|source|side|trainer|move|item)(은|이|을|으로)?\}/g,
+    /\{(name|source|side|trainer|move|item|type)(은|이|을|으로)?\}/g,
     (_, key: keyof typeof values, particle?: keyof typeof PARTICLES) =>
       particle ? PARTICLES[particle](values[key]) : values[key],
   );
