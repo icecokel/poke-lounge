@@ -294,7 +294,7 @@ impl League {
         let rev: i32 = row.try_get("rev")?;
         let saved: i64 = row.try_get("saved")?;
         tx.commit().await?;
-        dex::note_evolved(&*client, user, id, data).await;
+        dex::note_owned(&*client, user, id, data).await;
         Ok(json!({"rev":rev,"savedAtMs":saved}))
     }
     pub async fn growth_mint(

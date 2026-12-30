@@ -142,21 +142,21 @@ fn saved_mons(save: &Value) -> Vec<Value> {
         .collect()
 }
 
-/// Records evolved Pokémon of an accepted save as caught, after its commit and best-effort like
-/// [`note`]. Evolution happens in the browser, so when it happened is the browser's word. Only Pokémon
-/// this run minted count, matched by their individual values, which are unique within a run, and only
-/// species they can evolve into. Every save checks again, so a failed record heals with the next one.
-pub async fn note_evolved<C: GenericClient + Sync>(c: &C, user: Uuid, run: Uuid, save: &Value) {
+/// Records the party and box of an accepted save as caught, after its commit and best-effort like
+/// [`note`]: evolved species, and any capture whose own record failed. Evolution happens in the
+/// browser, so when it happened is the browser's word. Only Pokémon this run minted count, matched
+/// by their individual values, which are unique within a run, and only their own species or one
+/// they can evolve into. Every save checks again, so a failed record heals with the next one.
+pub async fn note_owned<C: GenericClient + Sync>(c: &C, user: Uuid, run: Uuid, save: &Value) {
     let mons = Value::Array(saved_mons(save));
-    let evolved = async {
+    let owned = async {
         let rows = c
             .query(
                 "SELECT DISTINCT m.species_id AS minted,(e->>'speciesId')::smallint AS species_id
                  FROM jsonb_array_elements($2::jsonb) AS e
                  JOIN poke_lounge_league_mon m
                    ON m.run_id=$1 AND m.individual_values=e->'individualValues'
-                 WHERE m.species_id<>(e->>'speciesId')::smallint
-                   AND NOT EXISTS (SELECT 1 FROM poke_lounge_league_dex d
+                 WHERE NOT EXISTS (SELECT 1 FROM poke_lounge_league_dex d
                      WHERE d.user_id=$3 AND d.species_id=(e->>'speciesId')::smallint
                        AND d.caught_at IS NOT NULL)",
                 &[&run, &mons, &user],
@@ -165,14 +165,15 @@ pub async fn note_evolved<C: GenericClient + Sync>(c: &C, user: Uuid, run: Uuid,
         let mut species = Vec::new();
         for row in rows {
             let id = row.try_get("species_id")?;
-            if evolves_into(row.try_get("minted")?, id) {
+            let minted = row.try_get("minted")?;
+            if minted == id || evolves_into(minted, id) {
                 species.push(id);
             }
         }
         Ok::<_, LeagueError>(species)
     }
     .await;
-    match evolved {
+    match owned {
         Ok(species) => note(c, user, &species, Mark::Caught, Source::Party).await,
         Err(error) => tracing::warn!(
             event = "league.dex_record_failed",
