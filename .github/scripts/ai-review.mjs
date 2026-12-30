@@ -208,7 +208,7 @@ function sanitizeDiff(diff) {
 }
 
 // Data no one edits by hand, whose regeneration alone exceeds the diff cap. Exact paths, so that
-// a file cannot leave the review by its name. A pull request that skips one is merged by hand.
+// a file cannot leave the review by its name. A pull request that skips one is never GREEN.
 const generatedData = new Set([
   "apps/web/src/components/poke-lounge/runtime/game/battle/move-animations.generated.json",
 ]);
@@ -240,12 +240,10 @@ function changedFiles(pr) {
   return gitDiff(pr, "--name-only", "-z").split("\0").filter(Boolean);
 }
 
-function manualMergeReason(files) {
-  const policy = files.some(
+function changesReviewPolicy(files) {
+  return files.some(
     file => file === conventionPath || /^\.github\/(workflows|scripts)\//.test(file),
   );
-  if (policy) return "리뷰 정책·CI 변경";
-  return files.some(file => generatedData.has(file)) ? "검토하지 않은 자동 생성 데이터" : null;
 }
 
 function readDiff(pr) {
@@ -499,12 +497,12 @@ function reportTable(label, rows) {
 function reviewReport(pr, grade, findings, { files, skipped, context }, servedBy) {
   const count = value => findings.filter(finding => finding.grade === value).length;
   const violations = findings.filter(finding => finding.rule !== null).length;
-  const manual = manualMergeReason(files);
-  const merge = grade !== "GREEN" ? "차단" : manual ? `제외 (${manual})` : "진행";
+  const policy = changesReviewPolicy(files);
+  const merge = grade !== "GREEN" ? "차단" : policy ? "제외 (리뷰 정책·CI 변경)" : "진행";
   const action = {
     RED: "코드 수정 후 새 커밋 push (승인으로 해제 불가)",
     ORANGE: "담당자 리뷰 및 승인",
-    GREEN: manual ? "담당자가 직접 병합" : count("NOTE") ? "없음 (NOTE 확인 권장)" : "없음",
+    GREEN: policy ? "담당자가 직접 병합" : count("NOTE") ? "없음 (NOTE 확인 권장)" : "없음",
   }[grade];
   const guide = `${repositoryUrl}/blob/${GITHUB_SHA}/${conventionPath}`;
   const sections = [
@@ -534,6 +532,11 @@ function reviewReport(pr, grade, findings, { files, skipped, context }, servedBy
       ].join("\n");
     }),
   ];
+  if (skipped.length) {
+    sections.push(
+      `내용을 검토하지 않은 자동 생성 데이터가 있어 담당자 승인이 필요합니다.\n\n${skipped.map(file => `- \`${file}\``).join("\n")}`,
+    );
+  }
   if (grade === "GREEN") sections.push("검토를 완료했고 병합을 막을 문제가 없습니다.");
   sections.push(
     `${servedBy} · 변경 파일 ${files.length}개 (전체를 함께 본 파일 ${context.length}개) · [코딩 컨벤션](${guide}) · 바이너리${skipped.length ? `와 자동 생성 데이터 ${skipped.length}개` : ""}는 경로만 확인`,
@@ -726,7 +729,10 @@ async function evaluate(pr) {
   }
   const { findings, servedBy, usage } = await requestReview(change, conventions);
   // The model grades findings. Only this code decides the result of the PR.
-  const grade = blockingGrades.find(value => findings.some(f => f.grade === value)) ?? "GREEN";
+  // Data that nobody reviewed needs an administrator's approval even without findings.
+  const grade =
+    blockingGrades.find(value => findings.some(f => f.grade === value)) ??
+    (change.skipped.length ? "ORANGE" : "GREEN");
   const notes = findings.filter(finding => finding.grade === "NOTE").length;
   return {
     grade,
@@ -803,9 +809,8 @@ async function reviewPullRequest() {
   if (record.grade === "RED" || record.grade === "ERROR") throw new Error(title);
   if (record.grade !== "GREEN") return;
   const files = changedFiles(pr);
-  const manual = manualMergeReason(files);
-  if (manual) {
-    console.log(`담당자가 직접 병합합니다: ${manual}`);
+  if (changesReviewPolicy(files)) {
+    console.log("리뷰 정책이나 CI 변경은 담당자가 직접 병합합니다.");
     return;
   }
   const deploy = files.some(file => !/(\.md$|^docs\/|^\.github\/ISSUE_TEMPLATE\/)/.test(file));
