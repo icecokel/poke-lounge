@@ -28,10 +28,12 @@ import {
   getBattleEffectTiming,
   isEffectMessageDue,
   type ActiveBattleEffect,
+  type BattleAnimationCue,
 } from "../battle/move-animation-model";
 import { getRomHitFrame, ROM_HIT_DURATION_MS } from "../battle/rom-hit-animation";
 import { BATTLE_SEND_OUT_ANIMATION_MS } from "../battle/send-out-presentation";
 import { waitsForStatusMessage } from "../battle/status-presentation";
+import { BattleTransformSprites } from "../battle/transform-presentation";
 import { formatCannotActMessage, formatHpRestoredMessage } from "../i18n/runtime-game-localization";
 import type { CompetitiveProjection } from "../network/local-preview-room";
 import { animateRuntimeValue, clampUnit, type RuntimeAnimation } from "../runtime-animation";
@@ -86,6 +88,7 @@ interface BattleSceneEffectsDependencies {
 
 /** Owns the displayed HP and status, the hit reaction, fainting and the queue of effects. */
 export class BattleSceneEffects {
+  readonly transforms = new BattleTransformSprites();
   private displayedHp: BattleDisplayedHp = { player: 0, opponent: 0 };
   private displayedStatus: BattleDisplayedStatus = { player: "normal", opponent: "normal" };
   private readonly hpTweens: Partial<Record<BattleHpSide, RuntimeAnimation>> = {};
@@ -124,8 +127,10 @@ export class BattleSceneEffects {
   prepareStateChange(nextState: BattleScreenState): QueuedBattleStep[] {
     const state = this.dependencies.getState();
     const projection = this.dependencies.getAuthoritativeProjection();
+    const changedView = state.player.playerId !== nextState.player.playerId;
     if (!projection) this.settleMessageStatuses(nextState);
     const hasNewAuthoritativeTurn = projection && projection.currentTurn > this.seenAnimationTurn;
+    const skippedTurn = projection && projection.currentTurn > this.seenAnimationTurn + 1;
     const queuedEffects = projection
       ? hasNewAuthoritativeTurn
         ? createAuthoritativeEffectSequence(
@@ -139,20 +144,48 @@ export class BattleSceneEffects {
     if (hasNewAuthoritativeTurn) {
       // After a skipped turn the HP on screen is too old to tell a lost turn from healing back to it,
       // and either side may have been sent out in that turn. So neither is said to have lost this one.
-      const skippedTurn = projection.currentTurn > this.seenAnimationTurn + 1;
       this.sentOutSides = new Set(skippedTurn ? BATTLE_HP_SIDES : []);
       // Nor is it known who was hidden when this turn began; its end tells again.
       if (skippedTurn) this.hiddenSides = { player: false, opponent: false };
       this.seenAnimationTurn = projection.currentTurn;
     }
     if (
+      changedView ||
       queuedEffects.length ||
       hasNewAuthoritativeTurn ||
       (!projection && state.messageHpSnapshots?.[0] !== nextState.messageHpSnapshots?.[0])
     ) {
+      if (changedView || skippedTurn) this.transforms.clear();
+      else this.finishPendingTransforms();
       this.cancelBattleEffects();
     }
+    // A wild battle can evolve the active Pokémon in its own slot after the last attack.
+    if (
+      !projection &&
+      nextState.result &&
+      state.player.activePartySlotIndex === nextState.player.activePartySlotIndex &&
+      state.player.pokemon.speciesId !== nextState.player.pokemon.speciesId
+    )
+      this.transforms.clear("player");
     return queuedEffects;
+  }
+
+  private applyTransform(cue: BattleAnimationCue): void {
+    if (this.leftField[cue.target]) return;
+    this.transforms.onImpact(cue, this.dependencies.getVisiblePokemon(cue.target).speciesId);
+  }
+
+  private finishPendingTransforms(): void {
+    const active = this.activeBattleEffect;
+    if (active && active.progress < getBattleEffectTiming(active.cue).impact)
+      this.applyTransform(active.cue);
+    // Local messages play one move at a time. Only a server turn can cut off a queued move.
+    if (!this.isAuthoritative()) return;
+    for (const step of this.pendingBattleEffects) {
+      // A send-out normally defers the new turn. Never copy a target we haven't seen yet.
+      if ("sendOut" in step) break;
+      this.applyTransform(step.cue);
+    }
   }
 
   setAuthoritativeHitTargets(targets: readonly BattleHpSide[]): void {
@@ -169,6 +202,7 @@ export class BattleSceneEffects {
   }
 
   showSwitchedCombatant(side: BattleHpSide, hp: number, status: BattlePokemonStatus): void {
+    this.transforms.clear(side);
     delete this.heldCombatants[side];
     this.hpTweens[side]?.stop();
     delete this.hpTweens[side];
@@ -315,6 +349,7 @@ export class BattleSceneEffects {
 
   showStateWithoutAnimation(): void {
     this.cancelBattleEffects();
+    this.transforms.clear();
     this.heldCombatants = {};
     this.cancelHpTweens();
     this.cancelStatusCommitTweens();
@@ -719,6 +754,7 @@ export class BattleSceneEffects {
         effect.progress = progress;
         if (!impacted && progress >= timing.impact) {
           impacted = true;
+          this.applyTransform(cue);
           if (this.effectHpTargets && entry.targets) {
             for (const side of BATTLE_HP_SIDES) {
               const target = entry.targets[side];
