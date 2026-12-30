@@ -3,6 +3,7 @@ import generated from "./move-animations.generated.json";
 import { HIDDEN_TURN_LEAVE_AT, HIDDEN_TURN_RETURN_AT } from "./hidden-turn-presentation";
 import {
   getBattleMessageDisplayMs,
+  isAnnouncementCue,
   type BattleAnimationCue,
   type HiddenTurnChange,
 } from "@poke-lounge/battle/battle-presentation";
@@ -87,7 +88,21 @@ export interface ActiveBattleEffect {
   /** Substitute or Transform changes a picture during this effect. */
   formChange?: BattlerFormChange | null;
 }
+/** Shows nothing, for a cue that is only a sentence. */
+const NO_ANIMATION: AnimationProfile = {
+  emit: [],
+  shake: 0,
+  shakeCount: 0,
+  tint: null,
+  slide: null,
+  windup: "none",
+  functions: [],
+  scriptBytes: 0,
+  frames: 0,
+  impactFrame: null,
+};
 export function getMoveAnimationProfile(cue: BattleAnimationCue): AnimationProfile {
+  if (isAnnouncementCue(cue)) return NO_ANIMATION;
   return (
     (cue.kind === "status"
       ? MOVE_ANIMATION_CATALOG.statuses[cue.status]
@@ -328,6 +343,7 @@ export function getEffectActorMotion(
   const tracks = profile.tracks ?? [];
   const frame = effectFrame(effect);
   if (cue.source === side) {
+    if (isAnnouncementCue(cue)) return neutral;
     if (cue.kind === "status")
       return {
         ...neutral,

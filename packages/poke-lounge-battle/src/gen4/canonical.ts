@@ -204,9 +204,13 @@ function drawWinner(state: CanonicalBattleState, frame: Gen4Frame): 0 | 1 {
   // Old room snapshots have no bracket seed; their canonical participant order breaks the tie.
   return (first ?? Number.MAX_SAFE_INTEGER) <= (second ?? Number.MAX_SAFE_INTEGER) ? 0 : 1;
 }
-// A wake-up can precede the first move. Give it a status cue instead of folding it into an attack.
+// These can precede the first move or follow a faint or the damage at the end of a turn. Give them a
+// status cue instead of folding them into an attack, which would drop or misplace them.
+function isSpokenAlone(step: Gen4Step): boolean {
+  return step.event === "wake-up" || step.event === "announcement";
+}
 function hasOwnCue(step: Gen4Step): boolean {
-  return step.kind !== "message" || step.event === "wake-up";
+  return step.kind !== "message" || isSpokenAlone(step);
 }
 
 /** Clients reject the whole turn when a text is longer. */
@@ -219,9 +223,11 @@ const EFFECT_MESSAGE_MAX_LENGTH = 160;
  */
 function getCueMessage(steps: readonly Gen4Step[], index: number): string {
   const cue = steps[index]!;
+  if (cue.event === "announcement") return cue.text;
   if (cue.kind === "status")
     return cue.event === "binding-damage" ? cue.text.slice(0, EFFECT_MESSAGE_MAX_LENGTH) : "";
-  const rest = steps.slice(index + 1);
+  // An announcement only speaks for itself: what follows it still belongs to this cue.
+  const rest = steps.slice(index + 1).filter(step => step.event !== "announcement");
   const end = rest.findIndex(hasOwnCue);
   const messages = end < 0 ? rest : rest.slice(0, end);
   if (COMPETITIVE_MOVE_CATALOG[cue.moveId]?.category === "status")
@@ -316,8 +322,13 @@ function applyFrame(
         actorSlotIndex: s.actorSlotIndex,
         targetSlotIndex: s.targetSlotIndex,
         moveId: s.moveId,
+        // It picks the animation: an announcement must not play that of a burn, for example.
         status:
-          s.kind === "move" ? "normal" : s.targetSide === 0 ? s.playerStatus : s.opponentStatus,
+          s.kind === "move" || s.event === "announcement"
+            ? "normal"
+            : s.targetSide === 0
+              ? s.playerStatus
+              : s.opponentStatus,
         hit: s.hit,
         damage: s.damage,
         actorHp: s.actorSide === 0 ? s.playerHp : s.opponentHp,

@@ -1,5 +1,10 @@
 import { STRUGGLE_MOVE_ID } from "../competitive-ruleset-config";
-import { withObjectParticle, withSubjectParticle, withTopicParticle } from "../battle-message-text";
+import {
+  withDirectionParticle,
+  withObjectParticle,
+  withSubjectParticle,
+  withTopicParticle,
+} from "../battle-message-text";
 import { createDefaultBattleStatStages } from "../battle-stat-stages";
 import { hgssPhazingSucceeds } from "./flow";
 import { isGen4ActionLegal, isGen4MoveUsable, requiresGen4Continue } from "./request";
@@ -54,6 +59,27 @@ const TYPE_NAMES = [
   "Ice",
   "Dragon",
   "Dark",
+];
+/** In the order of TYPE_NAMES, as the original names them. */
+const TYPE_KO = [
+  "노말",
+  "격투",
+  "비행",
+  "독",
+  "땅",
+  "바위",
+  "벌레",
+  "고스트",
+  "강철",
+  "???",
+  "불꽃",
+  "물",
+  "풀",
+  "전기",
+  "에스퍼",
+  "얼음",
+  "드래곤",
+  "악",
 ];
 const STAT_MAP = {
   hp: "hp",
@@ -233,10 +259,10 @@ function registerFormat(): void {
         if ((this as CartridgeBattle).plWild && !this.runEvent("DragOut", target, source, move))
           return false;
       },
-      onHit(_target, source, move) {
+      onHit(target, _source, move) {
         if ((this as CartridgeBattle).plWild) {
           move.forceSwitch = false;
-          finishWildEscape(this, source);
+          finishWildEscape(this, target, "날려가 버렸다!");
         }
       },
     };
@@ -746,7 +772,7 @@ function parseLogs(b: Battle, logs: readonly string[], before: [Gen4Party, Gen4P
       i++;
       continue;
     } // Exact-health format has duplicate public/private lines.
-    const [, code, a = "", arg = "", detail = ""] = line.split("|"),
+    const [, code, a = "", arg = "", detail = "", extra = ""] = line.split("|"),
       who = sideOf(a),
       other = who === 0 ? 1 : 0;
     const mon = nameOf(a);
@@ -956,9 +982,67 @@ function parseLogs(b: Battle, logs: readonly string[], before: [Gen4Party, Gen4P
       );
       continue;
     }
-    if (code === "-start" && arg === "typechange" && move?.moveId === 293) {
-      const typeName = detail === "Grass" ? "풀" : detail === "Water" ? "물" : "노말";
-      push(`${withTopicParticle(mon)} ${typeName}타입이 됐다!`, who, who);
+    if (code === "-start" && arg === "typechange") {
+      const typeName = TYPE_KO[TYPE_NAMES.indexOf(detail)] ?? detail;
+      push(
+        extra === "[from] ability: Color Change"
+          ? `${withTopicParticle(mon)} 변색 때문에 ${typeName}타입이 되었다!`
+          : `${withTopicParticle(mon)} ${typeName}타입이 됐다!`,
+        who,
+        who,
+      );
+      continue;
+    }
+    if (code === "-start" && arg.startsWith("perish")) {
+      // The song itself speaks for the first count, which the simulator marks as silent.
+      if (detail === "[silent]") continue;
+      const count = arg.slice("perish".length);
+      const text = `${mon}의 멸망의 카운트가 ${withSubjectParticle(count)} 되었다!`;
+      push(text, who, who).event = "announcement";
+      continue;
+    }
+    if (code === "-fieldactivate" && a === "move: Perish Song") {
+      push("멸망의노래를 들은 포켓몬은 3턴 후에 쓰러져 버린다!", 0, 1);
+      continue;
+    }
+    if (code === "-start" && arg === "confusion" && detail === "[fatigue]") {
+      push(`${withTopicParticle(mon)} 몹시 지쳐서 혼란에 빠졌다!`, who, who).event = "announcement";
+      continue;
+    }
+    if (code === "-activate" && arg === "confusion") {
+      push(`${withTopicParticle(mon)} 혼란에 빠져 있다!`, who, who).event = "announcement";
+      continue;
+    }
+    if (code === "-activate" && arg === "Substitute") {
+      push(`${withObjectParticle(mon)} 대신하여 분신이 공격을 받았다!`, who, who);
+      continue;
+    }
+    if (code === "-clearallboost") {
+      push("모든 상태가 원래대로 되돌아왔다!", 0, 1);
+      continue;
+    }
+    if (code === "-copyboost") {
+      push(`${withTopicParticle(mon)} ${nameOf(arg)}의 능력 변화를 복사했다!`, who, who);
+      continue;
+    }
+    if (code === "-endability") {
+      push(`${withTopicParticle(mon)} 특성이 없어졌다!`, who, who);
+      continue;
+    }
+    if (code === "-singlemove" && arg === "Grudge") {
+      push(`${withTopicParticle(mon)} 상대에게 원념을 걸려 하고 있다!`, who, who);
+      continue;
+    }
+    if (code === "-singlemove" && arg === "Destiny Bond") {
+      push(`${withTopicParticle(mon)} 상대를 길동무로 삼으려 하고 있다!`, who, who);
+      continue;
+    }
+    if (code === "-activate" && (arg === "move: Grudge" || arg === "move: Spite")) {
+      const drained = GEN4_ROM_MOVE_NAMES[b.dex.moves.get(detail).num] ?? "기술";
+      if (arg === "move: Grudge") {
+        const text = `${mon}의 ${withTopicParticle(drained)} 원념으로 PP가 0이 되었다!`;
+        push(text, who, who).event = "announcement";
+      } else push(`${mon}의 ${withObjectParticle(drained)} ${extra} 깎았다!`, who, who);
       continue;
     }
     if (code === "-weather") {
@@ -1006,6 +1090,11 @@ function parseLogs(b: Battle, logs: readonly string[], before: [Gen4Party, Gen4P
       const source = nameOf(detail.slice(5));
       const target = withTopicParticle(mon);
       switch (toID(arg.slice(6))) {
+        // These two name their user first.
+        case "lockon":
+        case "mindreader":
+          push(`${target} 목표를 ${withDirectionParticle(source)} 결정했다!`, who, who);
+          break;
         case "bind":
           push(`${target} ${source}에게 조이기를 당했다!`, who, who);
           break;
@@ -1029,7 +1118,13 @@ function parseLogs(b: Battle, logs: readonly string[], before: [Gen4Party, Gen4P
       continue;
     }
     if (code === "-ability") {
-      push(`${mon}의 특성이 발동했다!`, who, who);
+      push(
+        line.includes("|[from] move: Worry Seed")
+          ? `${withTopicParticle(mon)} 불면이 되었다!`
+          : `${mon}의 특성이 발동했다!`,
+        who,
+        who,
+      );
       continue;
     }
     if (code === "-item" || code === "-enditem") {
@@ -1055,14 +1150,12 @@ function parseLogs(b: Battle, logs: readonly string[], before: [Gen4Party, Gen4P
   return result;
 }
 
-function finishWildEscape(battle: Battle, pokemon: Pokemon): void {
+/** `pokemon` is the one that leaves, by its own move or blown away by the other's. */
+function finishWildEscape(battle: Battle, pokemon: Pokemon, ending = "전투에서 벗어났다!"): void {
   const cartridge = battle as CartridgeBattle;
   if (!cartridge.plWild) throw Error("Only wild encounters can end with escape");
   cartridge.plEscapeSide = pokemon.side.n as 0 | 1;
-  battle.add(
-    "message",
-    `${withTopicParticle((pokemon.set as TaggedSet).plMember.name)} 전투에서 벗어났다!`,
-  );
+  battle.add("message", `${withTopicParticle((pokemon.set as TaggedSet).plMember.name)} ${ending}`);
   battle.win();
 }
 export function getGen4EscapeInfo(session: Gen4Session, sideIndex: 0 | 1 = 0) {

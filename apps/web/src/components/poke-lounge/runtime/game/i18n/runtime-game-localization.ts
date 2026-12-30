@@ -1163,6 +1163,7 @@ export function localizeBattleMessage(
     item: (name: string) =>
       resolvedLocale === "ko-KR" ? name : translateBattleEffect(name, resolvedLocale),
     trainer: (name: string) => localizeTrainerName(name, resolvedLocale),
+    type: (name: string) => localizeTypeName(name, resolvedLocale),
   };
   return sentences
     .map(
