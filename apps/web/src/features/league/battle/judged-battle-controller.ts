@@ -35,10 +35,11 @@ import {
   playWildBattleBgm,
   stopWildBattleBgm,
 } from "@/components/poke-lounge/runtime/game/battle/battle-audio";
+import { getBattlePokemonAssets } from "@/components/poke-lounge/runtime/game/battle/battle-pokemon-assets";
 import {
-  getBattlePokemonAlphaBounds,
-  getBattlePokemonAssets,
-} from "@/components/poke-lounge/runtime/game/battle/battle-pokemon-assets";
+  createBattlerFormTracker,
+  getBattlerFormSprite,
+} from "@/components/poke-lounge/runtime/game/battle/battler-form-presentation";
 import { getBattleExperienceProgress } from "@/components/poke-lounge/runtime/game/battle/battle-experience";
 import {
   animateBattleFaint,
@@ -106,6 +107,7 @@ import type {
 type Phase = "command" | "move-select" | "party-select" | "resolving" | "ended";
 const SIDES = [0, 1] as const;
 type Side = (typeof SIDES)[number];
+const SIDE_NAMES = ["player", "opponent"] as const;
 type HpChange = { side: Side; from: number; to: number };
 const COMMANDS = ["fight", "pokemon", "bag", "run"] as const;
 /**
@@ -177,10 +179,14 @@ export function createJudgedBattleController({
    * always creates a new battle, also after leaving one, and its first steps are the send-outs.
    */
   const hiddenSides: [boolean, boolean] = [false, false];
+  const forms = createBattlerFormTracker();
   const cries = createBattleCryTracker();
   function activeMember(side: Side) {
     const party = visible[side];
     return party.members.find(m => m.slotIndex === party.activeSlotIndex)!;
+  }
+  function getShownSpeciesIds() {
+    return { player: activeMember(0).speciesId, opponent: activeMember(1).speciesId };
   }
   function getSelectedMoveIndex() {
     return selectedMoveBySlot.get(progress.frame.parties[0].activeSlotIndex) ?? 0;
@@ -208,11 +214,15 @@ export function createJudgedBattleController({
   function combatant(side: Side): BattleCombatantPresentation {
     const member = activeMember(side);
     const rect = side === 0 ? BATTLE_LAYOUT.playerSprite : BATTLE_LAYOUT.opponentSprite;
-    const sprite = getBattlePokemonAssets(member.speciesId)[side === 0 ? "back" : "front"];
-    const box = getVisibleBoundsAlignedBattleSpriteRenderBox(
-      rect,
-      getBattlePokemonAlphaBounds(sprite),
+    const ownSprite = getBattlePokemonAssets(member.speciesId)[side === 0 ? "back" : "front"];
+    const form = forms.getShown(SIDE_NAMES[side], effect);
+    const { sprite, bounds } = getBattlerFormSprite(
+      SIDE_NAMES[side],
+      ownSprite,
+      // One without HP is seen itself, without its doll, until it falls.
+      member.currentHp === 0 ? { ...form, substitute: false } : form,
     );
+    const box = getVisibleBoundsAlignedBattleSpriteRenderBox(rect, bounds);
     const entranceOffset = Math.round((1 - entranceProgress) * 18);
     const hit = getRomHitFrame(
       hitSide === side ? hitElapsed : ROM_HIT_DURATION_MS,
@@ -238,6 +248,7 @@ export function createJudgedBattleController({
           : opponentName,
       experience: side === 0 ? getShownExperience(member.slotIndex) : undefined,
       status: displayedStatus[side],
+      ownSprite,
       sprite: {
         ...box,
         x: box.x + (side === 0 ? -entranceOffset : entranceOffset) + hit.offsetX,
@@ -467,11 +478,12 @@ export function createJudgedBattleController({
       progress.steps.slice(stepIndex - 1).map(step => step.text),
     );
     if (hiddenTurn) hiddenSides[source] = hiddenTurn === "leave";
-    effect = { key, cue: next.cue, progress: 0, hiddenTurn };
+    const formChange = forms.startEffect(next.cue, getShownSpeciesIds());
+    effect = { key, cue: next.cue, progress: 0, hiddenTurn, formChange };
     effectTween = animateRuntimeValue({
       duration: durationMs,
       onUpdate(progress) {
-        effect = { key, cue: next.cue, progress, hiddenTurn };
+        effect = { key, cue: next.cue, progress, hiddenTurn, formChange };
         if (!impacted && progress >= impact) {
           impacted = true;
           onImpact?.();
@@ -532,6 +544,7 @@ export function createJudgedBattleController({
             displayedStatus[side] = member.status;
             leftField[side] = targetHp <= 0;
             hiddenSides[side] = false;
+            forms.switchIn(SIDE_NAMES[side]);
           }
           member.currentHp = targetHp;
         }
@@ -541,6 +554,10 @@ export function createJudgedBattleController({
         isBattleFaintMessage(step.text) && !leftField[step.actorSide] ? step.actorSide : null;
       // Until the faint has played, the previous message stays up.
       if (faintSide === null && !isSilentBattleMessage(step.text)) message = step.text;
+      forms.announce(step.text, {
+        player: activeMember(0).name,
+        opponent: activeMember(1).name,
+      });
       phase = "resolving";
       const effects = createLocalEffectSequence(
         {},
@@ -580,6 +597,7 @@ export function createJudgedBattleController({
       leftField[side] = displayedHp[side] <= 0;
       hiddenSides[side] = isHiddenAfterTurn(progress.frame.requests[side], hiddenSides[side]);
     }
+    forms.settleSession(progress.frame.session);
     message = null;
     if (progress.outcome !== null) {
       // A drawn match can leave Pokémon standing; its result screen names the draw.
@@ -620,6 +638,8 @@ export function createJudgedBattleController({
     const pokemon = ending?.player?.party.find(slot => slot.slotIndex === slotIndex)?.pokemon;
     if (!pokemon || member.slotIndex !== slotIndex || pokemon.speciesId !== speciesId) return;
     member.speciesId = pokemon.speciesId;
+    // The battle is over: a doll or a copied form must not cover the evolved Pokémon.
+    forms.reset();
     member.name = pokemon.name;
     member.maxHp = pokemon.maxHp ?? member.maxHp;
     member.currentHp = pokemon.currentHp ?? member.currentHp;

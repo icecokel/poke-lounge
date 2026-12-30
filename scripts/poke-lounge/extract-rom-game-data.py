@@ -57,6 +57,11 @@ EVOLUTION_PRESENTATION_NARC_PATH = "a/1/1/5"
 ITEM_ICON_NARC_PATH = "a/0/1/8"
 # HGSS src/item.c sItemNarcIds: Poké Ball (item 4), Ultra Ball (item 2).
 BALL_ICON_MEMBERS = {"pokeball": (8, 9), "ultraBall": (4, 5)}
+# HGSS files/poketool/pokegra/otherpoke: the Substitute doll, whose two pictures share a palette.
+OTHER_POKEMON_NARC_PATH = "a/1/1/4"
+SUBSTITUTE_MEMBERS = {"back": 256, "front": 257}
+SUBSTITUTE_PALETTE_MEMBER = 258
+DEFAULT_SUBSTITUTE_DIRECTORY = REPO_ROOT / "apps/web/public/assets/pokemon/battle/substitute"
 DEFAULT_BALL_ICON_DIRECTORY = REPO_ROOT / "apps/web/public/assets/pokemon/battle/balls"
 
 EXPECTED_ARCHIVE_FILE_COUNTS = {
@@ -265,6 +270,8 @@ def main() -> None:
     )
     parser.add_argument("--rom", type=Path, default=DEFAULT_ROM_PATH)
     parser.add_argument("--ball-icons-only", action="store_true")
+    parser.add_argument("--substitute-only", action="store_true")
+    parser.add_argument("--substitute-directory", type=Path, default=DEFAULT_SUBSTITUTE_DIRECTORY)
     parser.add_argument("--ball-icon-directory", type=Path, default=DEFAULT_BALL_ICON_DIRECTORY)
     parser.add_argument("--pokemon-data", type=Path, default=DEFAULT_POKEMON_DATA_PATH)
     parser.add_argument("--level-up-table", type=Path, default=DEFAULT_LEVEL_UP_MOVE_TABLE_PATH)
@@ -290,6 +297,10 @@ def main() -> None:
     rom_sha1 = hashlib.sha1(rom_bytes).hexdigest()
     validate_exact_value("ROM SHA-1", rom_sha1, EXPECTED_ROM_SHA1)
     rom = NintendoDSRom(rom_bytes)
+    if not args.ball_icons_only:
+        extract_substitute(rom, resolve_repo_path(args.substitute_directory))
+        if args.substitute_only:
+            return
     extract_ball_icons(rom, resolve_repo_path(args.ball_icon_directory), rom_sha1)
     if args.ball_icons_only:
         return
@@ -463,6 +474,16 @@ def main() -> None:
         f"{len(level_up_move_table['species'])} level-up tables, and "
         f"{len(sprite_sheets)} battle sprite sheets with the evolution background."
     )
+
+
+def extract_substitute(rom: NintendoDSRom, directory: Path) -> None:
+    archive = NARC(bytes(rom.getFileByName(OTHER_POKEMON_NARC_PATH)))
+    validate_exact_value("Other Pokemon archive member count", len(archive.files), 261)
+    palette = bytes(archive.files[SUBSTITUTE_PALETTE_MEMBER])
+    for side, member in SUBSTITUTE_MEMBERS.items():
+        image = decode_battle_sprite_image(bytes(archive.files[member]), palette, "Substitute", side)
+        write_image(directory / f"{side}.png", image)
+    print(f"Extracted {len(SUBSTITUTE_MEMBERS)} Substitute pictures.")
 
 
 def extract_ball_icons(rom: NintendoDSRom, directory: Path, rom_sha1: str) -> None:
@@ -918,8 +939,17 @@ def decode_battle_sprite_frame(
     palette_data = bytes(
         battle_sprites.files[member_base + BATTLE_SPRITE_PALETTE_MEMBER_OFFSET]
     )
-    palette = decode_battle_sprite_palette(palette_data, species_id)
-    pixel_indexes = decrypt_battle_sprite_pixels(sprite_data, species_id, side)
+    return decode_battle_sprite_image(sprite_data, palette_data, f"Pokemon {species_id}", side)
+
+
+def decode_battle_sprite_image(
+    sprite_data: bytes,
+    palette_data: bytes,
+    label: str,
+    side: str,
+) -> Image.Image:
+    palette = decode_battle_sprite_palette(palette_data, label)
+    pixel_indexes = decrypt_battle_sprite_pixels(sprite_data, label, side)
     rgba_pixels = bytearray()
     for packed_indexes in pixel_indexes:
         rgba_pixels.extend(palette[packed_indexes & 0x0F])
@@ -931,7 +961,7 @@ def decode_battle_sprite_frame(
 
 def decrypt_battle_sprite_pixels(
     sprite_data: bytes,
-    species_id: int,
+    label: str,
     side: str,
 ) -> bytes:
     expected_pixel_data_size = (
@@ -940,11 +970,11 @@ def decrypt_battle_sprite_pixels(
     expected_file_size = 0x30 + expected_pixel_data_size
     if len(sprite_data) != expected_file_size:
         raise ValueError(
-            f"Pokemon {species_id} {side} NCGR has {len(sprite_data)} bytes; "
+            f"{label} {side} NCGR has {len(sprite_data)} bytes; "
             f"expected {expected_file_size}"
         )
     if sprite_data[:4] != b"RGCN" or sprite_data[16:20] != b"RAHC":
-        raise ValueError(f"Pokemon {species_id} {side} sprite is not a supported NCGR")
+        raise ValueError(f"{label} {side} sprite is not a supported NCGR")
 
     encrypted_pixels = sprite_data[0x30:]
     encryption_seed = read_u16le(encrypted_pixels, 0)
@@ -963,16 +993,16 @@ def decrypt_battle_sprite_pixels(
 
 def decode_battle_sprite_palette(
     palette_data: bytes,
-    species_id: int,
+    label: str,
 ) -> list[tuple[int, int, int, int]]:
     expected_file_size = 0x28 + 16 * 2
     if len(palette_data) != expected_file_size:
         raise ValueError(
-            f"Pokemon {species_id} NCLR has {len(palette_data)} bytes; "
+            f"{label} NCLR has {len(palette_data)} bytes; "
             f"expected {expected_file_size}"
         )
     if palette_data[:4] != b"RLCN" or palette_data[16:20] != b"TTLP":
-        raise ValueError(f"Pokemon {species_id} palette is not a supported NCLR")
+        raise ValueError(f"{label} palette is not a supported NCLR")
 
     palette: list[tuple[int, int, int, int]] = []
     for color_index in range(16):

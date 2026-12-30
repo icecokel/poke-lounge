@@ -1,3 +1,4 @@
+import { getGen4TypeName } from "@poke-lounge/battle/adventure/battle/battle-rom-data";
 import { withObjectParticle } from "@poke-lounge/battle/battle-message-text";
 import { executeBattleChoice } from "@/features/poke-lounge/application/battle/execute-battle-choice";
 import type { BattleEvolutionTransition } from "@/features/poke-lounge/application/battle/plan-battle-progression";
@@ -80,6 +81,7 @@ import {
   resolveRomEvolutionAnimationFrame,
 } from "../battle/evolution-presentation";
 import { getBattleBlackoutAlpha } from "../battle/blackout-presentation";
+import { getBattlerFormSprite } from "../battle/battler-form-presentation";
 import { getHiddenTurnAlpha } from "../battle/hidden-turn-presentation";
 import {
   getEffectActorMotion,
@@ -929,7 +931,8 @@ export class BattleController {
             name: move.name,
             pp: move.pp,
             maxPp: move.maxPp,
-            type: move.type,
+            // The locked engine names no type for a move copied in battle, only its number.
+            type: move.type || getGen4TypeName(move.typeId ?? 0),
             power: move.power,
             accuracy: move.accuracy,
             category: move.category,
@@ -1017,13 +1020,23 @@ export class BattleController {
     const playerHit = this.effects.getHitRenderEffect("player");
     const opponentHit = this.effects.getHitRenderEffect("opponent");
     const captureOpponent = this.stage.getCaptureOpponentRenderEffect();
+    const playerForm = getBattlerFormSprite(
+      "player",
+      visiblePlayer.backSprite,
+      this.effects.getShownForm("player"),
+    );
+    const opponentForm = getBattlerFormSprite(
+      "opponent",
+      visibleOpponent.frontSprite,
+      this.effects.getShownForm("opponent"),
+    );
     const playerBox = getVisibleBoundsAlignedBattleSpriteRenderBox(
       BATTLE_LAYOUT.playerSprite,
-      getBattlePokemonAlphaBounds(visiblePlayer.backSprite),
+      playerForm.bounds,
     );
     const opponentBox = getVisibleBoundsAlignedBattleSpriteRenderBox(
       BATTLE_LAYOUT.opponentSprite,
-      getBattlePokemonAlphaBounds(visibleOpponent.frontSprite),
+      opponentForm.bounds,
     );
     const evolution = this.createBattleEvolutionPresentation();
     const activeEffect = this.effects.getActiveEffect();
@@ -1071,11 +1084,12 @@ export class BattleController {
         sprite: this.createBattleSpritePresentation({
           alpha: entranceAlpha * opponentHit.alpha * captureOpponent.alpha,
           height: opponentBox.height * captureOpponent.scale,
-          sprite: visibleOpponent.frontSprite,
+          sprite: opponentForm.sprite,
           width: opponentBox.width * captureOpponent.scale,
           x: opponentBox.x + entranceOffset + opponentHit.offsetX,
           y: opponentBox.y,
         }),
+        ownSprite: visibleOpponent.frontSprite,
         status: this.effects.getDisplayedStatus("opponent"),
       },
       phase: this.state.phase,
@@ -1104,11 +1118,12 @@ export class BattleController {
         sprite: this.createBattleSpritePresentation({
           alpha: entranceAlpha * playerHit.alpha,
           height: playerBox.height,
-          sprite: visiblePlayer.backSprite,
+          sprite: playerForm.sprite,
           width: playerBox.width,
           x: playerBox.x - entranceOffset + playerHit.offsetX,
           y: playerBox.y,
         }),
+        ownSprite: visiblePlayer.backSprite,
         status: this.effects.getDisplayedStatus("player"),
       },
     };
@@ -1672,6 +1687,7 @@ export class BattleController {
     if (shouldPlayEvolutionAnimation && nextEvolution) {
       this.pendingEvolutionTransitions.shift();
       this.stage.playEvolution(nextEvolution.fromPokemon, nextEvolution.toPokemon);
+      this.effects.clearForms();
     }
     if (isBlackoutMessage(nextState.messageQueue[0])) this.stage.playBlackout();
     // Not isAnimationPlaying(): a blackout and effects already playing do not hold these back.
@@ -1686,7 +1702,7 @@ export class BattleController {
       this.effects.syncDisplayedHpTargets({
         animateHpDecrease: options.animateHpDecrease ?? !growthRevealed,
       });
-      this.effects.syncHiddenSides();
+      this.effects.syncFieldPresence();
     }
 
     if (options.render ?? true) {

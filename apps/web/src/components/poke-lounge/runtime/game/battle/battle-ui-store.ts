@@ -31,6 +31,8 @@ export interface BattleCombatantPresentation {
   maxHp: number;
   name: string;
   sprite: BattleSpritePresentation;
+  /** Its own picture while Substitute or Transform shows another one in `sprite`. */
+  ownSprite?: BattleSpriteRef;
   status: BattlePokemonStatus;
 }
 
