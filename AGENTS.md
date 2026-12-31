@@ -24,7 +24,7 @@
 - `main` 대상 PR은 `feature/*`에서만 보낸다.
 - AI 리뷰는 PR을 RED·ORANGE·GREEN으로 판정하고 GREEN만 자동 병합한다. RED는 코드를 수정해야 하고, ORANGE는 저장소 관리자가 승인한 뒤 직접 병합한다. 에이전트는 사용자가 해당 PR의 승인을 명시적으로 요청하지 않으면 `/approve-orange` 댓글을 남기지 않는다. 기준은 [AI 리뷰와 자동 병합](BRANCHING.md#ai-리뷰와-자동-병합)을 따른다.
 - `git push` 때 로컬에서 RED 문제를 검토한다. 막히면 고친 뒤 다시 push하고, 사용자가 요청하지 않으면 `--no-verify`로 건너뛰지 않는다. 켜는 방법은 [push 전 RED 검토](BRANCHING.md#push-전-red-검토)를 따른다.
-- CI는 `main`, `feature/*` push와 `main` 대상 PR에서 정적 검사를 수행한다. 운영 배포는 `main`에서만 실행한다.
+- CI는 `main` push와 `main` 대상 PR에서 정적 검사를 수행한다. feature 브랜치는 PR을 열어야 검사한다. 운영 배포는 `main`에서만 실행한다.
 - 커밋·푸시·PR 생성·병합은 사용자가 요청한 범위에서만 수행한다.
 
 ## 플레이어 테스트
