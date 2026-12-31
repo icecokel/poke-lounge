@@ -4,8 +4,10 @@ on:
   pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, edited, ready_for_review]
+  # A feature branch is checked by its pull request. A push run there would check the same
+  # commit twice.
   push:
-    branches: [main, "feature/**"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
