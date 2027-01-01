@@ -13,6 +13,7 @@ import {
   MobilePokemonCard,
   MobilePokemonThumbnail,
 } from "./mobile-selection-cards";
+import { useBackEntry } from "../use-back-entry";
 import { MOBILE_GAME_FOCUS_SELECTOR, MobileTaskScreen } from "./mobile-task-screen";
 import { formatMobileHp, getMobileUiCopy } from "./mobile-ui-copy";
 
@@ -264,6 +265,11 @@ function MobileWorldTask({
   let confirmLabel = "";
   let disabled = false;
   const goBack = () => onAction({ type: "close" });
+  const canGoBack = state.screen !== "inventory-move-replace";
+  // Without a back button the screen stays: the move has to be chosen or given up there.
+  useBackEntry(true, () => {
+    if (canGoBack) goBack();
+  });
   if (state.screen === "party") {
     const party = state.party.filter(slot => !slot.isEmpty);
     body = (
@@ -318,7 +324,7 @@ function MobileWorldTask({
       name={`world-${state.screen}`}
       className="[&_button]:min-h-14 [&_button_span]:text-base [&_button_span]:whitespace-normal [&_button_small]:text-sm [&_p]:text-sm [&_p]:whitespace-pre-line [&_li]:bg-[#fffef5] [&_li_b]:text-base [&_li_span]:text-sm"
       backLabel={copy.mobile.back}
-      onBack={state.screen === "inventory-move-replace" ? undefined : goBack}
+      onBack={canGoBack ? goBack : undefined}
       returnFocusSelector={MOBILE_GAME_FOCUS_SELECTOR}
       context={
         competitive ? (

@@ -238,7 +238,8 @@ export function applyBadgeResult(
   // The field reads the player back, so the result stays one write and one revision.
   session.store.reloadLocalPlayersFromStorage();
   // As in a wild battle, a move to replace opens its own screen instead of the closing message.
-  const closing = pending.length > 0 ? [] : [{ text: BATTLE_END_CONFIRM_MESSAGE }];
+  const closing =
+    pending.length > 0 ? [] : [{ text: BATTLE_END_CONFIRM_MESSAGE, outcome: response.status }];
   const messages = (texts: string[]) => texts.map(text => ({ text }));
   // A battle drawn at the turn limit leaves Pokémon standing.
   const blackedOut = !won && result.members.every(member => member.currentHp === 0);

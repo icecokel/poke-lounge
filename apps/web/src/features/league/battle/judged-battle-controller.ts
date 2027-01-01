@@ -78,7 +78,11 @@ import {
   scheduleRuntimeTask,
   type RuntimeAnimation,
 } from "@/components/poke-lounge/runtime/game/runtime-animation";
-import { localizePokemonName } from "@/components/poke-lounge/runtime/game/i18n/runtime-game-localization";
+import {
+  formatOwnSendOutMessage,
+  formatTrainerSendOutMessage,
+  localizePokemonName,
+} from "@/components/poke-lounge/runtime/game/i18n/runtime-game-localization";
 import { BATTLE_LAYOUT } from "@/components/poke-lounge/runtime/game/battle/battle-layout";
 import { moveBattlePartySelection } from "@/components/poke-lounge/runtime/game/battle/battle-party-select";
 import {
@@ -87,6 +91,7 @@ import {
   type InputDirection,
 } from "@/components/poke-lounge/runtime/game/input/direction-input";
 import { moveBattlePadCommandSelection } from "@/features/poke-lounge/presentation/battle/command-pad-model";
+import { formatBattleOutcomeMessage } from "@/features/poke-lounge/presentation/battle/result-message";
 import type { RuntimeKeyboard } from "@/components/poke-lounge/runtime/game/runtime-input";
 import type {
   BattleCombatantPresentation,
@@ -427,6 +432,13 @@ export function createJudgedBattleController({
       },
     });
   }
+  /** Both sides can have the same species out, so the engine's record names the side. */
+  function getSendOutMessage(side: Side) {
+    const { name } = activeMember(side);
+    return side === 0
+      ? formatOwnSendOutMessage(name)
+      : formatTrainerSendOutMessage(opponentName, name);
+  }
   /** The "fainted" message appears only when the Pokémon and its HP box are gone. */
   function playFaint(side: Side, text: string) {
     const state = { side, elapsedMs: 0 };
@@ -553,7 +565,8 @@ export function createJudgedBattleController({
       const faintSide =
         isBattleFaintMessage(step.text) && !leftField[step.actorSide] ? step.actorSide : null;
       // Until the faint has played, the previous message stays up.
-      if (faintSide === null && !isSilentBattleMessage(step.text)) message = step.text;
+      if (faintSide === null && !isSilentBattleMessage(step.text))
+        message = step.event === "switch-in" ? getSendOutMessage(step.actorSide) : step.text;
       forms.announce(step.text, {
         player: activeMember(0).name,
         opponent: activeMember(1).name,
@@ -674,7 +687,7 @@ export function createJudgedBattleController({
     if (step.growth) showReportedGrowth(step.growth);
     // Until the stage is white, the previous message stays up.
     if (isBlackoutMessage(step.text)) playBlackout(step.text);
-    else message = step.text;
+    else message = step.outcome ? formatBattleOutcomeMessage(step.outcome) : step.text;
     phase = "resolving";
     if (step.evolution) {
       const { slotIndex, fromSpeciesId, toSpeciesId } = step.evolution;

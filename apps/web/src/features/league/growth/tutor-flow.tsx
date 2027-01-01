@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { PokeLoungeLocale } from "@/components/poke-lounge/poke-lounge-copy";
+import { useBackEntry } from "@/components/poke-lounge/use-back-entry";
 import {
   localizeMoveName,
   localizePokemonName,
@@ -51,6 +52,16 @@ type Screen =
   | { kind: "failure"; request: Request; unknown: boolean };
 
 const MOVES = { kind: "moves" } as const;
+/** How many times Back goes one step back before the talk is over. */
+const BACK_STEPS: Record<Screen["kind"], number> = {
+  line: 1,
+  moves: 1,
+  loading: 2,
+  failure: 2,
+  party: 2,
+  forget: 3,
+  "confirm-forget": 4,
+};
 
 function TutorMoveCard({
   id,
@@ -385,6 +396,8 @@ export function TutorFlow({
         break;
     }
   }
+
+  useBackEntry(BACK_STEPS[screen.kind], back);
 
   if (screen.kind === "line")
     return (

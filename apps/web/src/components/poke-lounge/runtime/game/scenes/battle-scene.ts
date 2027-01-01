@@ -12,6 +12,7 @@ import { PLAYER_PARTY_SLOT_COUNT } from "@poke-lounge/battle/adventure/player/pl
 import {
   BATTLE_MESSAGE_ANIMATION_POLL_MS,
   getBattleMessageDisplayMs,
+  getSentOutPokemonName,
   isSilentBattleMessage,
 } from "@poke-lounge/battle/battle-presentation";
 import { isBlackoutMessage } from "@poke-lounge/battle/adventure/battle/battle-texts";
@@ -2150,7 +2151,18 @@ export class BattleController {
     dispatchPokeLoungeAccessibleStatus(this.ownerDocument, nextStatus);
   }
 
+  /**
+   * Only the player switches in a wild battle. The name would not tell the sides apart when both
+   * have the same species out.
+   */
   private getVisibleBattleMessage(): string | null {
+    const message = this.getUnwordedBattleMessage();
+    const sentOutName =
+      message !== null && this.state.battleKind === "wild" ? getSentOutPokemonName(message) : null;
+    return sentOutName === null ? message : formatOwnSendOutMessage(sentOutName);
+  }
+
+  private getUnwordedBattleMessage(): string | null {
     if (this.authoritative.projection && this.stage.entrancePlaying) {
       return this.getBattleStatusCopy().preparing;
     }

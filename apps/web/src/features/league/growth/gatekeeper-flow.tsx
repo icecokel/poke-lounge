@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { PixelButton, PixelPanel } from "@/components/poke-lounge/ui/poke-lounge-ui-primitives";
+import { useBackEntry } from "@/components/poke-lounge/use-back-entry";
 import type { LeagueLocale, MeView, StatusView } from "../contract";
 import { sameLeagueEngine } from "../test-mode/engine";
 import { buildLeaguePartyClaim } from "./claim";
@@ -77,6 +78,8 @@ export function GatekeeperFlow({
   const [verdict, setVerdict] = useState<Verdict>(() =>
     judge({ locale, status, me, save, nowMs: Date.now() }),
   );
+  const decline = () => setVerdict({ kind: "line", text: copy.declined });
+  useBackEntry(true, verdict.kind === "line" ? onClose : decline);
   if (verdict.kind === "line")
     return (
       <NpcTalkLine
@@ -95,7 +98,6 @@ export function GatekeeperFlow({
     unit: cooldownMinutes % 60 ? "minute" : "hour",
     unitDisplay: "long",
   }).format(cooldownMinutes % 60 ? cooldownMinutes : cooldownMinutes / 60);
-  const decline = () => setVerdict({ kind: "line", text: copy.declined });
   return (
     <NpcTalkPanel key="ask" labelId={id} onBack={decline}>
       <PixelPanel className="grid min-h-full content-start gap-3 p-3 text-sm leading-snug">

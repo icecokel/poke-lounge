@@ -8,6 +8,26 @@ export const NPC_ACTION_CLASS =
   "min-h-10 px-3 py-2 text-start whitespace-normal [overflow-wrap:anywhere] group-data-[input=keys]/npc:bg-[var(--pl-color-surface-raised)]! group-data-[input=keys]/npc:focus:bg-[var(--pl-color-gold-soft)]! group-data-[input=keys]/npc:disabled:bg-[var(--pl-color-surface-muted)]!";
 const CONFIRM_KEYS = ["Enter", "Space", "KeyZ"];
 const BACK_KEYS = ["Escape", "KeyX"];
+const PREVIOUS_KEYS = ["ArrowUp", "KeyW"];
+const NEXT_KEYS = ["ArrowDown", "KeyS"];
+const LEFT_KEYS = ["ArrowLeft", "KeyA"];
+const RIGHT_KEYS = ["ArrowRight", "KeyD"];
+
+/** The closest button on that side of the same row. */
+function findInRow(buttons: HTMLButtonElement[], from: EventTarget, right: boolean) {
+  if (!(from instanceof HTMLButtonElement)) return undefined;
+  const row = from.getBoundingClientRect();
+  return buttons
+    .map(button => ({ button, rect: button.getBoundingClientRect() }))
+    .filter(
+      ({ button, rect }) =>
+        button !== from &&
+        rect.top < row.bottom &&
+        rect.bottom > row.top &&
+        (right ? rect.left > row.left : rect.left < row.left),
+    )
+    .sort((a, b) => (right ? a.rect.left - b.rect.left : b.rect.left - a.rect.left))[0]?.button;
+}
 
 /** An NPC talks in the control dock: the trainer cannot move while talking anyway. */
 export function NpcTalkPanel({
@@ -51,7 +71,13 @@ export function NpcTalkPanel({
             event.target.click();
           return;
         }
-        if (!["Tab", "ArrowDown", "ArrowUp"].includes(event.code)) return;
+        const sideways = [...LEFT_KEYS, ...RIGHT_KEYS].includes(event.code);
+        if (
+          !sideways &&
+          event.code !== "Tab" &&
+          ![...PREVIOUS_KEYS, ...NEXT_KEYS].includes(event.code)
+        )
+          return;
         const buttons = Array.from(
           event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
         );
@@ -59,8 +85,15 @@ export function NpcTalkPanel({
           event.preventDefault();
           return;
         }
+        if (sideways) {
+          event.preventDefault();
+          event.currentTarget.dataset.input = "keys";
+          findInRow(buttons, event.target, RIGHT_KEYS.includes(event.code))?.focus();
+          return;
+        }
         const index = buttons.findIndex(button => button === event.target);
-        const backwards = event.code === "ArrowUp" || (event.code === "Tab" && event.shiftKey);
+        const backwards =
+          PREVIOUS_KEYS.includes(event.code) || (event.code === "Tab" && event.shiftKey);
         const next =
           index < 0 ? (backwards ? buttons.length - 1 : 0) : index + (backwards ? -1 : 1);
         event.preventDefault();

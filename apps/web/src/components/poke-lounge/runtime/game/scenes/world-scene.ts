@@ -245,6 +245,7 @@ export class WorldController {
           : this.startSoloChallenge(),
       canFish: () => this.encounters.canFish(),
       startFishing: () => this.encounters.startFishing(),
+      isFishing: () => this.encounters.isFishing(),
       getSoloChallengerHint: () => this.options.fieldChallenger?.hint,
       getSoloChallengerPosition: () => this.options.fieldChallenger?.getPosition?.(),
       consumeSoloChallengerContact: () => this.options.fieldChallenger?.consumeContact?.() ?? false,

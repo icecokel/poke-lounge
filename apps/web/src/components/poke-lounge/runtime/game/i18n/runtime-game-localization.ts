@@ -1,5 +1,6 @@
 import {
   CAPTURE_FAILURE_MESSAGES,
+  HIDDEN_TARGET_BALL_MESSAGE,
   NO_PP_MESSAGE,
   RUN_FAILURE_MESSAGE,
   TRAINER_BATTLE_BALL_MESSAGES,
@@ -253,6 +254,10 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
     "en-US": "Don't be a thief!",
     "ja-JP": "人のものをとったら泥棒！",
   },
+  [HIDDEN_TARGET_BALL_MESSAGE]: {
+    "en-US": "It's no good! It's impossible to aim at a Pokémon that's not in sight!",
+    "ja-JP": "だめだ！ポケモンの姿が見えないので狙いがさだめられない！",
+  },
   [SERVER_BATTLE_UNAVAILABLE_MESSAGE]: {
     "en-US": "You can't use that in a server battle.",
     "ja-JP": "サーバー対戦では使えません。",
@@ -304,6 +309,7 @@ const EXACT_RUNTIME_TEXT: Record<string, LocalizedTerm> = {
   "급소에 맞았다!": { "en-US": "A critical hit!", "ja-JP": "急所に当たった！" },
   "승리했습니다.": { "en-US": "You won.", "ja-JP": "勝利しました。" },
   "패배했습니다.": { "en-US": "You lost.", "ja-JP": "敗北しました。" },
+  "비겼습니다.": { "en-US": "It's a draw.", "ja-JP": "引き分けました。" },
   "교체할 포켓몬을 선택해 주세요.": {
     "en-US": "Choose a Pokémon to switch in.",
     "ja-JP": "交代するポケモンを選んでください。",

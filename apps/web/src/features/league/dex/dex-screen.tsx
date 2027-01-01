@@ -23,6 +23,7 @@ import {
   Text,
   TextField,
 } from "@/components/poke-lounge/ui-kit";
+import { useBackEntry } from "@/components/poke-lounge/use-back-entry";
 import { getRuntimePokemonData } from "@/components/poke-lounge/runtime/game/data/game-data-json";
 import { LeagueApiError } from "../api/core";
 import { DEX_TOTAL, type DexView } from "../api/dex";
@@ -189,6 +190,7 @@ export function LeagueDex({
     focusRow.current = true;
     setDetail(null);
   }, [detail]);
+  useBackEntry(detail !== null, closeDetail);
   useEffect(() => {
     if (!backRef) return;
     backRef.current =

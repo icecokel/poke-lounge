@@ -84,6 +84,8 @@ export interface WorldSceneInteractionsDependencies {
   startSoloChallenge(): void;
   canFish(): boolean;
   startFishing(): void;
+  /** A bite starts a battle, so nothing may open over the field until the line is in. */
+  isFishing(): boolean;
   getSoloChallengerHint?(): string | undefined;
   getSoloChallengerPosition?(): WorldScenePlayerPosition | null | undefined;
   consumeSoloChallengerContact?(): boolean;
@@ -177,7 +179,7 @@ class DefaultWorldSceneInteractions implements WorldSceneInteractionsController 
 
   handleUiAction(action: MobileWorldUiAction): void {
     if (action.type === "open-help") {
-      if (!this.isMobileWorldSurfaceOpen() && !this.battleIntroPlaying) {
+      if (!this.isMobileWorldSurfaceOpen() && !this.dependencies.isFishing()) {
         playBattleConfirmSound();
         this.openShortcutGuide();
       }
@@ -185,7 +187,7 @@ class DefaultWorldSceneInteractions implements WorldSceneInteractionsController 
     }
 
     if (action.type === "open-party") {
-      if (!this.isMobileWorldSurfaceOpen() && !this.battleIntroPlaying) {
+      if (!this.isMobileWorldSurfaceOpen() && !this.dependencies.isFishing()) {
         this.mobileWorldView = "party";
         this.publishMobileWorldUiState();
       }
@@ -398,7 +400,8 @@ class DefaultWorldSceneInteractions implements WorldSceneInteractionsController 
       !this.shortcutGuideOpen &&
       !this.deferredMove.isOpen &&
       !this.pcBox.isOpen &&
-      !this.battleIntroPlaying
+      !this.battleIntroPlaying &&
+      !this.dependencies.isFishing()
     );
   }
 
