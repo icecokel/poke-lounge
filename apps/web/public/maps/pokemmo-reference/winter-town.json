@@ -751,7 +751,7 @@
     {
       "name": "sourceHash",
       "type": "string",
-      "value": "27fcae81c6a416d0eee0f1dabc299d6fff0c71f0dea403efeff11df7a48d5f71"
+      "value": "acd5a465273a1af41e9267992486bd113efb77b6fc68bf4957bdfe087445b2d2"
     }
   ],
   "renderorder": "right-down",
@@ -6456,10 +6456,10 @@
                 "rotation": 0,
                 "type": "",
                 "visible": true,
-                "x": 22,
+                "x": 4,
                 "y": 8,
-                "width": 10,
-                "height": 16
+                "width": 28,
+                "height": 22
               }
             ],
             "opacity": 1,
@@ -6490,8 +6490,8 @@
                 "visible": true,
                 "x": 0,
                 "y": 8,
-                "width": 10,
-                "height": 16
+                "width": 32,
+                "height": 24
               }
             ],
             "opacity": 1,
