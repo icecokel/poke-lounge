@@ -1,5 +1,5 @@
 import { withObjectParticle, withSubjectParticle } from "../../battle-message-text";
-import { formatBattleFaintMessage } from "../../battle-presentation";
+import { formatBattleFaintMessage, isHiddenAfterTurn } from "../../battle-presentation";
 import {
   restoreGen4FieldPokemon,
   resolveGen4Adventure,
@@ -31,6 +31,7 @@ import {
   formatTrainerVictoryMessage,
   ACTION_FAILURE_MESSAGE,
   getCaptureFailureMessage,
+  HIDDEN_TARGET_BALL_MESSAGE,
   NO_PP_MESSAGE,
   RUN_FAILURE_MESSAGE,
   SWITCH_FAILURE_MESSAGE,
@@ -274,6 +275,16 @@ function chooseCaptureBallItem(
     return {
       ...state,
       messageQueue: [...TRAINER_BATTLE_BALL_MESSAGES],
+      result: null,
+      usedInventoryItemId: null,
+    };
+  }
+
+  // The turn is not used: the player picks another action.
+  if (isHiddenAfterTurn(state.gen4Requests?.[1], false)) {
+    return {
+      ...state,
+      messageQueue: [HIDDEN_TARGET_BALL_MESSAGE],
       result: null,
       usedInventoryItemId: null,
     };

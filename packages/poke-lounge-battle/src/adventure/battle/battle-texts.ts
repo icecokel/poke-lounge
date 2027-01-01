@@ -12,6 +12,8 @@ export const TRAINER_BATTLE_BALL_MESSAGES = [
   "트레이너가 볼을 튕겨내 버렸다!",
   "남의 것에 손대면 도둑!",
 ] as const;
+/** The original's words for a ball aimed at a Pokémon that is underground, in the air or the like. */
+export const HIDDEN_TARGET_BALL_MESSAGE = "안돼! 포켓몬이 보이지 않아서 목표를 정할 수가 없어...!";
 export const NO_PP_MESSAGE = "남은 기술 포인트가 없다!";
 export const SWITCH_FAILURE_MESSAGE = "교체할 수 없다!";
 export const ACTION_FAILURE_MESSAGE = "지금은 그 행동을 할 수 없다.";
