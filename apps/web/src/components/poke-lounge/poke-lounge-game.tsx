@@ -201,12 +201,10 @@ export function PokeLoungeGame() {
     setSettingsOpen(false);
   }, []);
 
-  useBackEntry(
-    "pokeLoungeSettings",
-    settingsOpen,
-    handleMobileSettingsOpen,
-    handleMobileSettingsClose,
-  );
+  useBackEntry(settingsOpen, handleMobileSettingsClose, {
+    key: "settings",
+    onOpen: handleMobileSettingsOpen,
+  });
 
   const handleGameExitRequest = useCallback(function memoizedCallback() {
     resetVirtualGamepad();

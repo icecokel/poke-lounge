@@ -180,6 +180,9 @@ const itemsByNum = new Map(
   baseDex.items
     .all()
     .filter(i => i.gen <= 4 && i.num > 0)
+    // Gen 2 items share some numbers with Gen 4 ones (158 is both Gold Berry and Sitrus Berry).
+    // The last entry of a number wins, so the old ones go first.
+    .sort((a, b) => Number(b.isNonstandard === "Past") - Number(a.isNonstandard === "Past"))
     .map(i => [i.num, i]),
 );
 // No terrain on trainer battles or older saved encounters. They retain the simulator default.
@@ -208,8 +211,9 @@ function registerFormat(): void {
     moves[template.id] = {
       inherit: true,
       // HGSS effect 26 uses power 1 as a placeholder. Bide targets the user on
-      // startup, then its Gen4 condition deals twice the damage stored afterward.
-      basePower: template.id === "bide" ? template.basePower : record.power,
+      // startup, then its Gen4 condition deals twice the damage stored afterward. Present (effect
+      // 122) has the same placeholder and sets its power only when it does not heal.
+      basePower: ["bide", "present"].includes(template.id) ? template.basePower : record.power,
       accuracy: record.accuracy || true,
       pp: record.maxPp,
       priority: record.priority,

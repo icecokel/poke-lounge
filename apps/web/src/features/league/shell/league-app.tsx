@@ -7,6 +7,7 @@ import { LeagueTestLoginPanel } from "../test-mode/login-panel";
 import { agentLoginErrorMessage, LeagueAgentLoginPanel } from "../agent/agent-login-panel";
 import { hasAgentLoginLink } from "../agent/agent-auto-login";
 import type { AccountSession } from "@/components/poke-lounge/runtime/game/network/account-session";
+import { useBackEntry } from "@/components/poke-lounge/use-back-entry";
 import { LeagueApiError } from "../api/core";
 import {
   getCurrentAttempt,
@@ -292,8 +293,8 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
   const reloadAction = (
     <PageReloadButton locale={locale} iconOnly className={SITE_GNB_ICON_BUTTON} />
   );
-  // One step up, never browser history: league screens go to league home, home to the first screen.
-  const gnbBack =
+  // One step up: league screens go to league home, home to the first screen.
+  const gnbBack: { onClick(): void; disabled?: boolean } | undefined =
     screen === "records" || screen === "account" || screen === "growth"
       ? { onClick: () => home() }
       : screen === "dex"
@@ -306,6 +307,10 @@ export default function LeagueApp({ locale }: { locale: LeagueLocale }) {
                 disabled: attemptGuard === "busy",
               }
             : undefined;
+  // Browser Back does the same; where the button is off or asks first, the screen stays.
+  useBackEntry(gnbBack !== undefined, () => {
+    if (gnbBack && !gnbBack.disabled) gnbBack.onClick();
+  });
   const gnbCurrent =
     screen === "records"
       ? gnb.records

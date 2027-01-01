@@ -3,6 +3,7 @@ import {
   ACTION_FAILURE_MESSAGE,
   BLACKOUT_MESSAGE_ENDINGS,
   CAPTURE_FAILURE_MESSAGES,
+  HIDDEN_TARGET_BALL_MESSAGE,
   NO_PP_MESSAGE,
   RUN_FAILURE_MESSAGE,
   SWITCH_FAILURE_MESSAGE,
@@ -138,6 +139,7 @@ const REFUSAL_MESSAGES = [
   RUN_FAILURE_MESSAGE,
   TRAINER_BATTLE_RUN_MESSAGE,
   ...TRAINER_BATTLE_BALL_MESSAGES,
+  HIDDEN_TARGET_BALL_MESSAGE,
   NO_PP_MESSAGE,
   SWITCH_FAILURE_MESSAGE,
   ACTION_FAILURE_MESSAGE,
@@ -231,6 +233,11 @@ export function getBattleCueDisplayMs(cue: BattleAnimationCue): number {
 
 /** How gen4/engine.ts words every switch, by either side and always in Korean. */
 const SEND_OUT_ENDING = ", 부탁해!";
+
+/** The name of the Pokémon this sentence sends out, or null. */
+export function getSentOutPokemonName(message: string): string | null {
+  return message.endsWith(SEND_OUT_ENDING) ? message.slice(0, -SEND_OUT_ENDING.length) : null;
+}
 
 /**
  * Healing Wish and the like carry "X fainted!", which the faint itself shows once it has played.

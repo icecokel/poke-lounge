@@ -93,6 +93,8 @@ export interface LeagueBattleEnding {
 }
 export interface LeagueBattleEndingStep {
   text: string;
+  /** Set on the closing message, which then tells the result. */
+  outcome?: "won" | "lost" | "draw";
   learnedMove?: MoveLearningSummary;
   evolution?: { slotIndex: number; fromSpeciesId: number; toSpeciesId: number };
   /** Set on the message that reports it. `level` is missing on the experience message. */

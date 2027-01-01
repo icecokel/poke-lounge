@@ -1,7 +1,7 @@
 import { normalizeGen4Traits } from "../gen4/traits";
 import { restoreGen4FieldPokemon } from "../gen4/adventure";
 import { AI_DIFFICULTY_PROFILES, DEFAULT_AI_DIFFICULTY, type AiDifficulty } from "../ai-difficulty";
-import { getBattleMessageDisplayMs } from "../battle-presentation";
+import { getBattleMessageDisplayMs, isHiddenAfterTurn } from "../battle-presentation";
 import { estimateAiMoveDamage, hasClassicStarterPlaceholder, randomItem } from "../ai-policy";
 import { normalizeCompetitiveParty, type NormalizedCompetitiveParty } from "../competitive-party";
 import {
@@ -365,7 +365,9 @@ function advanceWildBattle(
     if (replacement) battle = choosePartySlot(battle, replacement.slotIndex, random);
   } else if (battle.phase === "command") {
     const capture =
-      !partyFull && battle.opponent.pokemon.currentHp <= battle.opponent.pokemon.maxHp * 0.5;
+      !partyFull &&
+      battle.opponent.pokemon.currentHp <= battle.opponent.pokemon.maxHp * 0.5 &&
+      !isHiddenAfterTurn(battle.gen4Requests?.[1], false);
     // A forced continuation or Struggle already consumes the turn. Only a rejected
     // bag command that left the same turn open may fall back to Fight.
     const before = battle;

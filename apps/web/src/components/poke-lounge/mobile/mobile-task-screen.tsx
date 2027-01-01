@@ -33,14 +33,32 @@ function syncSurfaceInput() {
   active.inert = false;
 }
 
-const DIRECTIONS: Record<string, "up" | "down" | "left" | "right"> = {
+type Direction = "up" | "down" | "left" | "right";
+const ARROW_DIRECTIONS: Record<string, Direction> = {
   ArrowUp: "up",
   ArrowDown: "down",
   ArrowLeft: "left",
   ArrowRight: "right",
 };
-/** The game keyboard is off while a task is open, so arrows walk its choices here instead. */
-function moveTaskFocus(root: HTMLElement, direction: "up" | "down" | "left" | "right"): boolean {
+/** By position, as in the field: a Korean keyboard types other letters with the same keys. */
+const LETTER_DIRECTIONS: Record<string, Direction> = {
+  KeyW: "up",
+  KeyS: "down",
+  KeyA: "left",
+  KeyD: "right",
+};
+function getKeyDirection(event: {
+  key: string;
+  code: string;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+}): Direction | undefined {
+  if (event.altKey || event.ctrlKey || event.metaKey) return undefined;
+  return ARROW_DIRECTIONS[event.key] ?? LETTER_DIRECTIONS[event.code];
+}
+/** The game keyboard is off while a task is open, so its keys walk the choices here instead. */
+function moveTaskFocus(root: HTMLElement, direction: Direction): boolean {
   const buttons = Array.from(
     root.querySelectorAll<HTMLButtonElement>(
       ":is([data-poke-lounge-task-body], [data-poke-lounge-task-footer]) button:not(:disabled)",
@@ -165,15 +183,10 @@ export function MobileTaskScreen({
         event.preventDefault();
         const first = node.querySelector<HTMLElement>('button:not(:disabled), [tabindex="0"]');
         (first ?? titleRef.current)?.focus({ preventScroll: true });
-      } else if (
+      } else if (owner.activeElement === owner.body) {
         // The focused button can go away or be disabled by its own press.
-        DIRECTIONS[event.key] &&
-        owner.activeElement === owner.body &&
-        !event.altKey &&
-        !event.ctrlKey &&
-        !event.metaKey
-      ) {
-        if (moveTaskFocus(node, DIRECTIONS[event.key]!)) event.preventDefault();
+        const direction = getKeyDirection(event);
+        if (direction && moveTaskFocus(node, direction)) event.preventDefault();
       }
     };
     owner.defaultView?.addEventListener("keydown", handleGlobalKey, true);
@@ -203,15 +216,12 @@ export function MobileTaskScreen({
       if (!event.repeat) backRef.current?.();
       return;
     }
-    const direction = DIRECTIONS[event.key];
+    const direction = getKeyDirection(event);
     const target = event.target as HTMLElement;
     if (
       !direction ||
       event.defaultPrevented ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      // Sliders, fields and tab lists use the arrows themselves.
+      // Sliders, fields and tab lists use the keys themselves.
       target.closest("input, select, textarea, [role='slider'], [role='radio'], [role='tab']")
     )
       return;

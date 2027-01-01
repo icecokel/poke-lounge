@@ -504,8 +504,8 @@ const SENT_OUT: Wording = [
   "{name}がバトルに出てきた！",
 ];
 /**
- * For the engine's "X, 부탁해!" in local battles. A server battle never shows that sentence, so its
- * scene writes these same words with formatOwnSendOutMessage and formatTrainerSendOutMessage.
+ * For the engine's "X, 부탁해!" where only the name tells the side. Where the screen knows who
+ * switched, it writes these same words with formatOwnSendOutMessage and formatTrainerSendOutMessage.
  */
 const SENT_OUT_BY_SIDE: Record<BattleSide, Wording> = {
   player: ["가랏! {name}!", "Go! {name}!", "行け！ {name}！"],
