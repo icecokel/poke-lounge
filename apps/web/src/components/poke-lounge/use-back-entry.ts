@@ -25,9 +25,18 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 /** True from history.go() until its popstate, which is not the player's own Back. */
 let traversing = false;
 
+/** The history outlives this code, so an entry of any other shape counts as no open screen. */
 function readEntry(): { depth: number; reopenKey?: string } {
-  const entry = window.history.state?.[STATE_KEY] as HistoryEntry | undefined;
-  return entry?.path === window.location.pathname ? entry : { depth: 0 };
+  const state: unknown = window.history.state;
+  const entry = isRecord(state) ? state[STATE_KEY] : undefined;
+  if (!isRecord(entry) || entry.path !== window.location.pathname) return { depth: 0 };
+  const { depth, reopenKey } = entry;
+  if (typeof depth !== "number" || !Number.isInteger(depth) || depth < 0) return { depth: 0 };
+  return { depth, reopenKey: typeof reopenKey === "string" ? reopenKey : undefined };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
 function matchHistory(): void {
